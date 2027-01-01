@@ -90,7 +90,7 @@
         "assets/ipad-pro-11-m5/capture.png",
         "assets/iphone-18-pro/capture.png"
       ],
-      "interactiveCount": 6,
+      "interactiveCount": 7,
       "informativeCount": 5
     },
     {
@@ -516,11 +516,19 @@
       "pageId": "live-capture",
       "tab": "capture",
       "kind": "interactive",
+      "name": "Capture Mode (`LiDAR Cloud` / `RoomPlan Pass`)",
+      "detail": "Segmented Picker · LiDAR + RoomPlan Pro · `LiDAR Cloud` (default) runs pure 60 Hz `ARWorldTrackingConfiguration` (`sceneDepth` + `smoothedSceneDepth` + `.meshWithClassification`). `RoomPlan Pass` runs a dedicated `RoomCaptureSession` (`RoomPlanHybridBridge`) that captures Apple Neural walls, doors, windows, and casework without interfering with LiDAR depth streaming. · Saves dense LiDAR voxels (or synthesized RoomPlan surface points + `RoomPlanPriorObject`s) into `.pcscan`."
+    },
+    {
+      "id": "live-capture:interactive:1",
+      "pageId": "live-capture",
+      "tab": "capture",
+      "kind": "interactive",
       "name": "Start / Pause / Resume",
       "detail": "Primary Capture Button · LiDAR Pro (or Demo) · Starts or pauses live voxel accumulation and keyframe capture. · Accumulates into `SpatialVoxelGrid` with `cos²θ / d²` Huber surfel weighting."
     },
     {
-      "id": "live-capture:interactive:1",
+      "id": "live-capture:interactive:2",
       "pageId": "live-capture",
       "tab": "capture",
       "kind": "interactive",
@@ -528,7 +536,7 @@
       "detail": "Action Button · All · Finalizes `raw_points.bin`, `edited_points.bin`, `mesh.bin`, `keyframes/`, `worldmap.arworldmap`, and optional auto-stitch. · Returns to Library and opens the new `.pcscan` bundle."
     },
     {
-      "id": "live-capture:interactive:2",
+      "id": "live-capture:interactive:3",
       "pageId": "live-capture",
       "tab": "capture",
       "kind": "interactive",
@@ -536,7 +544,7 @@
       "detail": "Toolbar Button · All · Aborts the current capture session without writing a bundle. · Discards temporary buffers cleanly."
     },
     {
-      "id": "live-capture:interactive:3",
+      "id": "live-capture:interactive:4",
       "pageId": "live-capture",
       "tab": "capture",
       "kind": "interactive",
@@ -544,7 +552,7 @@
       "detail": "HUD Pill Toggle · LiDAR Pro · Switches live 3D overlay between True RGB (default) and Convergence Heatmap (Red = Tentative, Amber = Confirmed, Green = Converged). · Helps field techs visually spot under-scanned walls before leaving the room."
     },
     {
-      "id": "live-capture:interactive:4",
+      "id": "live-capture:interactive:5",
       "pageId": "live-capture",
       "tab": "capture",
       "kind": "interactive",
@@ -552,7 +560,7 @@
       "detail": "Sheet Button · All · Opens Capture Profile (`MEP 1cm`, `Room 2cm`, `Large 4cm`) and individual Phase B physics overrides (grazing angle, sensor rim mask, raw-vs-smoothed lag gate, auto-stitch on finish). · Controls live filtering density and noise rejection thresholds."
     },
     {
-      "id": "live-capture:interactive:5",
+      "id": "live-capture:interactive:6",
       "pageId": "live-capture",
       "tab": "capture",
       "kind": "interactive",
@@ -560,7 +568,7 @@
       "detail": "HUD Button · LiDAR Pro · Manually snaps an additional upright EXIF posed `2016×1512` keyframe at the current AR pose. · Used for UV texture baking, Vision neural priors, and occlusion-aware PoC QA."
     },
     {
-      "id": "live-capture:informative:6",
+      "id": "live-capture:informative:7",
       "pageId": "live-capture",
       "tab": "capture",
       "kind": "informative",
@@ -568,7 +576,7 @@
       "detail": "`0.8–3.0 m` badge · Real-time median target distance to the surface in front of the LiDAR sensor. · Green (`0.8–3.0 m`) = optimal accuracy; Amber (`<0.8 m` or `>3.5 m`) = move back or step closer."
     },
     {
-      "id": "live-capture:informative:7",
+      "id": "live-capture:informative:8",
       "pageId": "live-capture",
       "tab": "capture",
       "kind": "informative",
@@ -576,7 +584,7 @@
       "detail": "`N pts` · Active fused voxel count in the current session. · Monitors room coverage and memory budget (16 bytes/point)."
     },
     {
-      "id": "live-capture:informative:8",
+      "id": "live-capture:informative:9",
       "pageId": "live-capture",
       "tab": "capture",
       "kind": "informative",
@@ -584,7 +592,7 @@
       "detail": "`RGB Optimal` / `Low Light` · Evaluates ambient lighting for photogrammetry / UV texture baking. · Warns when too dark for textured mesh export while allowing unstructured LiDAR to continue."
     },
     {
-      "id": "live-capture:informative:9",
+      "id": "live-capture:informative:10",
       "pageId": "live-capture",
       "tab": "capture",
       "kind": "informative",
@@ -592,7 +600,7 @@
       "detail": "Badge / Banner · Alerts if walking too fast (velocity gate) or if device enters `.serious`/`.critical` thermal throttling. · Automatically relaxes depth stride under thermal load to prevent crash."
     },
     {
-      "id": "live-capture:informative:10",
+      "id": "live-capture:informative:11",
       "pageId": "live-capture",
       "tab": "capture",
       "kind": "informative",

@@ -26,6 +26,8 @@ import simd
             RoomCaptureSession.isSupported
         }
 
+        public var onLivePriorCountChanged: (@MainActor (Int) -> Void)?
+
         public func start(config: RoomCaptureSession.Configuration = RoomCaptureSession.Configuration()) {
             latestRoom = nil
             captureSession.run(configuration: config)
@@ -45,8 +47,10 @@ import simd
         }
 
         public nonisolated func captureSession(_ session: RoomCaptureSession, didUpdate room: CapturedRoom) {
+            let count = room.walls.count + room.floors.count + room.doors.count + room.windows.count + room.objects.count
             Task { @MainActor [weak self] in
                 self?.latestRoom = room
+                self?.onLivePriorCountChanged?(count)
             }
         }
 
@@ -122,3 +126,54 @@ import simd
         }
     }
 #endif
+
+public extension RoomPlanHybridBridge {
+    /// Synthesizes metric surface vertices from Apple Neural `RoomPlanPriorObject`s
+    /// so a dedicated **RoomPlan Quick-Pass** produces an inspectable `.pcscan` bundle ready for IFC4 authoring.
+    static func synthesizeSurfacePoints(from priors: [RoomPlanPriorObject], spacingMeters: Float = 0.08) -> [PointVertex] {
+        guard !priors.isEmpty else { return [] }
+        let step = max(0.04, spacingMeters)
+        var out: [PointVertex] = []
+        for prior in priors {
+            let c = prior.transformColumns
+            let t = if c.count == 16 {
+                simd_float4x4(columns: (
+                    SIMD4<Float>(c[0], c[1], c[2], c[3]),
+                    SIMD4<Float>(c[4], c[5], c[6], c[7]),
+                    SIMD4<Float>(c[8], c[9], c[10], c[11]),
+                    SIMD4<Float>(c[12], c[13], c[14], c[15])
+                ))
+            } else {
+                simd_float4x4(columns: (
+                    SIMD4<Float>(1, 0, 0, 0),
+                    SIMD4<Float>(0, 1, 0, 0),
+                    SIMD4<Float>(0, 0, 1, 0),
+                    SIMD4<Float>(prior.center.x, prior.center.y, prior.center.z, 1)
+                ))
+            }
+            let dims = prior.dimensions
+            let w = max(0.15, dims.x)
+            let h = max(0.15, dims.y)
+            let d = max(0.05, dims.z)
+            let rgb = prior.suggestedSemanticClass.rgbColor
+            let nx = max(2, min(40, Int((w / step).rounded())))
+            let ny = max(2, min(32, Int((h / step).rounded())))
+
+            let halfW = w * 0.5
+            let halfH = h * 0.5
+            let halfD = d * 0.5
+            for ix in 0 ... nx {
+                let u = -halfW + (Float(ix) / Float(nx)) * w
+                for iy in 0 ... ny {
+                    let v = -halfH + (Float(iy) / Float(ny)) * h
+                    for zOff in [halfD, -halfD] {
+                        let local = SIMD4<Float>(u, v, zOff, 1.0)
+                        let world = t * local
+                        out.append(PointVertex(x: world.x, y: world.y, z: world.z, r: rgb.x, g: rgb.y, b: rgb.z, confidence: 2))
+                    }
+                }
+            }
+        }
+        return out
+    }
+}

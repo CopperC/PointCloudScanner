@@ -7,6 +7,13 @@ import os
 import simd
 import UIKit
 
+public enum CaptureSessionMode: String, CaseIterable, Identifiable, Sendable {
+    case lidarCloud = "LiDAR Cloud"
+    case roomPlanPass = "RoomPlan Pass"
+
+    public var id: String { rawValue }
+}
+
 public struct CaptureTelemetrySnapshot: Sendable {
     public let patchBatch: LivePointPatchBatch?
     public let pointCount: Int
@@ -781,6 +788,7 @@ public final class LiDARCaptureManager: NSObject {
     private let warningHaptic = UINotificationFeedbackGenerator()
 
     private var arSession: ARSession?
+    private var defaultARSession: ARSession?
     private var roomPlanBridge: RoomPlanHybridBridge?
     private var demoTimer: Timer?
     private var demoVoxelGrid = SpatialVoxelGrid(voxelSize: 0.02)
@@ -857,9 +865,16 @@ public final class LiDARCaptureManager: NSObject {
         }
     }
 
+    public var sessionMode: CaptureSessionMode = .lidarCloud
+    public var liveRoomPlanObjectCount: Int = 0
+    public var activeDisplaySession: ARSession? { arSession }
+
     public func attachSession(_ session: ARSession) {
-        arSession = session
-        session.delegate = self
+        defaultARSession = session
+        if arSession == nil {
+            arSession = session
+            session.delegate = self
+        }
     }
 
     public func startCapture() {
@@ -943,9 +958,12 @@ public final class LiDARCaptureManager: NSObject {
                     guard let self else { return }
                     lastWorldMapData = mapData
                     activeSession?.pause()
-                    backgroundProcessor.stopAndExtract { [weak self] finalPoints, mesh, quality in
+                    backgroundProcessor.stopAndExtract { [weak self] rawExtracted, mesh, quality in
                         Task { @MainActor in
                             guard let self else { return }
+                            let finalPoints = rawExtracted.isEmpty && !priors.isEmpty
+                                ? RoomPlanHybridBridge.synthesizeSurfacePoints(from: priors)
+                                : rawExtracted
                             var enrichedQuality = quality
                             enrichedQuality.capturedRoomPlanObjectCount = priors.count
                             self.livePoints = finalPoints
@@ -1173,11 +1191,25 @@ public final class LiDARCaptureManager: NSObject {
     }
 
     private func startARSession() {
-        // Always run our native ARWorldTrackingConfiguration on the attached ARCameraBackgroundView session
-        // so `sceneDepth` + `smoothedSceneDepth` + `.meshWithClassification` stream reliably at 60 Hz
-        // without RoomCaptureSession overwriting `arSession.delegate`.
+        #if canImport(RoomPlan) && !targetEnvironment(simulator)
+            if sessionMode == .roomPlanPass, RoomPlanHybridBridge.isSupported {
+                let bridge = RoomPlanHybridBridge()
+                bridge.onLivePriorCountChanged = { [weak self] count in
+                    self?.liveRoomPlanObjectCount = count
+                    self?.trackingStatus = "RoomPlan Pass (\(count) objects)"
+                }
+                roomPlanBridge = bridge
+                arSession = bridge.arSession
+                liveRoomPlanObjectCount = 0
+                trackingStatus = "RoomPlan Pass — Scan Room"
+                bridge.start()
+                return
+            }
+        #endif
+        // Default LiDAR Cloud mode: pure 60 Hz ARWorldTrackingConfiguration on the attached session
+        // with `.smoothedSceneDepth` + `.sceneDepth` + `.meshWithClassification` (zero delegate hijacking).
         roomPlanBridge = nil
-        let session = arSession ?? ARSession()
+        let session = defaultARSession ?? arSession ?? ARSession()
         arSession = session
         session.delegate = self
         session.run(makeARConfiguration(), options: resumeWorldMapData == nil ? [.resetTracking, .removeExistingAnchors] : [])

@@ -364,19 +364,37 @@ public struct LiveCaptureView: View {
     private var bottomControls: some View {
         VStack(spacing: 10) {
             if !captureManager.isCapturing {
-                Picker("Profile", selection: Binding(
-                    get: { captureManager.configuration.profile },
-                    set: { captureManager.applyProfile($0) }
-                )) {
-                    ForEach([CaptureProfile.detailMEP, .standardRoom, .largeSpace]) { profile in
-                        Text(profile.shortTitle).tag(profile)
+                if captureManager.isRoomPlanSupported {
+                    Picker("Capture Mode", selection: Binding(
+                        get: { captureManager.sessionMode },
+                        set: { captureManager.sessionMode = $0 }
+                    )) {
+                        ForEach(CaptureSessionMode.allCases) { mode in
+                            Text(mode.rawValue).tag(mode)
+                        }
                     }
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 4)
+                    .background(.ultraThinMaterial, in: Capsule())
+                    .frame(maxWidth: 420)
                 }
-                .pickerStyle(.segmented)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 4)
-                .background(.ultraThinMaterial, in: Capsule())
-                .frame(maxWidth: 420)
+
+                if captureManager.sessionMode == .lidarCloud {
+                    Picker("Profile", selection: Binding(
+                        get: { captureManager.configuration.profile },
+                        set: { captureManager.applyProfile($0) }
+                    )) {
+                        ForEach([CaptureProfile.detailMEP, .standardRoom, .largeSpace]) { profile in
+                            Text(profile.shortTitle).tag(profile)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 4)
+                    .background(.ultraThinMaterial, in: Capsule())
+                    .frame(maxWidth: 420)
+                }
             }
 
             HStack(spacing: 16) {

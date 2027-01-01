@@ -25,6 +25,9 @@ public struct ARCameraBackgroundView: UIViewRepresentable {
     }
 
     public func updateUIView(_ uiView: ARSCNView, context: Context) {
+        if let active = captureManager.activeDisplaySession, uiView.session !== active {
+            uiView.session = active
+        }
         context.coordinator.setMeshVisible(showSceneMesh, in: uiView)
     }
 

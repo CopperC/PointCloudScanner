@@ -25,6 +25,7 @@ screenshots:
 
 | Control | Type | Scope | Operation & Options | Downstream Effect |
 | :--- | :--- | :--- | :--- | :--- |
+| **Capture Mode (`LiDAR Cloud` / `RoomPlan Pass`)** | Segmented Picker | LiDAR + RoomPlan Pro | **`LiDAR Cloud`** *(default)* runs pure 60 Hz `ARWorldTrackingConfiguration` (`sceneDepth` + `smoothedSceneDepth` + `.meshWithClassification`). **`RoomPlan Pass`** runs a dedicated `RoomCaptureSession` (`RoomPlanHybridBridge`) that captures Apple Neural walls, doors, windows, and casework without interfering with LiDAR depth streaming. | Saves dense LiDAR voxels (or synthesized RoomPlan surface points + `RoomPlanPriorObject`s) into `.pcscan`. |
 | **Start / Pause / Resume** | Primary Capture Button | LiDAR Pro (or Demo) | Starts or pauses live voxel accumulation and keyframe capture. | Accumulates into `SpatialVoxelGrid` with `cos²θ / d²` Huber surfel weighting. |
 | **Finish & Save** | Action Button | All | Finalizes `raw_points.bin`, `edited_points.bin`, `mesh.bin`, `keyframes/`, `worldmap.arworldmap`, and optional auto-stitch. | Returns to Library and opens the new `.pcscan` bundle. |
 | **Cancel / Close** | Toolbar Button | All | Aborts the current capture session without writing a bundle. | Discards temporary buffers cleanly. |
