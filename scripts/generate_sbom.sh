@@ -55,7 +55,7 @@ import sys
 
 internal_modules = [
     ("RealityGeometryCore", "Pure-Swift models, .pcscan bundle storage, voxel hygiene, WKT2/Helmert datum, topology graph, planar/MEP/auto-classify engines, synthetic QA"),
-    ("RealityGeometryIFC", "Pure-Swift ISO 10303-21 IFC4 & STEP AP242 exporters plus LAS 1.4, E57, PLY, USDZ, OBJ, XYZ, CSV, PTS, and RCP I/O"),
+    ("RealityGeometryIFC", "Pure-Swift ISO 10303-21 IFC4 & STEP AP242 exporters, buildingSMART SQLite catalog validator, SHA-256 Forma/APS deliverable packager, and LAS 1.4, E57, PLY, USDZ, OBJ, XYZ, CSV, PTS, RCP I/O"),
     ("RealityGeometryMedia", "Cross-Apple (CoreGraphics/ImageIO/Vision) UV mesh texture baker, metric orthophoto engine, and on-device Vision prior analyzer"),
 ]
 

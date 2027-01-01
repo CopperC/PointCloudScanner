@@ -1,50 +1,59 @@
 import SwiftUI
 
-extension ScanViewerView {
-    var verifyTabControls: some View {
+struct VerifyTabInspectorView: View {
+    @Bindable var viewModel: ScanLibraryViewModel
+    let scan: ScanMetadata
+    @Binding var state: VerifyTabState
+    @Binding var modelState: ModelTabState
+    let onSelectTool: (ViewerToolTab) -> Void
+    let onInspectElement: (BIMEditableElement, Bool) -> Void
+    let onOpenBulkInspector: () -> Void
+    let onPresentReport: (ActivityReport) -> Void
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Picker("Verify Mode", selection: $verifySubMode) {
+            Picker("Verify Mode", selection: $state.subMode) {
                 ForEach(VerifySubMode.allCases) { mode in
                     Text(mode.rawValue).tag(mode)
                 }
             }
             .pickerStyle(.segmented)
 
-            switch verifySubMode {
+            switch state.subMode {
             case .preview:
-                verifyPreviewControls
+                previewControls
             case .measure:
-                verifyMeasureControls
+                measureControls
             case .qaLOA:
-                verifyQALOAControls
+                qaLOAControls
             }
         }
     }
 
-    private var verifyPreviewControls: some View {
-        let summary = viewModel.bimReadinessSummary
+    private var previewControls: some View {
+        let summary = viewModel.bim.bimReadinessSummary
         return VStack(alignment: .leading, spacing: 12) {
             Text("Export Preview Mode")
                 .font(.caption.bold())
                 .foregroundStyle(.secondary)
-            Picker("Preview", selection: $inspectViewMode) {
+            Picker("Preview", selection: $state.inspectViewMode) {
                 ForEach(InspectViewMode.allCases) { mode in
                     Text(mode.rawValue).tag(mode)
                 }
             }
             .pickerStyle(.segmented)
-            .onChange(of: inspectViewMode) { _, newMode in
+            .onChange(of: state.inspectViewMode) { _, newMode in
                 if newMode == .mesh {
-                    viewModel.ensureMeshAvailable()
-                    if viewModel.activeMesh?.hasUVTexture == true, viewModel.activeMeshTextureJPEG != nil {
-                        meshDisplayMode = .textured
+                    viewModel.hygiene.ensureMeshAvailable()
+                    if viewModel.hygiene.activeMesh?.hasUVTexture == true, viewModel.hygiene.activeMeshTextureJPEG != nil {
+                        state.meshDisplayMode = .textured
                     }
                 }
             }
 
-            if inspectViewMode == .mesh {
+            if state.inspectViewMode == .mesh {
                 VStack(alignment: .leading, spacing: 8) {
-                    Picker("Mesh Shading", selection: $meshDisplayMode) {
+                    Picker("Mesh Shading", selection: $state.meshDisplayMode) {
                         ForEach([MeshDisplayMode.shaded, .textured, .wireframe]) { mode in
                             Text(mode.rawValue).tag(mode)
                         }
@@ -52,14 +61,14 @@ extension ScanViewerView {
                     .pickerStyle(.segmented)
 
                     HStack(spacing: 8) {
-                        if let mesh = viewModel.activeMesh {
+                        if let mesh = viewModel.hygiene.activeMesh {
                             Text("\(mesh.triangleCount.formatted()) triangles")
                                 .font(.caption2.monospacedDigit())
                                 .foregroundStyle(.secondary)
                         }
                         Spacer()
                         Button("Bake / Tag in Hygiene") {
-                            selectedTool = .hygiene
+                            onSelectTool(.hygiene)
                         }
                         .font(.caption2.bold())
                         .buttonStyle(.borderless)
@@ -69,16 +78,15 @@ extension ScanViewerView {
                 .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
             }
 
-            // Neural Priors banner
-            if !viewModel.activeRoomPlanPriors.isEmpty || (viewModel.activeMesh?.classifiedTriangleCount ?? 0) > 0 {
+            if !viewModel.hygiene.activeRoomPlanPriors.isEmpty || (viewModel.hygiene.activeMesh?.classifiedTriangleCount ?? 0) > 0 {
                 HStack(spacing: 8) {
-                    if let meshCls = viewModel.activeMesh?.classifiedTriangleCount, meshCls > 0 {
+                    if let meshCls = viewModel.hygiene.activeMesh?.classifiedTriangleCount, meshCls > 0 {
                         Label("AR Mesh Labels", systemImage: "cube.fill")
                             .font(.caption2.bold())
                             .foregroundStyle(.cyan)
                     }
-                    if !viewModel.activeRoomPlanPriors.isEmpty {
-                        Label("\(viewModel.activeRoomPlanPriors.count) RoomPlan", systemImage: "cabinet.fill")
+                    if !viewModel.hygiene.activeRoomPlanPriors.isEmpty {
+                        Label("\(viewModel.hygiene.activeRoomPlanPriors.count) RoomPlan", systemImage: "cabinet.fill")
                             .font(.caption2.bold())
                             .foregroundStyle(.purple)
                     }
@@ -86,7 +94,6 @@ extension ScanViewerView {
                 }
             }
 
-            // BIM Export & APS Automation Readiness banner
             HStack(spacing: 10) {
                 Label("\(summary.total) IFC", systemImage: "cube.transparent.fill")
                     .font(.caption.bold())
@@ -102,22 +109,40 @@ extension ScanViewerView {
             .padding(.vertical, 7)
             .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
 
-            if let target = viewModel.selectedBIMTarget, let element = resolveSelectedElement(target) {
-                selectedElementCard(element, isReadOnly: true)
+            if let target = viewModel.bim.selectedBIMTarget,
+               let element = ViewerBIMElementHelper.resolveSelectedElement(target, in: viewModel) {
+                SelectedBIMElementCardView(
+                    viewModel: viewModel,
+                    scan: scan,
+                    element: element,
+                    isReadOnly: true,
+                    onInspect: onInspectElement,
+                    onSwitchToEdit: {
+                        modelState.interactionMode = .selectEdit
+                        onSelectTool(.model)
+                    }
+                )
             }
 
-            if inspectViewMode != .pointCloudOnly {
-                unifiedBIMObjectList(isReadOnly: true)
+            if state.inspectViewMode != .pointCloudOnly {
+                UnifiedBIMObjectListView(
+                    viewModel: viewModel,
+                    scan: scan,
+                    isReadOnly: true,
+                    modelState: $modelState,
+                    onInspectElement: onInspectElement,
+                    onOpenBulkInspector: onOpenBulkInspector
+                )
             }
 
-            if inspectViewMode != .ifcPreview {
+            if state.inspectViewMode != .ifcPreview {
                 DisclosureGroup("Point Cloud Display") {
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {
                             Text("Point Shading")
                                 .font(.subheadline)
                             Spacer()
-                            Picker("Shading", selection: $colorMode) {
+                            Picker("Shading", selection: $state.colorMode) {
                                 ForEach(PointColorMode.allCases) { mode in
                                     Text(mode.title).tag(mode)
                                 }
@@ -130,37 +155,37 @@ extension ScanViewerView {
                             HStack {
                                 Text("Point Size")
                                 Spacer()
-                                Text(String(format: "%.1f", pointSize))
+                                Text(String(format: "%.1f", state.pointSize))
                                     .foregroundStyle(.secondary)
                                     .monospacedDigit()
                             }
                             .font(.subheadline)
-                            Slider(value: $pointSize, in: 2.0 ... 12.0, step: 0.5)
+                            Slider(value: $state.pointSize, in: 2.0 ... 12.0, step: 0.5)
                         }
 
-                        Picker("Confidence", selection: $previewMinConfidence) {
+                        Picker("Confidence", selection: $state.previewMinConfidence) {
                             ForEach(ConfidenceLevel.allCases) { level in
                                 Text(level.title).tag(level)
                             }
                         }
                         .pickerStyle(.segmented)
 
-                        Toggle("Show Floor Grid", isOn: $showFloorGrid)
+                        Toggle("Show Floor Grid", isOn: $state.showFloorGrid)
                             .font(.subheadline)
 
-                        Toggle("Show Holistic Topology Edges", isOn: $showTopologyOverlay)
+                        Toggle("Show Holistic Topology Edges", isOn: $state.showTopologyOverlay)
                             .font(.subheadline)
 
-                        if showTopologyOverlay {
+                        if state.showTopologyOverlay {
                             HStack(spacing: 8) {
-                                if let topo = viewModel.activeTopology {
+                                if let topo = viewModel.hygiene.activeTopology {
                                     Text("\(topo.patches.count) patches")
                                         .font(.caption2.bold().monospacedDigit())
                                         .foregroundStyle(.secondary)
                                     topologyLegendDot(color: Color(red: 0.25, green: 0.91, blue: 0.58), label: "Interior")
                                     topologyLegendDot(color: Color(red: 1.0, green: 0.66, blue: 0.19), label: "Exterior")
                                     topologyLegendDot(color: Color(red: 0.73, green: 0.53, blue: 1.0), label: "Free")
-                                } else if viewModel.isBuildingTopology {
+                                } else if viewModel.hygiene.isBuildingTopology {
                                     ProgressView()
                                         .scaleEffect(0.7)
                                     Text("Analyzing topology…")
@@ -169,13 +194,13 @@ extension ScanViewerView {
                                 }
                                 Spacer()
                                 Button {
-                                    viewModel.rebuildActiveTopology(force: true)
+                                    viewModel.hygiene.rebuildActiveTopology(force: true)
                                 } label: {
                                     Image(systemName: "arrow.clockwise")
                                         .font(.caption2)
                                 }
                                 .buttonStyle(.borderless)
-                                .disabled(viewModel.isBuildingTopology)
+                                .disabled(viewModel.hygiene.isBuildingTopology)
                             }
                         }
                     }
@@ -190,7 +215,7 @@ extension ScanViewerView {
         }
     }
 
-    private var verifyMeasureControls: some View {
+    private var measureControls: some View {
         VStack(alignment: .leading, spacing: 12) {
             Picker("Units", selection: $viewModel.unitSystem) {
                 ForEach(MeasurementUnitSystem.allCases) { unit in
@@ -203,9 +228,9 @@ extension ScanViewerView {
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
-            if pendingMeasureStart != nil {
+            if state.pendingMeasureStart != nil {
                 Button("Cancel Pending Point", role: .destructive) {
-                    pendingMeasureStart = nil
+                    state.pendingMeasureStart = nil
                 }
                 .font(.caption.bold())
             }
@@ -240,12 +265,12 @@ extension ScanViewerView {
         }
     }
 
-    private var verifyQALOAControls: some View {
-        let summary = viewModel.bimReadinessSummary
-        let groupCount = viewModel.activeGroups.count
-        let openingCount = viewModel.activeOpenings.count
-        let mepCount = viewModel.activeMEPRuns.count
-        let penCount = viewModel.activePenetrations.count
+    private var qaLOAControls: some View {
+        let summary = viewModel.bim.bimReadinessSummary
+        let groupCount = viewModel.bim.activeGroups.count
+        let openingCount = viewModel.bim.activeOpenings.count
+        let mepCount = viewModel.bim.activeMEPRuns.count
+        let penCount = viewModel.bim.activePenetrations.count
 
         return VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 6) {
@@ -286,7 +311,7 @@ extension ScanViewerView {
                         .font(.caption.bold())
                         .foregroundStyle(.tint)
                     Spacer()
-                    if let qa = viewModel.activeQAReport {
+                    if let qa = viewModel.datum.activeQAReport {
                         Text(qa.overallLOA.rawValue)
                             .font(.caption2.bold())
                             .padding(.horizontal, 7)
@@ -295,8 +320,8 @@ extension ScanViewerView {
                     }
                 }
 
-                if let ref = viewModel.activeReferenceBIM, !ref.isEmpty {
-                    Picker("Trade Tolerance", selection: $customQAToleranceMM) {
+                if let ref = viewModel.datum.activeReferenceBIM, !ref.isEmpty {
+                    Picker("Trade Tolerance", selection: $state.customQAToleranceMM) {
                         Text("USIBD").tag(Float?.none)
                         Text("±5 mm").tag(Float?(5.0))
                         Text("±1/2\"").tag(Float?(12.7))
@@ -305,17 +330,17 @@ extension ScanViewerView {
                     .pickerStyle(.segmented)
 
                     Button {
-                        let tolMeters = customQAToleranceMM.map { $0 / 1000.0 }
-                        if let report = viewModel.runScanToBIMDeviationQA(customToleranceMeters: tolMeters) {
+                        let tolMeters = state.customQAToleranceMM.map { $0 / 1000.0 }
+                        if let report = viewModel.datum.runScanToBIMDeviationQA(customToleranceMeters: tolMeters) {
                             let url = FileManager.default.temporaryDirectory
                                 .appendingPathComponent("LOA_Report_\(scan.id.uuidString.prefix(8)).csv")
                             try? Data(report.toCSV().utf8).write(to: url, options: .atomic)
-                            exportedLOACSVURL = url
-                            pointDeviations = DeviationLOAEngine.computePointDeviationBytes(
-                                scanPoints: viewModel.activePoints,
+                            state.exportedLOACSVURL = url
+                            state.pointDeviations = DeviationLOAEngine.computePointDeviationBytes(
+                                scanPoints: viewModel.hygiene.activePoints,
                                 reference: ref
                             )
-                            activeActivityReport = ActivityReport(
+                            onPresentReport(ActivityReport(
                                 title: "USIBD LOA & PoC QA Report",
                                 subtitle: "Exact point-to-triangle evaluation vs. \(report.referenceFilename)",
                                 icon: "chart.bar.xaxis",
@@ -332,7 +357,7 @@ extension ScanViewerView {
                                     "Saved qa_report.json, generated CSV report, and prepared 3D Deviation Heatmap.",
                                 ],
                                 nextStep: "Tap Show Deviation Heatmap to inspect green/yellow/amber/red errors in 3D, or share the LOA CSV."
-                            )
+                            ))
                         }
                     } label: {
                         Label("Run Scan-vs-BIM LOA & PoC QA", systemImage: "play.fill")
@@ -342,24 +367,24 @@ extension ScanViewerView {
                     .controlSize(.small)
 
                     Button {
-                        if pointDeviations.count != viewModel.activePoints.count {
-                            pointDeviations = DeviationLOAEngine.computePointDeviationBytes(
-                                scanPoints: viewModel.activePoints,
+                        if state.pointDeviations.count != viewModel.hygiene.activePoints.count {
+                            state.pointDeviations = DeviationLOAEngine.computePointDeviationBytes(
+                                scanPoints: viewModel.hygiene.activePoints,
                                 reference: ref
                             )
                         }
-                        colorMode = colorMode == .deviation ? .rgb : .deviation
+                        state.colorMode = state.colorMode == .deviation ? .rgb : .deviation
                     } label: {
                         Label(
-                            colorMode == .deviation ? "Exit Deviation Heatmap" : "Show Deviation Heatmap",
-                            systemImage: colorMode == .deviation ? "eye.slash" : "circle.hexagongrid.fill"
+                            state.colorMode == .deviation ? "Exit Deviation Heatmap" : "Show Deviation Heatmap",
+                            systemImage: state.colorMode == .deviation ? "eye.slash" : "circle.hexagongrid.fill"
                         )
                         .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
 
-                    if colorMode == .deviation {
+                    if state.colorMode == .deviation {
                         HStack(spacing: 8) {
                             Text("≤15mm").foregroundStyle(.green)
                             Text("15–50").foregroundStyle(.yellow)
@@ -369,7 +394,7 @@ extension ScanViewerView {
                         .font(.caption2.bold())
                     }
 
-                    if let qa = viewModel.activeQAReport {
+                    if let qa = viewModel.datum.activeQAReport {
                         Divider()
                         qaMetricRow(label: "Reference Model", value: qa.referenceFilename)
                         qaMetricRow(label: "Global RMS / P95", value: String(format: "%.1f / %.1f mm", qa.globalRMSMeters * 1000.0, qa.globalP95AbsMeters * 1000.0))
@@ -400,7 +425,7 @@ extension ScanViewerView {
                             }
                         }
 
-                        if let csvURL = exportedLOACSVURL {
+                        if let csvURL = state.exportedLOACSVURL {
                             ShareLink(item: csvURL) {
                                 Label("Share LOA CSV Report", systemImage: "square.and.arrow.up")
                                     .frame(maxWidth: .infinity)
@@ -414,7 +439,7 @@ extension ScanViewerView {
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                     Button("Go to Datum Tab") {
-                        selectedTool = .datum
+                        onSelectTool(.datum)
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
@@ -422,6 +447,17 @@ extension ScanViewerView {
             }
             .padding(10)
             .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+        }
+    }
+
+    private func topologyLegendDot(color: Color, label: String) -> some View {
+        HStack(spacing: 3) {
+            Circle()
+                .fill(color)
+                .frame(width: 7, height: 7)
+            Text(label)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
         }
     }
 

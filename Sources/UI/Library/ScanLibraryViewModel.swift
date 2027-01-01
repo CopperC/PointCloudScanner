@@ -8,63 +8,17 @@ import UIKit
 public final class ScanLibraryViewModel {
     public let store: ScanBundleStore
     public let uploadQueue: UploadQueueManager
+    public let hygiene: HygieneConditioningSession
+    public let datum: DatumAlignmentSession
+    public let bim: BIMAuthoringSession
 
     /// Global AEC field units (defaults to US Imperial ft/in; switchable anytime in the Library toolbar).
     public var unitSystem: MeasurementUnitSystem = .imperial
 
     public var scans: [ScanMetadata] = []
     public var selectedScanID: UUID?
-    public var activePoints: [PointVertex] = []
-    public var activeLabels: [UInt8] = []
-    public var activeGroupIndices: [UInt16] = []
-    public var activeGroups: [PointGroup] = []
-    public var selectedBIMTarget: SelectableBIMTarget?
-    var activePenetrationProfiles: [String: IFCBIMProfile] = [:]
-    public var suppressedPenetrationKeys: Set<String> = []
-
-    public var selectedGroupID: UUID? {
-        get {
-            if case let .group(id) = selectedBIMTarget { return id }
-            return nil
-        }
-        set {
-            selectedBIMTarget = newValue.map { .group($0) }
-        }
-    }
-
-    public var activeRelationships: [SpatialRelationship] = []
-    public var activeEdges: [StructuralEdge3D] = []
-    public var activeCorners: [StructuralCorner3D] = []
-    public var activeOpenings: [WallOpening3D] = []
-    public var activeMEPRuns: [MEPRunPrimitive3D] = []
-    public var activeBanks: [MEPBank3D] = []
-    public var activePenetrations: [Penetration3D] = []
     public var activeKeyframes: [PosedKeyframe] = []
     public var activeMeasurements: [Measurement3D] = []
-    public var activeSpatialReference: SpatialReferenceSystem = .localEngineeringDefault()
-    public var activeTopology: SceneTopologyGraph?
-    public var activeMesh: ReconstructedMesh?
-    public var activeMeshTextureJPEG: Data?
-    public var activeRoomPlanPriors: [RoomPlanPriorObject] = []
-    public var activeReferenceBIM: ReferenceBIMModel?
-    public var activeQAReport: ScanToBIMQAReport?
-    public var activeRegularizationReport: IFCRegularizationReport?
-    public var lastAlignmentResult: ScanToBIMAlignmentResult?
-    public var isRunningQA = false
-    public var hasSavedWorldMap = false
-    public var isBakingTexture = false
-    public var isRunningVisionPriors = false
-    public var meshRevision = UUID()
-    public var isBuildingTopology = false
-    private var topologyBuildTask: Task<Void, Never>?
-    public var activeScanRevision = UUID()
-    public var ifcTemplates: [IFCSchemaTemplate] = []
-    public var activeIFCTemplateID: UUID?
-
-    public var activeIFCTemplate: IFCSchemaTemplate? {
-        guard let id = activeIFCTemplateID else { return nil }
-        return ifcTemplates.first { $0.id == id }
-    }
 
     public var statusMessage: String?
     public var errorMessage: String?
@@ -76,35 +30,18 @@ public final class ScanLibraryViewModel {
         ScanThumbnailBootstrap.registerDefaultProvider()
         self.store = store
         self.uploadQueue = uploadQueue
+        hygiene = HygieneConditioningSession()
+        datum = DatumAlignmentSession()
+        bim = BIMAuthoringSession()
+        hygiene.library = self
+        datum.library = self
+        bim.library = self
         loadLibrary(seedDemoIfEmpty: true)
     }
 
     public var selectedScan: ScanMetadata? {
         guard let selectedScanID else { return nil }
         return scans.first { $0.id == selectedScanID }
-    }
-
-    public var selectedGroup: PointGroup? {
-        guard let selectedGroupID else { return nil }
-        return activeGroups.first { $0.id == selectedGroupID }
-    }
-
-    public var bimReadinessSummary: (total: Int, apsReady: Int, needsInfill: Int) {
-        let profiles: [IFCBIMProfile?] =
-            activeGroups.map(\.bimProfile) +
-            activeOpenings.map(\.bimProfile) +
-            activeMEPRuns.map(\.bimProfile) +
-            activePenetrations.map(\.bimProfile)
-        let total = profiles.count
-        let ready = profiles.filter { $0?.apsReadiness.infillStatus == .fieldVerifiedReady }.count
-        return (total: total, apsReady: ready, needsInfill: total - ready)
-    }
-
-    public func nextDefaultGroupName(for semanticClass: SemanticClass, predefinedType: String? = nil) -> String {
-        let mapping = IFCBIMProfile.ifcEntityMapping(for: semanticClass)
-        let seq = activeGroups.filter { $0.semanticClass == semanticClass }.count + 1
-        let mark = String(format: "%@-%02d", mapping.markPrefix, seq)
-        return IFCBIMProfile.defaultGroupName(semanticClass: semanticClass, predefinedType: predefinedType, mark: mark)
     }
 
     public func thumbnailImage(for id: UUID) -> UIImage? {
@@ -148,9 +85,8 @@ public final class ScanLibraryViewModel {
                 loaded = [created]
             }
             scans = loaded
-            ifcTemplates = store.loadIFCTemplates()
-            activeIFCTemplateID = store.loadActiveIFCTemplateID()
-            // Ensure existing scans without thumbnails get one lazily
+            datum.ifcTemplates = store.loadIFCTemplates()
+            datum.activeIFCTemplateID = store.loadActiveIFCTemplateID()
             for scan in scans {
                 let thumbURL = store.thumbnailURL(for: scan.id)
                 if !FileManager.default.fileExists(atPath: thumbURL.path),
@@ -170,35 +106,11 @@ public final class ScanLibraryViewModel {
     public func selectScan(id: UUID?) {
         selectedScanID = id
         guard let id else {
-            activePoints = []
-            activeLabels = []
-            activeGroupIndices = []
-            activeGroups = []
-            selectedBIMTarget = nil
-            activePenetrationProfiles = [:]
-            suppressedPenetrationKeys = []
-            activeRelationships = []
-            activeEdges = []
-            activeCorners = []
-            activeOpenings = []
-            activeMEPRuns = []
-            activeBanks = []
-            activePenetrations = []
+            hygiene.reset()
+            datum.resetScanState()
+            bim.reset()
             activeKeyframes = []
             activeMeasurements = []
-            activeSpatialReference = .localEngineeringDefault()
-            topologyBuildTask?.cancel()
-            activeTopology = nil
-            activeMesh = nil
-            activeMeshTextureJPEG = nil
-            activeRoomPlanPriors = []
-            activeReferenceBIM = nil
-            activeQAReport = nil
-            lastAlignmentResult = nil
-            hasSavedWorldMap = false
-            isBuildingTopology = false
-            meshRevision = UUID()
-            activeScanRevision = UUID()
             return
         }
         do {
@@ -207,74 +119,38 @@ public final class ScanLibraryViewModel {
             let openings = try store.loadOpenings(for: id)
             let mepRuns = try store.loadMEPRuns(for: id)
             let keyframes = try store.loadKeyframes(for: id)
-            activePoints = points
-            activeLabels = store.loadLabels(for: id, expectedCount: points.count)
-            activeGroupIndices = store.loadGroupIndices(for: id, expectedCount: points.count)
-            activeGroups = groups
-            selectedBIMTarget = nil
-            activePenetrationProfiles = store.loadPenetrationProfiles(for: id)
-            suppressedPenetrationKeys = store.loadSuppressedPenetrations(for: id)
-            activeOpenings = openings
-            activeMEPRuns = mepRuns
+
+            hygiene.activePoints = points
+            hygiene.activeMesh = store.loadMesh(for: id)
+            hygiene.activeMeshTextureJPEG = store.loadMeshTexture(for: id)
+            hygiene.activeRoomPlanPriors = store.loadRoomPlanPriors(for: id)
+            hygiene.hasSavedWorldMap = store.hasWorldMap(for: id)
+            hygiene.meshRevision = UUID()
+            hygiene.activeScanRevision = UUID()
+
+            bim.activeLabels = store.loadLabels(for: id, expectedCount: points.count)
+            bim.activeGroupIndices = store.loadGroupIndices(for: id, expectedCount: points.count)
+            bim.activeGroups = groups
+            bim.selectedBIMTarget = nil
+            bim.activePenetrationProfiles = store.loadPenetrationProfiles(for: id)
+            bim.suppressedPenetrationKeys = store.loadSuppressedPenetrations(for: id)
+            bim.activeOpenings = openings
+            bim.activeMEPRuns = mepRuns
+            bim.activeRegularizationReport = nil
+            bim.recomputeStructuralTopology()
+
             activeKeyframes = keyframes
-            recomputeStructuralTopology()
             activeMeasurements = try store.loadMeasurements(for: id)
+
             let metaFallback = scans.first { $0.id == id }?.spatialReference ?? .localEngineeringDefault()
-            activeSpatialReference = store.loadSpatialReference(for: id, fallback: metaFallback)
-            activeMesh = store.loadMesh(for: id)
-            activeMeshTextureJPEG = store.loadMeshTexture(for: id)
-            activeRoomPlanPriors = store.loadRoomPlanPriors(for: id)
-            activeReferenceBIM = store.loadReferenceBIM(for: id)
-            activeQAReport = store.loadQAReport(for: id)
-            lastAlignmentResult = nil
-            hasSavedWorldMap = store.hasWorldMap(for: id)
-            meshRevision = UUID()
-            activeScanRevision = UUID()
-            rebuildActiveTopology(force: false)
+            datum.activeSpatialReference = store.loadSpatialReference(for: id, fallback: metaFallback)
+            datum.activeReferenceBIM = store.loadReferenceBIM(for: id)
+            datum.activeQAReport = store.loadQAReport(for: id)
+            datum.lastAlignmentResult = nil
+
+            hygiene.rebuildActiveTopology(force: false)
         } catch {
             errorMessage = error.localizedDescription
-        }
-    }
-
-    /// Loads cached `topology.json` or computes the holistic `SceneTopologyGraph` on a background thread.
-    public func rebuildActiveTopology(force: Bool = false) {
-        topologyBuildTask?.cancel()
-        guard let scanID = selectedScanID else {
-            activeTopology = nil
-            isBuildingTopology = false
-            return
-        }
-        let snapshot = activePoints
-        guard snapshot.count >= 40 else {
-            activeTopology = nil
-            isBuildingTopology = false
-            return
-        }
-
-        if !force, let cached = store.loadTopology(for: scanID), cached.analyzedPointCount == snapshot.count {
-            activeTopology = cached
-            isBuildingTopology = false
-            return
-        }
-
-        isBuildingTopology = true
-        let meshSnap = activeMesh
-        let roomPriors = activeRoomPlanPriors
-        let bundleStore = store
-        topologyBuildTask = Task.detached(priority: .userInitiated) { [weak self] in
-            var graph = SceneTopologyGraph.build(points: snapshot)
-            if meshSnap != nil || !roomPriors.isEmpty {
-                graph = SceneTopologyGraph.attachNeuralPriors(to: graph, mesh: meshSnap, roomPlanPriors: roomPriors)
-            }
-            guard !Task.isCancelled else { return }
-            try? bundleStore.saveTopology(graph, for: scanID)
-            await MainActor.run {
-                guard let self, self.selectedScanID == scanID, self.activePoints.count == snapshot.count else {
-                    return
-                }
-                self.activeTopology = graph
-                self.isBuildingTopology = false
-            }
         }
     }
 
@@ -304,7 +180,7 @@ public final class ScanLibraryViewModel {
             let trimmed = payload.name.trimmingCharacters(in: .whitespacesAndNewlines)
             let scanName = trimmed.isEmpty ? "Field Capture \(scans.count + 1)" : trimmed
             var resolvedJobsite = payload.jobsite
-            if let template = activeIFCTemplate {
+            if let template = datum.activeIFCTemplate {
                 if resolvedJobsite.projectName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !template.defaultProjectName.isEmpty {
                     resolvedJobsite.projectName = template.defaultProjectName
                 }
@@ -336,7 +212,7 @@ public final class ScanLibraryViewModel {
                 crs.notes = "Initial True North from ARKit .gravityAndHeading (approx. ±5–15°)."
                 meta.spatialReference = crs
                 try store.saveSpatialReference(crs, for: meta.id)
-            } else if let templateCRS = activeIFCTemplate?.defaultSpatialReference {
+            } else if let templateCRS = datum.activeIFCTemplate?.defaultSpatialReference {
                 meta.spatialReference = templateCRS
                 try store.saveSpatialReference(templateCRS, for: meta.id)
             }
@@ -406,10 +282,10 @@ public final class ScanLibraryViewModel {
             if let scanID = selectedScanID {
                 if let labels = result.labels, labels.count == result.points.count {
                     try store.saveLabels(labels, for: scanID)
-                    activeLabels = labels
+                    bim.activeLabels = labels
                 }
                 if let crs = result.spatialReference {
-                    updateSpatialReference(crs)
+                    datum.updateSpatialReference(crs)
                 }
             }
             let detail = result.importNotes.map { " (\($0))" } ?? ""
@@ -451,35 +327,6 @@ public final class ScanLibraryViewModel {
         } catch {
             errorMessage = error.localizedDescription
         }
-    }
-
-    func recomputeStructuralTopology() {
-        let fallbackMinY = selectedScan?.bounds.minY
-        let floorY = StructuralIntersectionEngine.finishedFloorElevation(from: activeGroups, fallbackMinY: fallbackMinY)
-        activeEdges = StructuralIntersectionEngine.computeEdges(from: activeGroups)
-        activeCorners = StructuralIntersectionEngine.computeCorners(from: activeGroups, floorElevationY: floorY)
-        activeBanks = MEPPrimitiveEngine.detectParallelBanks(from: activeMEPRuns)
-        let jobsite = selectedScan?.jobsite ?? JobsiteMetadata()
-        var computedPens = MEPPrimitiveEngine.detectPenetrations(
-            runs: activeMEPRuns,
-            hostGroups: activeGroups,
-            floorElevationY: floorY
-        ).filter { !suppressedPenetrationKeys.contains($0.persistenceKey) }
-        for i in 0 ..< computedPens.count {
-            let key = computedPens[i].persistenceKey
-            if let saved = activePenetrationProfiles[key] {
-                computedPens[i].bimProfile = saved
-            } else {
-                computedPens[i].bimProfile = IFCBIMProfile.makeForPenetration(computedPens[i], sequenceIndex: i + 1, jobsite: jobsite)
-            }
-        }
-        activePenetrations = computedPens
-        activeRelationships = SpatialRelationshipEngine.inferRelationships(
-            between: activeGroups,
-            mepRuns: activeMEPRuns,
-            banks: activeBanks,
-            penetrations: activePenetrations
-        )
     }
 
     func replaceMetadata(_ updated: ScanMetadata) {

@@ -3,9 +3,9 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "PointCloudScanner-RealityGeometryKernel-1.0.0-SBOM",
-  "documentNamespace": "https://appdev.local/spdx/PointCloudScanner/f1701c53-0f0f-48fb-a32a-480628111df0",
+  "documentNamespace": "https://appdev.local/spdx/PointCloudScanner/c5cb940d-c56a-454a-ad37-f458e48ff1a8",
   "creationInfo": {
-    "created": "2027-01-01T06:46:29Z",
+    "created": "2027-01-01T07:11:25Z",
     "creators": [
       "Tool: PointCloudScanner-generate_sbom.sh-1.2.0"
     ]
@@ -53,7 +53,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "copyrightText": "NOASSERTION",
-      "comment": "Pure-Swift ISO 10303-21 IFC4 & STEP AP242 exporters plus LAS 1.4, E57, PLY, USDZ, OBJ, XYZ, CSV, PTS, and RCP I/O"
+      "comment": "Pure-Swift ISO 10303-21 IFC4 & STEP AP242 exporters, buildingSMART SQLite catalog validator, SHA-256 Forma/APS deliverable packager, and LAS 1.4, E57, PLY, USDZ, OBJ, XYZ, CSV, PTS, RCP I/O"
     },
     {
       "SPDXID": "SPDXRef-InternalSwiftPM-RealityGeometryMedia",

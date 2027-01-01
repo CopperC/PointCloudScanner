@@ -1,13 +1,19 @@
 import SwiftUI
 
-extension ScanViewerView {
-    var datumTabControls: some View {
-        let crs = viewModel.activeSpatialReference
+struct DatumTabInspectorView: View {
+    @Bindable var viewModel: ScanLibraryViewModel
+    let onOpenCRSSheet: () -> Void
+    let onStartPickControlPoint: () -> Void
+    let onOpenReferenceIFCImporter: () -> Void
+    let onOpenTemplatesSheet: () -> Void
+    let onPresentReport: (ActivityReport) -> Void
+
+    var body: some View {
+        let crs = viewModel.datum.activeSpatialReference
         let validation = WKT2Validator.validate(crs.wkt2)
         let mc = crs.mapConversion
 
-        return VStack(alignment: .leading, spacing: 12) {
-            // OGC WKT2 CRS Card
+        VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Label("Coordinate Reference System", systemImage: "globe.americas.fill")
@@ -51,9 +57,7 @@ extension ScanViewerView {
                     datumMetricRow(label: "Scale", value: String(format: "%.6f", mc.scale))
                 }
 
-                Button {
-                    isShowingCRSSheet = true
-                } label: {
+                Button(action: onOpenCRSSheet) {
                     Label("Configure CRS & Datum", systemImage: "slider.horizontal.3")
                         .frame(maxWidth: .infinity)
                 }
@@ -63,7 +67,6 @@ extension ScanViewerView {
             .padding(10)
             .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
 
-            // Survey Control Points Registration Card
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Label("Survey Control Points", systemImage: "scope")
@@ -85,9 +88,7 @@ extension ScanViewerView {
                         .foregroundStyle(.secondary)
                 }
 
-                Button {
-                    isPickingControlPoint = true
-                } label: {
+                Button(action: onStartPickControlPoint) {
                     Label("Pick Control Point in 3D", systemImage: "plus.viewfinder")
                         .frame(maxWidth: .infinity)
                 }
@@ -97,14 +98,13 @@ extension ScanViewerView {
             .padding(10)
             .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
 
-            // Phase C: Unified 3D Reference IFC & Scan-to-IFC Auto-Alignment
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Label("3D Reference IFC & Auto-Alignment", systemImage: "cube.transparent.fill")
                         .font(.caption.bold())
                         .foregroundStyle(.tint)
                     Spacer()
-                    if let ref = viewModel.activeReferenceBIM {
+                    if let ref = viewModel.datum.activeReferenceBIM {
                         Text("\(ref.elements.count) elems")
                             .font(.caption2.bold().monospacedDigit())
                             .padding(.horizontal, 6)
@@ -114,13 +114,13 @@ extension ScanViewerView {
                     }
                 }
 
-                if let ref = viewModel.activeReferenceBIM {
+                if let ref = viewModel.datum.activeReferenceBIM {
                     Text("\(ref.sourceFilename) • \(ref.totalTriangleCount.formatted()) tris • \(ref.schemaTarget.rawValue)")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
 
-                    if let align = viewModel.lastAlignmentResult {
+                    if let align = viewModel.datum.lastAlignmentResult {
                         Text(
                             align.didImprove
                                 ? String(format: "Aligned: %.1f → %.1f mm RMS • yaw %.1f° • shift %.2f m", align.beforeRMSmm, align.afterRMSmm, align.yawDeltaDegrees, align.translationDeltaMeters)
@@ -131,8 +131,8 @@ extension ScanViewerView {
                     }
 
                     Button {
-                        if let align = viewModel.runScanToBIMAutoAlignment() {
-                            activeActivityReport = ActivityReport(
+                        if let align = viewModel.datum.runScanToBIMAutoAlignment() {
+                            onPresentReport(ActivityReport(
                                 title: "Scan-to-IFC Auto-Alignment",
                                 subtitle: "Coarse PCA + fine Point-to-Plane ICP against \(ref.sourceFilename)",
                                 icon: "arrow.triangle.2.circlepath",
@@ -150,7 +150,7 @@ extension ScanViewerView {
                                     "Matched \(Int((align.inlierRatio * 100.0).rounded()))% of scan points against \(ref.elements.count) reference IFC elements.",
                                 ],
                                 nextStep: "Open Tab 4 (Verify → QA / LOA) to grade USIBD LOA 10–50 and inspect the 3D Deviation Heatmap."
-                            )
+                            ))
                         }
                     } label: {
                         Label("Auto-Align Scan to IFC (ICP)", systemImage: "arrow.triangle.2.circlepath")
@@ -165,18 +165,14 @@ extension ScanViewerView {
                 }
 
                 HStack(spacing: 8) {
-                    Button {
-                        isShowingRefIFCImporter = true
-                    } label: {
-                        Label(viewModel.activeReferenceBIM == nil ? "Attach Reference IFC" : "Replace IFC", systemImage: "doc.badge.plus")
+                    Button(action: onOpenReferenceIFCImporter) {
+                        Label(viewModel.datum.activeReferenceBIM == nil ? "Attach Reference IFC" : "Replace IFC", systemImage: "doc.badge.plus")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
 
-                    Button {
-                        isShowingTemplatesSheet = true
-                    } label: {
+                    Button(action: onOpenTemplatesSheet) {
                         Label("Templates", systemImage: "doc.badge.gearshape")
                     }
                     .buttonStyle(.bordered)

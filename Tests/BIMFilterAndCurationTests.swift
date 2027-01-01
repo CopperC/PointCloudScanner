@@ -177,18 +177,18 @@ final class BIMFilterAndCurationTests: XCTestCase {
         let vm = ScanLibraryViewModel(store: store)
         vm.loadLibrary()
         vm.selectScan(id: meta.id)
-        XCTAssertEqual(vm.activePoints.count, 20)
+        XCTAssertEqual(vm.hygiene.activePoints.count, 20)
 
         var wallSummary = PlanarObjectSummary(origin: SIMD3(1, 1.5, -1), normal: SIMD3(0, 0, -1), widthMeters: 3, heightMeters: 2.8, depthThicknessMeters: 0.04)
         wallSummary.setLocalFrame(axisU: SIMD3(-1, 0, 0), axisV: SIMD3(0, 1, 0), uRange: -1.5 ... 1.5, vRange: -1.4 ... 1.4)
         let floorSummary = PlanarObjectSummary(origin: SIMD3(1, 0, 1), normal: SIMD3(0, -1, 0), widthMeters: 3, heightMeters: 3, depthThicknessMeters: 0.03)
 
-        vm.classifySelection(indices: Array(0 ..< 10), as: .wall, groupName: "Wall 1", planeSummary: wallSummary)
-        vm.classifySelection(indices: Array(10 ..< 20), as: .floor, groupName: "Floor 1", planeSummary: floorSummary)
-        XCTAssertEqual(vm.activeGroups.count, 2)
+        vm.bim.classifySelection(indices: Array(0 ..< 10), as: .wall, groupName: "Wall 1", planeSummary: wallSummary)
+        vm.bim.classifySelection(indices: Array(10 ..< 20), as: .floor, groupName: "Floor 1", planeSummary: floorSummary)
+        XCTAssertEqual(vm.bim.activeGroups.count, 2)
 
-        let wallGroup = try XCTUnwrap(vm.activeGroups.first { $0.semanticClass == .wall })
-        let floorGroup = try XCTUnwrap(vm.activeGroups.first { $0.semanticClass == .floor })
+        let wallGroup = try XCTUnwrap(vm.bim.activeGroups.first { $0.semanticClass == .wall })
+        let floorGroup = try XCTUnwrap(vm.bim.activeGroups.first { $0.semanticClass == .floor })
 
         // Add crossing pipe to produce a computed penetration through Wall 1
         let pipe = MEPRunPrimitive3D(
@@ -206,41 +206,41 @@ final class BIMFilterAndCurationTests: XCTestCase {
             pointCount: 10,
             tradeSizeLabel: "4\""
         )
-        vm.saveMEPRun(pipe)
-        XCTAssertFalse(vm.activePenetrations.isEmpty)
-        let pen = try XCTUnwrap(vm.activePenetrations.first)
+        vm.bim.saveMEPRun(pipe)
+        XCTAssertFalse(vm.bim.activePenetrations.isEmpty)
+        let pen = try XCTUnwrap(vm.bim.activePenetrations.first)
 
         // Delete Wall 1 + Penetration -> keep Floor 1 + Pipe + ALL 20 points!
-        vm.deleteBIMTargets([.group(wallGroup.id), .penetration(pen.id)])
-        XCTAssertEqual(vm.activePoints.count, 20, "All raw scan points must remain intact")
-        XCTAssertEqual(vm.activeGroups.count, 1)
-        XCTAssertEqual(vm.activeGroups.first?.id, floorGroup.id)
-        XCTAssertTrue(vm.activePenetrations.isEmpty)
+        vm.bim.deleteBIMTargets([.group(wallGroup.id), .penetration(pen.id)])
+        XCTAssertEqual(vm.hygiene.activePoints.count, 20, "All raw scan points must remain intact")
+        XCTAssertEqual(vm.bim.activeGroups.count, 1)
+        XCTAssertEqual(vm.bim.activeGroups.first?.id, floorGroup.id)
+        XCTAssertTrue(vm.bim.activePenetrations.isEmpty)
 
         // Deleted Wall points reset to unclassified + group index 0; Floor points remapped to 1
         for i in 0 ..< 10 {
-            XCTAssertEqual(vm.activeLabels[i], SemanticClass.unclassified.rawValue)
-            XCTAssertEqual(vm.activeGroupIndices[i], 0)
+            XCTAssertEqual(vm.bim.activeLabels[i], SemanticClass.unclassified.rawValue)
+            XCTAssertEqual(vm.bim.activeGroupIndices[i], 0)
         }
         for i in 10 ..< 20 {
-            XCTAssertEqual(vm.activeLabels[i], SemanticClass.floor.rawValue)
-            XCTAssertEqual(vm.activeGroupIndices[i], 1)
+            XCTAssertEqual(vm.bim.activeLabels[i], SemanticClass.floor.rawValue)
+            XCTAssertEqual(vm.bim.activeGroupIndices[i], 1)
         }
 
         // Reload from disk -> penetration stays suppressed
         let vmReload = ScanLibraryViewModel(store: store)
         vmReload.loadLibrary()
         vmReload.selectScan(id: meta.id)
-        XCTAssertEqual(vmReload.activePoints.count, 20)
-        XCTAssertTrue(vmReload.suppressedPenetrationKeys.contains(pen.persistenceKey))
-        XCTAssertTrue(vmReload.activePenetrations.isEmpty)
+        XCTAssertEqual(vmReload.hygiene.activePoints.count, 20)
+        XCTAssertTrue(vmReload.bim.suppressedPenetrationKeys.contains(pen.persistenceKey))
+        XCTAssertTrue(vmReload.bim.activePenetrations.isEmpty)
 
         // Clear all IFC objects -> 0 IFC objects, ALL 20 points still intact!
-        vmReload.clearAllIFCObjectsKeepingPoints()
-        XCTAssertEqual(vmReload.activePoints.count, 20)
-        XCTAssertTrue(vmReload.activeGroups.isEmpty)
-        XCTAssertTrue(vmReload.activeOpenings.isEmpty)
-        XCTAssertTrue(vmReload.activeMEPRuns.isEmpty)
-        XCTAssertTrue(vmReload.activePenetrations.isEmpty)
+        vmReload.bim.clearAllIFCObjectsKeepingPoints()
+        XCTAssertEqual(vmReload.hygiene.activePoints.count, 20)
+        XCTAssertTrue(vmReload.bim.activeGroups.isEmpty)
+        XCTAssertTrue(vmReload.bim.activeOpenings.isEmpty)
+        XCTAssertTrue(vmReload.bim.activeMEPRuns.isEmpty)
+        XCTAssertTrue(vmReload.bim.activePenetrations.isEmpty)
     }
 }

@@ -1,41 +1,47 @@
 import SwiftUI
 
-extension ScanViewerView {
-    var hygieneTabControls: some View {
+struct HygieneTabInspectorView: View {
+    @Bindable var viewModel: ScanLibraryViewModel
+    let scan: ScanMetadata
+    @Binding var state: HygieneTabState
+    let onResumeCapture: () -> Void
+    let onViewMeshInVerify: () -> Void
+    let onPresentReport: (ActivityReport) -> Void
+
+    var body: some View {
         let b = scan.bounds
         let xSpan = max(b.maxX - b.minX, 0.5)
         let ySpan = max(b.maxY - b.minY, 0.5)
         let zSpan = max(b.maxZ - b.minZ, 0.5)
 
-        return VStack(alignment: .leading, spacing: 12) {
-            hygieneCaptureQualityCard
-            hygieneMeshConditioningCard
+        VStack(alignment: .leading, spacing: 12) {
+            captureQualityCard
+            meshConditioningCard
 
-            // Survey-Fidelity Integrity Auto-Cleanup
             VStack(alignment: .leading, spacing: 8) {
                 Label("Integrity Auto-Cleanup (Raw XYZ Preserved)", systemImage: "wand.and.stars")
                     .font(.caption.bold())
                     .foregroundStyle(.tint)
 
-                Toggle("Strip Low-Confidence Ghosts", isOn: $autoCleanupConfig.stripLowConfidenceGhosts)
+                Toggle("Strip Low-Confidence Ghosts", isOn: $state.autoCleanupConfig.stripLowConfidenceGhosts)
                     .font(.caption)
-                Toggle("Preserve Thin Pipes / Conduits / Edges", isOn: $autoCleanupConfig.preserveThinLinearStructures)
+                Toggle("Preserve Thin Pipes / Conduits / Edges", isOn: $state.autoCleanupConfig.preserveThinLinearStructures)
                     .font(.caption)
-                Toggle("Protect Classified Groups", isOn: $autoCleanupConfig.protectClassifiedPoints)
+                Toggle("Protect Classified Groups", isOn: $state.autoCleanupConfig.protectClassifiedPoints)
                     .font(.caption)
 
                 HStack(spacing: 8) {
                     Button("Preview") {
-                        autoCleanupPreview = viewModel.previewIntegrityAutoCleanup(config: autoCleanupConfig)
+                        state.autoCleanupPreview = viewModel.hygiene.previewIntegrityAutoCleanup(config: state.autoCleanupConfig)
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
 
                     Button {
-                        if let report = viewModel.runIntegrityAutoCleanup(config: autoCleanupConfig) {
-                            autoCleanupPreview = report
+                        if let report = viewModel.hygiene.runIntegrityAutoCleanup(config: state.autoCleanupConfig) {
+                            state.autoCleanupPreview = report
                             let removed = report.removedGhostCount + report.removedIsolatedCount
-                            activeActivityReport = ActivityReport(
+                            onPresentReport(ActivityReport(
                                 title: "Integrity Auto-Cleanup",
                                 subtitle: "Survey-fidelity noise pass (0 raw XYZ coordinates altered)",
                                 icon: "sparkles",
@@ -52,7 +58,7 @@ extension ScanViewerView {
                                     "Immutable raw_points.bin preserved; tap Reset Raw anytime to revert.",
                                 ],
                                 nextStep: "Move to Tab 2 (Datum) to align CRS/Reference IFC, or Tab 3 (Model) to run Auto-Classify."
-                            )
+                            ))
                         }
                     } label: {
                         Label("Run Auto-Cleanup", systemImage: "sparkles")
@@ -62,7 +68,7 @@ extension ScanViewerView {
                     .controlSize(.small)
                 }
 
-                if let report = autoCleanupPreview {
+                if let report = state.autoCleanupPreview {
                     Text(
                         "Strips \(report.removedGhostCount) ghosts + \(report.removedIsolatedCount) speckle • Preserves \(report.preservedLinearCount) thin linear & \(report.preservedClassifiedCount) classified pts • 0 raw XYZ altered"
                     )
@@ -75,17 +81,17 @@ extension ScanViewerView {
 
             Divider()
 
-            Toggle("Enable 3D Crop Box", isOn: $cropEnabled)
+            Toggle("Enable 3D Crop Box", isOn: $state.cropEnabled)
                 .font(.subheadline.weight(.semibold))
 
-            if cropEnabled {
+            if state.cropEnabled {
                 Group {
-                    axisSlider(label: "X Min", value: $cropMinX, range: (b.minX - 0.1) ... (b.minX + xSpan))
-                    axisSlider(label: "X Max", value: $cropMaxX, range: b.minX ... (b.maxX + 0.1))
-                    axisSlider(label: "Y Min (Height)", value: $cropMinY, range: (b.minY - 0.1) ... (b.minY + ySpan))
-                    axisSlider(label: "Y Max (Height)", value: $cropMaxY, range: b.minY ... (b.maxY + 0.1))
-                    axisSlider(label: "Z Min", value: $cropMinZ, range: (b.minZ - 0.1) ... (b.minZ + zSpan))
-                    axisSlider(label: "Z Max", value: $cropMaxZ, range: b.minZ ... (b.maxZ + 0.1))
+                    ViewerAxisSlider(label: "X Min", value: $state.cropMinX, range: (b.minX - 0.1) ... (b.minX + xSpan))
+                    ViewerAxisSlider(label: "X Max", value: $state.cropMaxX, range: b.minX ... (b.maxX + 0.1))
+                    ViewerAxisSlider(label: "Y Min (Height)", value: $state.cropMinY, range: (b.minY - 0.1) ... (b.minY + ySpan))
+                    ViewerAxisSlider(label: "Y Max (Height)", value: $state.cropMaxY, range: b.minY ... (b.maxY + 0.1))
+                    ViewerAxisSlider(label: "Z Min", value: $state.cropMinZ, range: (b.minZ - 0.1) ... (b.minZ + zSpan))
+                    ViewerAxisSlider(label: "Z Max", value: $state.cropMaxZ, range: b.minZ ... (b.maxZ + 0.1))
                 }
             }
 
@@ -94,32 +100,32 @@ extension ScanViewerView {
             Text("Minimum LiDAR Confidence")
                 .font(.caption.bold())
                 .foregroundStyle(.secondary)
-            Picker("Min Confidence", selection: $filterConfidence) {
+            Picker("Min Confidence", selection: $state.filterConfidence) {
                 ForEach(ConfidenceLevel.allCases) { level in
                     Text(level.title).tag(level)
                 }
             }
             .pickerStyle(.segmented)
 
-            Toggle("Statistical Outlier Noise Removal", isOn: $enableOutlierRemoval)
+            Toggle("Statistical Outlier Noise Removal", isOn: $state.enableOutlierRemoval)
                 .font(.subheadline)
 
-            if enableOutlierRemoval {
-                Stepper("Min Neighbors: \(outlierMinNeighbors)", value: $outlierMinNeighbors, in: 2 ... 12)
+            if state.enableOutlierRemoval {
+                Stepper("Min Neighbors: \(state.outlierMinNeighbors)", value: $state.outlierMinNeighbors, in: 2 ... 12)
                     .font(.subheadline)
             }
 
             HStack(spacing: 10) {
                 Button {
                     let opts = ProcessingOptions(
-                        minimumConfidence: filterConfidence,
-                        cropBox: activeCropBox,
-                        enableOutlierRemoval: enableOutlierRemoval,
+                        minimumConfidence: state.filterConfidence,
+                        cropBox: state.cropBox,
+                        enableOutlierRemoval: state.enableOutlierRemoval,
                         outlierVoxelSize: max(0.08, scan.voxelSizeMeters * 2.5),
-                        outlierMinNeighbors: outlierMinNeighbors
+                        outlierMinNeighbors: state.outlierMinNeighbors
                     )
-                    viewModel.applyProcessing(options: opts)
-                    cropEnabled = false
+                    viewModel.hygiene.applyProcessing(options: opts)
+                    state.cropEnabled = false
                 } label: {
                     Label("Apply Edits", systemImage: "checkmark.circle.fill")
                         .frame(maxWidth: .infinity)
@@ -127,13 +133,13 @@ extension ScanViewerView {
                 .buttonStyle(.borderedProminent)
 
                 Button(role: .destructive) {
-                    viewModel.resetActiveScanToRaw()
-                    cropEnabled = false
+                    viewModel.hygiene.resetActiveScanToRaw()
+                    state.cropEnabled = false
                 } label: {
                     Text("Reset Raw")
                 }
                 .buttonStyle(.bordered)
-                .disabled(scan.editedPointCount == scan.rawPointCount && viewModel.activeGroups.isEmpty)
+                .disabled(scan.editedPointCount == scan.rawPointCount && viewModel.bim.activeGroups.isEmpty)
             }
 
             if let msg = viewModel.statusMessage {
@@ -145,19 +151,17 @@ extension ScanViewerView {
     }
 
     @ViewBuilder
-    private var hygieneCaptureQualityCard: some View {
+    private var captureQualityCard: some View {
         let quality = (viewModel.selectedScan ?? scan).captureQuality
-        if quality != nil || viewModel.hasSavedWorldMap {
+        if quality != nil || viewModel.hygiene.hasSavedWorldMap {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
                     Label("Capture Quality Scorecard", systemImage: "waveform.path.ecg")
                         .font(.caption.bold())
                         .foregroundStyle(.secondary)
                     Spacer()
-                    if viewModel.hasSavedWorldMap {
-                        Button {
-                            isShowingResumeCapture = true
-                        } label: {
+                    if viewModel.hygiene.hasSavedWorldMap {
+                        Button(action: onResumeCapture) {
                             Label("Resume", systemImage: "arrow.triangle.2.circlepath.camera")
                                 .font(.caption2.bold())
                         }
@@ -199,12 +203,12 @@ extension ScanViewerView {
                 }
 
                 Button {
-                    let report = viewModel.runSubmapLoopClosureStitch()
+                    let report = viewModel.hygiene.runSubmapLoopClosureStitch()
                     if let r = report {
                         viewModel.statusMessage = r.didImprove
                             ? String(format: "Stitched %d submaps: %.1f → %.1f mm RMS", r.submapCount, r.beforeWallRMSmm, r.afterWallRMSmm)
                             : String(format: "Already tight: %.1f mm wall RMS", r.beforeWallRMSmm)
-                        activeActivityReport = ActivityReport(
+                        onPresentReport(ActivityReport(
                             title: "Submap Loop-Closure Stitch",
                             subtitle: "Point-to-Plane ICP + eigen-quaternion pose averaging",
                             icon: "point.3.connected.trianglepath.dotted",
@@ -222,7 +226,7 @@ extension ScanViewerView {
                                 "Saved stitched cloud to edited_points.bin while keeping raw_points.bin untouched.",
                             ],
                             nextStep: "Run Integrity Auto-Cleanup or advance to Tab 3 (Model) → Auto-Classify."
-                        )
+                        ))
                     }
                 } label: {
                     Label("Run Submap Loop-Closure Stitch", systemImage: "point.3.connected.trianglepath.dotted")
@@ -231,21 +235,21 @@ extension ScanViewerView {
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
-                .disabled(viewModel.activePoints.count < 60000)
+                .disabled(viewModel.hygiene.activePoints.count < 60000)
             }
             .padding(10)
             .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
         }
     }
 
-    private var hygieneMeshConditioningCard: some View {
+    private var meshConditioningCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Label("Mesh & Visual Conditioning", systemImage: "cube.fill")
                     .font(.caption.bold())
                     .foregroundStyle(.secondary)
                 Spacer()
-                if let mesh = viewModel.activeMesh {
+                if let mesh = viewModel.hygiene.activeMesh {
                     Text("\(mesh.triangleCount.formatted()) tris")
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(.secondary)
@@ -254,10 +258,8 @@ extension ScanViewerView {
 
             HStack(spacing: 8) {
                 Button {
-                    viewModel.ensureMeshAvailable()
-                    selectedTool = .verify
-                    verifySubMode = .preview
-                    inspectViewMode = .mesh
+                    viewModel.hygiene.ensureMeshAvailable()
+                    onViewMeshInVerify()
                 } label: {
                     Label("View Mesh", systemImage: "cube.transparent")
                         .font(.caption.bold())
@@ -266,30 +268,30 @@ extension ScanViewerView {
                 .controlSize(.small)
 
                 Button {
-                    viewModel.bakeActiveMeshTexture()
+                    viewModel.hygiene.bakeActiveMeshTexture()
                 } label: {
                     Label(
-                        viewModel.isBakingTexture ? "Baking…" : "Bake UV",
+                        viewModel.hygiene.isBakingTexture ? "Baking…" : "Bake UV",
                         systemImage: "photo.artframe"
                     )
                     .font(.caption.bold())
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.small)
-                .disabled(viewModel.isBakingTexture || viewModel.activeKeyframes.isEmpty)
+                .disabled(viewModel.hygiene.isBakingTexture || viewModel.activeKeyframes.isEmpty)
 
                 Button {
-                    viewModel.runVisionPriorEnrichment()
+                    viewModel.hygiene.runVisionPriorEnrichment()
                 } label: {
                     Label(
-                        viewModel.isRunningVisionPriors ? "Tagging…" : "Vision Tags",
+                        viewModel.hygiene.isRunningVisionPriors ? "Tagging…" : "Vision Tags",
                         systemImage: "sparkles"
                     )
                     .font(.caption.bold())
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
-                .disabled(viewModel.isRunningVisionPriors || viewModel.activeKeyframes.isEmpty)
+                .disabled(viewModel.hygiene.isRunningVisionPriors || viewModel.activeKeyframes.isEmpty)
             }
         }
         .padding(10)

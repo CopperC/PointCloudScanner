@@ -2,7 +2,7 @@
 import XCTest
 
 final class IFCStandardCatalogTests: XCTestCase {
-    func testDualSchemaSQLiteCatalogLoadsBothIFC4AndIFC4X3() {
+    func testDualSchemaSQLiteCatalogLoadsAndValidatesBIMProfiles() {
         let store = IFCStandardCatalogStore.shared
         XCTAssertTrue(store.isAvailable, "ifc_catalog.sqlite must be bundled inside PointCloudScanner")
 
@@ -22,5 +22,19 @@ final class IFCStandardCatalogTests: XCTestCase {
 
         let wallProps = store.properties(schema: .ifc4, psetName: "Pset_WallCommon")
         XCTAssertTrue(wallProps.contains { $0.propName == "FireRating" })
+
+        let sampleProfile = IFCBIMProfile.makeDefault(
+            context: .init(
+                groupID: UUID(),
+                semanticClass: .wall,
+                sequenceIndex: 1,
+                planeSummary: nil
+            )
+        )
+        let audit = store.validateProfile(sampleProfile)
+        XCTAssertTrue(audit.isCatalogLoaded)
+        XCTAssertTrue(audit.isStandardEntity)
+        XCTAssertEqual(audit.canonicalEntityName, "IfcWall")
+        XCTAssertTrue(audit.isSchemaCompliant)
     }
 }

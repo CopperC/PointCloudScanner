@@ -1,6 +1,6 @@
 # Appendix A: Software Bill of Materials (SBOM)
 
-*Last Generated:* `2027-01-01T06:46:29Z`  
+*Last Generated:* `2027-01-01T07:11:25Z`  
 *Application:* `PointCloudScanner` (`com.appdev.PointCloudScanner`, v1.0.0, iOS/iPadOS 18.0+)  
 *Internal Geometry Kernel:* `RealityGeometryKernel` (`RealityGeometryCore`, `RealityGeometryIFC`, `RealityGeometryMedia`)  
 *Third-Party Runtime Dependencies:* **0** (100% pure-Swift in-house exporters and geometry engine; Apple system SDKs only)
@@ -17,7 +17,7 @@ Machine-readable governance artifacts (kept separate from application source cod
 | Module | Version | Supplier | Scope | Purpose |
 | :--- | :--- | :--- | :--- | :--- |
 | `RealityGeometryCore` | `1.0.0` | AppDev (First-Party) | Local SwiftPM (`RealityGeometryKernel`) | Pure-Swift models, .pcscan bundle storage, voxel hygiene, WKT2/Helmert datum, topology graph, planar/MEP/auto-classify engines, synthetic QA |
-| `RealityGeometryIFC` | `1.0.0` | AppDev (First-Party) | Local SwiftPM (`RealityGeometryKernel`) | Pure-Swift ISO 10303-21 IFC4 & STEP AP242 exporters plus LAS 1.4, E57, PLY, USDZ, OBJ, XYZ, CSV, PTS, and RCP I/O |
+| `RealityGeometryIFC` | `1.0.0` | AppDev (First-Party) | Local SwiftPM (`RealityGeometryKernel`) | Pure-Swift ISO 10303-21 IFC4 & STEP AP242 exporters, buildingSMART SQLite catalog validator, SHA-256 Forma/APS deliverable packager, and LAS 1.4, E57, PLY, USDZ, OBJ, XYZ, CSV, PTS, RCP I/O |
 | `RealityGeometryMedia` | `1.0.0` | AppDev (First-Party) | Local SwiftPM (`RealityGeometryKernel`) | Cross-Apple (CoreGraphics/ImageIO/Vision) UV mesh texture baker, metric orthophoto engine, and on-device Vision prior analyzer |
 
 ## A.2 Runtime Dependencies (Apple First-Party OS Frameworks)
