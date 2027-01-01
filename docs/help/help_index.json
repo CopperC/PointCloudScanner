@@ -104,6 +104,8 @@
         "hud",
         "viewport",
         "metal",
+        "undo",
+        "redo",
         "ruler",
         "measure",
         "fit",
@@ -117,12 +119,12 @@
         "sidebar",
         "shortcuts"
       ],
-      "summary": "Interactive 60 FPS Metal 3D viewport, top HUD status pills, 1-Tap Quick 3D Ruler, Fit button, and 5 shading modes including Deviation Heatmap.",
+      "summary": "Interactive 60 FPS Metal 3D viewport, top HUD status pills, Undo/Redo stack (⌘Z / ⇧⌘Z), 1-Tap Quick 3D Ruler, Fit button, and 5 shading modes including Deviation Heatmap.",
       "screenshots": [
         "assets/ipad-pro-11-m5/verify_preview.png",
         "assets/iphone-18-pro/hygiene.png"
       ],
-      "interactiveCount": 5,
+      "interactiveCount": 6,
       "informativeCount": 5
     },
     {
@@ -155,7 +157,7 @@
         "assets/iphone-18-pro/hygiene.png",
         "assets/ipad-mini-a20-pro/hygiene.png"
       ],
-      "interactiveCount": 10,
+      "interactiveCount": 11,
       "informativeCount": 4
     },
     {
@@ -616,11 +618,19 @@
       "pageId": "viewer-hud",
       "tab": "viewer",
       "kind": "interactive",
+      "name": "Undo / Redo (Curved Arrows / `⌘Z` & `⇧⌘Z`)",
+      "detail": "HUD Capsule / Shortcut · All Tabs · Reverts or reapplies BIM authoring edits, CRS alignments, and point filters via RLE-compressed deltas (`DocumentUndoController`, up to 20 BIM steps and 3 point-buffer snapshots). · Immediately updates Metal buffers and persists restored state to the `.pcscan` bundle."
+    },
+    {
+      "id": "viewer-hud:interactive:1",
+      "pageId": "viewer-hud",
+      "tab": "viewer",
+      "kind": "interactive",
       "name": "1-Tap Quick 3D Ruler (Yellow/Gray Ruler)",
       "detail": "HUD Button · All Tabs · Toggles point-to-point 3D raycast measurement directly from any workflow tab without losing authoring context. · Tapping two 3D points creates a persistent `Measurement3D` callout saved to `measurements.json`."
     },
     {
-      "id": "viewer-hud:interactive:1",
+      "id": "viewer-hud:interactive:2",
       "pageId": "viewer-hud",
       "tab": "viewer",
       "kind": "interactive",
@@ -628,7 +638,7 @@
       "detail": "HUD Button / Shortcut · All · Smoothly resets orbit camera bounds to frame the entire active point cloud. · Non-destructive viewport reset."
     },
     {
-      "id": "viewer-hud:interactive:2",
+      "id": "viewer-hud:interactive:3",
       "pageId": "viewer-hud",
       "tab": "viewer",
       "kind": "interactive",
@@ -636,7 +646,7 @@
       "detail": "Toolbar Button · iPad / Regular Width · Shows or hides the right-hand workflow Inspector panel for full-screen 3D inspection. · Maximizes canvas area on iPad Pro & iPad mini."
     },
     {
-      "id": "viewer-hud:interactive:3",
+      "id": "viewer-hud:interactive:4",
       "pageId": "viewer-hud",
       "tab": "viewer",
       "kind": "interactive",
@@ -644,7 +654,7 @@
       "detail": "Segmented Tab Bar · All · Switches linearly across `Hygiene` → `Datum` → `Model` → `Verify` → `Deliver`. · Context-aware landing: opens `Hygiene` for raw scans (`0` IFC elements) and `Verify` for authored scans (`≥ 1` element)."
     },
     {
-      "id": "viewer-hud:interactive:4",
+      "id": "viewer-hud:interactive:5",
       "pageId": "viewer-hud",
       "tab": "viewer",
       "kind": "interactive",
@@ -652,7 +662,7 @@
       "detail": "Canvas Gesture · All · In `Select / Edit`, taps select an IFC element; in `Create New`, taps place 3/5/7-pt planar seeds; in `Datum`, taps pick survey control points. · Highlights core (cyan) / fringe (magenta) points in Metal `flagsBuffer`."
     },
     {
-      "id": "viewer-hud:informative:5",
+      "id": "viewer-hud:informative:6",
       "pageId": "viewer-hud",
       "tab": "viewer",
       "kind": "informative",
@@ -660,7 +670,7 @@
       "detail": "`N pts · W × D × H` · Live count of displayed points and 3D bounding dimensions in active units. · Reflects active crop/cleanup edits."
     },
     {
-      "id": "viewer-hud:informative:6",
+      "id": "viewer-hud:informative:7",
       "pageId": "viewer-hud",
       "tab": "viewer",
       "kind": "informative",
@@ -668,7 +678,7 @@
       "detail": "`ENGCRS · Aligned` / `EPSG:XXXX` · Active OGC WKT2 Coordinate Reference System badge. · Green = WKT2 valid & aligned; Amber = local unaligned origin."
     },
     {
-      "id": "viewer-hud:informative:7",
+      "id": "viewer-hud:informative:8",
       "pageId": "viewer-hud",
       "tab": "viewer",
       "kind": "informative",
@@ -676,7 +686,7 @@
       "detail": "Camera icon + `N` · Number of posed `2016×1512` field photos attached to this scan (tap to open gallery). · Required for UV texture baking, Vision priors, and occlusion-aware PoC QA."
     },
     {
-      "id": "viewer-hud:informative:8",
+      "id": "viewer-hud:informative:9",
       "pageId": "viewer-hud",
       "tab": "viewer",
       "kind": "informative",
@@ -684,7 +694,7 @@
       "detail": "Yellow floating pills · Projected screen-space distance labels (`ft/in` or `m`) pinned to 3D measurement midpoints. · Updates live as you orbit/zoom."
     },
     {
-      "id": "viewer-hud:informative:9",
+      "id": "viewer-hud:informative:10",
       "pageId": "viewer-hud",
       "tab": "viewer",
       "kind": "informative",
@@ -768,11 +778,19 @@
       "pageId": "tab-hygiene",
       "tab": "hygiene",
       "kind": "interactive",
+      "name": "Authored IFC Element Bounds on Crop",
+      "detail": "Segmented Picker · Scans with Classified Groups · Chooses between `Lock IFC Bounds` (preserves engineered/snapped wall extents when interior points are cropped) and `Shrink to Points` (tightens surviving planar bounds & `Qto_WallBaseQuantities` to remaining inliers). · Prevents accidental loss of authored BIM geometry during late point cleanups."
+    },
+    {
+      "id": "tab-hygiene:interactive:10",
+      "pageId": "tab-hygiene",
+      "tab": "hygiene",
+      "kind": "interactive",
       "name": "Apply Edits / Reset Raw",
       "detail": "Action Buttons · All · Apply Edits commits current filters to `edited_points.bin`; Reset Raw restores immutable `raw_points.bin`. · Guarantees full non-destructive reversibility at any point."
     },
     {
-      "id": "tab-hygiene:informative:10",
+      "id": "tab-hygiene:informative:11",
       "pageId": "tab-hygiene",
       "tab": "hygiene",
       "kind": "informative",
@@ -780,7 +798,7 @@
       "detail": "`MEP 1cm` / `Room 2cm` / `Large 4cm` · Active capture profile used during scanning. · Explains expected point density and physics gates."
     },
     {
-      "id": "tab-hygiene:informative:11",
+      "id": "tab-hygiene:informative:12",
       "pageId": "tab-hygiene",
       "tab": "hygiene",
       "kind": "informative",
@@ -788,7 +806,7 @@
       "detail": "`RGB Optimal` / `Low Light (Untextured)` · Ambient lighting verdict recorded during capture. · Green = safe for UV texture baking; Amber = unstructured LiDAR only."
     },
     {
-      "id": "tab-hygiene:informative:12",
+      "id": "tab-hygiene:informative:13",
       "pageId": "tab-hygiene",
       "tab": "hygiene",
       "kind": "informative",
@@ -796,7 +814,7 @@
       "detail": "`N edge filtered` · Count of 4-neighbor depth-discontinuity silhouettes stripped live. · Confirms foreground pipe/doorframe silhouettes were cleaned."
     },
     {
-      "id": "tab-hygiene:informative:13",
+      "id": "tab-hygiene:informative:14",
       "pageId": "tab-hygiene",
       "tab": "hygiene",
       "kind": "informative",

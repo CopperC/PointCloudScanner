@@ -27,6 +27,11 @@ public final class BIMAuthoringSession {
 
     public init() {}
 
+    private func recordUndo(_ actionName: String) {
+        guard let document else { return }
+        document.undoController.recordBIMStep(actionName, from: document)
+    }
+
     public var selectedGroupID: UUID? {
         get {
             if case let .group(id) = selectedBIMTarget { return id }
@@ -114,6 +119,7 @@ public final class BIMAuthoringSession {
         flatnessRMSMeters: Float? = nil
     ) {
         guard let document, !indices.isEmpty else { return }
+        recordUndo("Classify Group")
         let id = document.id
         let points = document.hygiene.activePoints
         var updatedLabels = activeLabels.count == points.count
@@ -192,7 +198,7 @@ public final class BIMAuthoringSession {
     public func ensureBIMProfile(for groupID: UUID) -> PointGroup? {
         guard let idx = activeGroups.firstIndex(where: { $0.id == groupID }) else { return nil }
         var group = activeGroups[idx]
-        let deductedArea = hostedOpeningArea(for: group)
+        let deductedArea = deductedOpeningArea(for: group)
         if var profile = group.bimProfile {
             profile.refreshWallQuantities(from: group.planeSummary, deductedOpeningAreaSqM: deductedArea)
             group.bimProfile = profile
@@ -220,7 +226,7 @@ public final class BIMAuthoringSession {
         var group = activeGroups[idx]
         guard group.semanticClass == .wall, var profile = group.bimProfile else { return }
         profile.applyAssemblyPreset(preset)
-        profile.refreshWallQuantities(from: group.planeSummary, deductedOpeningAreaSqM: hostedOpeningArea(for: group))
+        profile.refreshWallQuantities(from: group.planeSummary, deductedOpeningAreaSqM: deductedOpeningArea(for: group))
         group.bimProfile = profile
         updateGroup(group)
     }
@@ -232,8 +238,11 @@ public final class BIMAuthoringSession {
         }
         var copy = updated
         if copy.semanticClass == .wall, var profile = copy.bimProfile {
-            profile.refreshWallQuantities(from: copy.planeSummary, deductedOpeningAreaSqM: hostedOpeningArea(for: copy))
+            profile.refreshWallQuantities(from: copy.planeSummary, deductedOpeningAreaSqM: deductedOpeningArea(for: copy))
             copy.bimProfile = profile
+        }
+        if activeGroups[idx] != copy {
+            recordUndo("Edit BIM Element")
         }
         activeGroups[idx] = copy
         recomputeStructuralTopology()
@@ -257,7 +266,7 @@ public final class BIMAuthoringSession {
         }
     }
 
-    private func hostedOpeningArea(for group: PointGroup) -> Float {
+    func deductedOpeningArea(for group: PointGroup) -> Float {
         let openingsArea = hostedOpenings(for: group).reduce(Float(0)) { $0 + $1.areaSquareMeters }
         let penArea = hostedPenetrations(for: group).reduce(Float(0)) { sum, pen in
             let r = max(0.01, pen.openingDiameterOrWidthMeters * 0.5)
@@ -268,6 +277,7 @@ public final class BIMAuthoringSession {
 
     public func saveMEPRun(_ run: MEPRunPrimitive3D) {
         guard let document else { return }
+        recordUndo("Add MEP Run")
         var enriched = run
         if enriched.bimProfile == nil {
             let seq = activeMEPRuns.filter { $0.semanticClass == run.semanticClass }.count + 1
@@ -295,6 +305,9 @@ public final class BIMAuthoringSession {
               let idx = activeMEPRuns.firstIndex(where: { $0.id == updated.id }) else {
             return
         }
+        if activeMEPRuns[idx] != updated {
+            recordUndo("Edit MEP Run")
+        }
         activeMEPRuns[idx] = updated
         recomputeStructuralTopology()
         do {
@@ -310,13 +323,16 @@ public final class BIMAuthoringSession {
               let idx = activeOpenings.firstIndex(where: { $0.id == updated.id }) else {
             return
         }
+        if activeOpenings[idx] != updated {
+            recordUndo("Edit Opening")
+        }
         let scanID = document.id
         activeOpenings[idx] = updated
         if let wallIdx = activeGroups.firstIndex(where: { $0.id == updated.parentWallGroupID || $0.name == updated.parentWallName }),
            var profile = activeGroups[wallIdx].bimProfile {
             profile.refreshWallQuantities(
                 from: activeGroups[wallIdx].planeSummary,
-                deductedOpeningAreaSqM: hostedOpeningArea(for: activeGroups[wallIdx])
+                deductedOpeningAreaSqM: deductedOpeningArea(for: activeGroups[wallIdx])
             )
             activeGroups[wallIdx].bimProfile = profile
             try? document.store.saveGroups(activeGroups, for: scanID)
@@ -333,6 +349,9 @@ public final class BIMAuthoringSession {
         guard let document,
               let idx = activePenetrations.firstIndex(where: { $0.id == updated.id }) else {
             return
+        }
+        if activePenetrations[idx] != updated {
+            recordUndo("Edit Penetration")
         }
         activePenetrations[idx] = updated
         if let profile = updated.bimProfile {
@@ -351,6 +370,7 @@ public final class BIMAuthoringSession {
         let scanID = document.id
         let selected = candidates.filter(\.isSelected)
         guard !selected.isEmpty else { return }
+        recordUndo("Commit Auto-Classify")
         let template = document.templateCatalog.activeTemplate
         let points = document.hygiene.activePoints
 
@@ -443,7 +463,7 @@ public final class BIMAuthoringSession {
                 if var profile = activeGroups[idx].bimProfile {
                     profile.refreshWallQuantities(
                         from: activeGroups[idx].planeSummary,
-                        deductedOpeningAreaSqM: hostedOpeningArea(for: activeGroups[idx])
+                        deductedOpeningAreaSqM: deductedOpeningArea(for: activeGroups[idx])
                     )
                     activeGroups[idx].bimProfile = profile
                     refreshed = true
@@ -463,6 +483,7 @@ public final class BIMAuthoringSession {
 
     public func applyBulkBIMPatch(_ patch: BIMBulkPatch, to targets: [SelectableBIMTarget]) {
         guard let document, !targets.isEmpty, patch.hasAnyChanges else { return }
+        recordUndo("Bulk Edit BIM")
         let scanID = document.id
         let targetSet = Set(targets)
         let jobsite = document.metadata.jobsite
@@ -486,7 +507,7 @@ public final class BIMAuthoringSession {
             )
             var updatedProfile = BIMBulkEditEngine.apply(patch: patch, to: existing, semanticClass: group.semanticClass)
             if group.semanticClass == .wall {
-                updatedProfile.refreshWallQuantities(from: group.planeSummary, deductedOpeningAreaSqM: hostedOpeningArea(for: group))
+                updatedProfile.refreshWallQuantities(from: group.planeSummary, deductedOpeningAreaSqM: deductedOpeningArea(for: group))
             }
             group.bimProfile = updatedProfile
             activeGroups[idx] = group
@@ -533,6 +554,16 @@ public final class BIMAuthoringSession {
 
     public func applyIFCTemplate(_ template: IFCSchemaTemplate, overwriteExisting: Bool = false) {
         guard let document else { return }
+        document.undoController.withUndoTransaction("Apply IFC Template", on: document) {
+            applyIFCTemplateBody(template, overwriteExisting: overwriteExisting, document: document)
+        }
+    }
+
+    private func applyIFCTemplateBody(
+        _ template: IFCSchemaTemplate,
+        overwriteExisting: Bool,
+        document: ScanDocumentSession
+    ) {
         let scanID = document.id
         let jobsite = document.metadata.jobsite
         let floorY = StructuralIntersectionEngine.finishedFloorElevation(from: activeGroups, fallbackMinY: document.metadata.bounds.minY)
@@ -608,6 +639,14 @@ public final class BIMAuthoringSession {
             case let .penetration(id): removePenIDs.insert(id)
             }
         }
+
+        let willRemoveAny =
+            activeGroups.contains(where: { removeGroupIDs.contains($0.id) }) ||
+            activeOpenings.contains(where: { removeOpeningIDs.contains($0.id) }) ||
+            activeMEPRuns.contains(where: { removeMEPIDs.contains($0.id) }) ||
+            activePenetrations.contains(where: { removePenIDs.contains($0.id) })
+        guard willRemoveAny else { return }
+        recordUndo("Remove IFC Objects")
 
         var removedCount = 0
         var modifiedGroups = false
@@ -694,7 +733,7 @@ public final class BIMAuthoringSession {
                 if var profile = activeGroups[idx].bimProfile {
                     profile.refreshWallQuantities(
                         from: activeGroups[idx].planeSummary,
-                        deductedOpeningAreaSqM: hostedOpeningArea(for: activeGroups[idx])
+                        deductedOpeningAreaSqM: deductedOpeningArea(for: activeGroups[idx])
                     )
                     activeGroups[idx].bimProfile = profile
                     modifiedGroups = true
@@ -733,6 +772,9 @@ public final class BIMAuthoringSession {
         guard let document,
               let idx = activeGroups.firstIndex(where: { $0.id == groupID }) else {
             return
+        }
+        if activeGroups[idx].semanticClass != newClass {
+            recordUndo("Reclassify Element")
         }
         let scanID = document.id
         let points = document.hygiene.activePoints
@@ -778,7 +820,8 @@ public final class BIMAuthoringSession {
     }
 
     public func deleteMEPRun(id runID: UUID) {
-        guard let document else { return }
+        guard let document, activeMEPRuns.contains(where: { $0.id == runID }) else { return }
+        recordUndo("Delete MEP Run")
         if case let .mepRun(selID) = selectedBIMTarget, selID == runID {
             selectedBIMTarget = nil
         }
@@ -793,6 +836,7 @@ public final class BIMAuthoringSession {
 
     public func runDemoMEPExtraction() {
         guard let document else { return }
+        recordUndo("Extract MEP")
         let id = document.id
         let points = document.hygiene.activePoints
         let floorY = StructuralIntersectionEngine.finishedFloorElevation(from: activeGroups, fallbackMinY: document.metadata.bounds.minY) ?? 0.0
@@ -961,6 +1005,9 @@ public final class BIMAuthoringSession {
             }
         }
 
+        if merged.count > activeOpenings.count {
+            recordUndo("Detect Openings")
+        }
         do {
             try document.store.saveOpenings(merged, for: id)
             activeOpenings = merged
@@ -972,7 +1019,8 @@ public final class BIMAuthoringSession {
     }
 
     public func deleteOpening(id openingID: UUID) {
-        guard let document else { return }
+        guard let document, activeOpenings.contains(where: { $0.id == openingID }) else { return }
+        recordUndo("Delete Opening")
         if case let .opening(selID) = selectedBIMTarget, selID == openingID {
             selectedBIMTarget = nil
         }
@@ -1001,7 +1049,8 @@ public final class BIMAuthoringSession {
     }
 
     public func applyIFCConstraintProposals(acceptedIDs: Set<UUID>) {
-        guard let document, let report = activeRegularizationReport else { return }
+        guard let document, let report = activeRegularizationReport, !acceptedIDs.isEmpty else { return }
+        recordUndo("Apply IFC Snaps")
         activeGroups = report.applyAccepted(to: activeGroups, acceptedIDs: acceptedIDs)
         recomputeStructuralTopology()
         activeRegularizationReport = IFCConstraintSolver.analyze(

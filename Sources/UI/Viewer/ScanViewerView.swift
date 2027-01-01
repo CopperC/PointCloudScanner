@@ -319,6 +319,35 @@ public struct ScanViewerView: View {
                     .accessibilityLabel("Open posed field photos")
                 }
 
+                if document.undoController.canUndo || document.undoController.canRedo {
+                    HStack(spacing: 2) {
+                        Button {
+                            document.undo()
+                        } label: {
+                            Image(systemName: "arrow.uturn.backward")
+                                .font(.caption)
+                                .padding(7)
+                        }
+                        .disabled(!document.undoController.canUndo)
+                        .accessibilityLabel(
+                            document.undoController.undoActionName.map { "Undo \($0)" } ?? "Undo"
+                        )
+
+                        Button {
+                            document.redo()
+                        } label: {
+                            Image(systemName: "arrow.uturn.forward")
+                                .font(.caption)
+                                .padding(7)
+                        }
+                        .disabled(!document.undoController.canRedo)
+                        .accessibilityLabel(
+                            document.undoController.redoActionName.map { "Redo \($0)" } ?? "Redo"
+                        )
+                    }
+                    .background(.ultraThinMaterial, in: Capsule())
+                }
+
                 Button {
                     verifyState.isQuickRulerActive.toggle()
                     if !verifyState.isQuickRulerActive {
@@ -590,6 +619,12 @@ public struct ScanViewerView: View {
             Button("") { selectedTool = .deliver }.keyboardShortcut("5", modifiers: .command)
             Button("") { verifyState.fitTrigger += 1 }.keyboardShortcut("f", modifiers: .command)
             Button("") { modalState.isShowingTemplatesSheet = true }.keyboardShortcut("t", modifiers: .command)
+            Button("") { document.undo() }
+                .keyboardShortcut("z", modifiers: .command)
+                .disabled(!document.undoController.canUndo)
+            Button("") { document.redo() }
+                .keyboardShortcut("z", modifiers: [.command, .shift])
+                .disabled(!document.undoController.canRedo)
         }
         .frame(width: 0, height: 0)
         .opacity(0)

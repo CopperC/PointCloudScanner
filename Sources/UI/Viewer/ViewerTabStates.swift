@@ -69,6 +69,7 @@ struct HygieneTabState {
     var enableOutlierRemoval = true
     var outlierMinNeighbors = 4
     var filterConfidence: ConfidenceLevel = .medium
+    var postCropBoundsPolicy: PostCropBIMBoundsPolicy = .lockAuthoredIntent
 
     var cropBox: BoundingBox3D? {
         guard cropEnabled else { return nil }

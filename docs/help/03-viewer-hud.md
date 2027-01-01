@@ -4,8 +4,8 @@ title: Screen 3 — 3D Viewport & HUD
 screen: 3D Viewer
 tab: viewer
 order: 3
-keywords: [hud, viewport, metal, ruler, measure, fit, shading, color, height, confidence, class, deviation, heatmap, sidebar, shortcuts]
-summary: Interactive 60 FPS Metal 3D viewport, top HUD status pills, 1-Tap Quick 3D Ruler, Fit button, and 5 shading modes including Deviation Heatmap.
+keywords: [hud, viewport, metal, undo, redo, ruler, measure, fit, shading, color, height, confidence, class, deviation, heatmap, sidebar, shortcuts]
+summary: Interactive 60 FPS Metal 3D viewport, top HUD status pills, Undo/Redo stack (⌘Z / ⇧⌘Z), 1-Tap Quick 3D Ruler, Fit button, and 5 shading modes including Deviation Heatmap.
 screenshots:
   - assets/ipad-pro-11-m5/verify_preview.png
   - assets/iphone-18-pro/hygiene.png
@@ -21,6 +21,7 @@ The **3D Metal Viewport** renders 2M+ points at 60 FPS alongside IFC wireframes,
 
 | Control | Type | Scope | Operation & Options | Downstream Effect |
 | :--- | :--- | :--- | :--- | :--- |
+| **Undo / Redo** *(Curved Arrows / `⌘Z` & `⇧⌘Z`)* | HUD Capsule / Shortcut | All Tabs | Reverts or reapplies BIM authoring edits, CRS alignments, and point filters via RLE-compressed deltas (`DocumentUndoController`, up to 20 BIM steps and 3 point-buffer snapshots). | Immediately updates Metal buffers and persists restored state to the `.pcscan` bundle. |
 | **1-Tap Quick 3D Ruler** *(Yellow/Gray Ruler)* | HUD Button | All Tabs | Toggles point-to-point 3D raycast measurement directly from *any* workflow tab without losing authoring context. | Tapping two 3D points creates a persistent `Measurement3D` callout saved to `measurements.json`. |
 | **Fit to Screen** *(Magnifying Glass / `⌘F`)* | HUD Button / Shortcut | All | Smoothly resets orbit camera bounds to frame the entire active point cloud. | Non-destructive viewport reset. |
 | **Inspector Sidebar Toggle** *(Top-Right / `⌘I`)* | Toolbar Button | iPad / Regular Width | Shows or hides the right-hand workflow Inspector panel for full-screen 3D inspection. | Maximizes canvas area on iPad Pro & iPad mini. |

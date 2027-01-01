@@ -110,6 +110,9 @@ public final class DatumAlignmentSession {
 
     public func updateSpatialReference(_ updated: SpatialReferenceSystem) {
         guard let document else { return }
+        if activeSpatialReference != updated {
+            document.undoController.recordBIMStep("Update CRS", from: document)
+        }
         activeSpatialReference = updated
         var meta = document.metadata
         meta.spatialReference = updated

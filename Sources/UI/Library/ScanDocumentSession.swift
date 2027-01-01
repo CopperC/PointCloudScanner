@@ -17,6 +17,7 @@ public final class ScanDocumentSession: Identifiable {
     public let hygiene: HygieneConditioningSession
     public let datum: DatumAlignmentSession
     public let bim: BIMAuthoringSession
+    public let undoController = DocumentUndoController()
 
     public var metadata: ScanMetadata
     public var activeKeyframes: [PosedKeyframe] = []
@@ -49,6 +50,14 @@ public final class ScanDocumentSession: Identifiable {
 
     public func cancelBackgroundTasks() {
         hygiene.cancelBackgroundTasks()
+    }
+
+    public func undo() {
+        undoController.undo(into: self)
+    }
+
+    public func redo() {
+        undoController.redo(into: self)
     }
 
     public func publishStatus(_ message: String) {
@@ -96,12 +105,15 @@ public final class ScanDocumentSession: Identifiable {
     // MARK: - Atomic Parallel-Buffer Spine (`points` <-> `labels` <-> `group_ids` <-> `groups`)
 
     /// Atomically commits a filtered/cleaned point subset while remapping 1:1 parallel `labels` and `groupIndices`,
-    /// updating surviving `PointGroup.pointCount`s, and pruning any groups whose points were completely removed.
+    /// updating surviving `PointGroup.pointCount`s, applying `boundsPolicy` to partially cropped planar groups,
+    /// and pruning any groups whose points were completely removed.
     public func commitPointSubset(
         points newPoints: [PointVertex],
         keptSourceIndices: [Int]?,
+        boundsPolicy: PostCropBIMBoundsPolicy = .lockAuthoredIntent,
         status: String
     ) throws {
+        undoController.recordPointStep("Point Filter / Crop", from: self)
         let scanID = metadata.id
         let newLabels: [UInt8]
         var newGroupIndices: [UInt16]
@@ -120,8 +132,12 @@ public final class ScanDocumentSession: Identifiable {
 
             if !updatedGroups.isEmpty {
                 var countsByEncoded = [UInt16: Int]()
-                for gid in rawMappedGroupIDs where gid > 0 {
+                var pointsByEncoded = [UInt16: [PointVertex]]()
+                for (newIdx, gid) in rawMappedGroupIDs.enumerated() where gid > 0 {
                     countsByEncoded[gid, default: 0] += 1
+                    if boundsPolicy == .shrinkToSurvivingInliers {
+                        pointsByEncoded[gid, default: []].append(newPoints[newIdx])
+                    }
                 }
                 var remap: [UInt16: UInt16] = [0: 0]
                 var survivingGroups: [PointGroup] = []
@@ -129,9 +145,37 @@ public final class ScanDocumentSession: Identifiable {
                     let oldCode = UInt16(offset + 1)
                     let survivingCount = countsByEncoded[oldCode] ?? 0
                     if survivingCount > 0 || grp.planeSummary != nil && oldGroupIDs.allSatisfy({ $0 == 0 }) {
-                        if survivingCount > 0, grp.pointCount != survivingCount {
-                            grp.pointCount = survivingCount
-                            groupsModified = true
+                        if survivingCount > 0 {
+                            if grp.pointCount != survivingCount {
+                                grp.pointCount = survivingCount
+                                groupsModified = true
+                            }
+                            if boundsPolicy == .shrinkToSurvivingInliers,
+                               let survivingPts = pointsByEncoded[oldCode],
+                               !survivingPts.isEmpty {
+                                let tightenedBounds = BoundingBox3D.compute(from: survivingPts)
+                                if grp.bounds != tightenedBounds {
+                                    grp.bounds = tightenedBounds
+                                    groupsModified = true
+                                }
+                                if let plane = grp.planeSummary {
+                                    let tightenedPlane = plane.tightened(
+                                        toSurvivingPoints: survivingPts,
+                                        fallbackBounds: tightenedBounds
+                                    )
+                                    if tightenedPlane != plane {
+                                        grp.planeSummary = tightenedPlane
+                                        if grp.semanticClass == .wall, var profile = grp.bimProfile {
+                                            profile.refreshWallQuantities(
+                                                from: tightenedPlane,
+                                                deductedOpeningAreaSqM: bim.deductedOpeningArea(for: grp)
+                                            )
+                                            grp.bimProfile = profile
+                                        }
+                                        groupsModified = true
+                                    }
+                                }
+                            }
                         }
                         survivingGroups.append(grp)
                         remap[oldCode] = UInt16(survivingGroups.count)
@@ -190,6 +234,7 @@ public final class ScanDocumentSession: Identifiable {
         mutateMetadata: ((inout ScanMetadata) -> Void)? = nil,
         status: String
     ) throws {
+        undoController.recordPointStep("Coordinate Alignment", from: self)
         let scanID = metadata.id
         var updatedMeta = try store.saveEditedPoints(transformedPoints, for: scanID)
         if let mutateMetadata {

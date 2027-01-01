@@ -154,7 +154,10 @@ public final class HygieneConditioningSession {
         }
     }
 
-    public func applyProcessing(options: ProcessingOptions) {
+    public func applyProcessing(
+        options: ProcessingOptions,
+        boundsPolicy: PostCropBIMBoundsPolicy = .lockAuthoredIntent
+    ) {
         guard let document else { return }
         let tracked = PointCloudProcessor.processTrackingIndices(activePoints, options: options)
         guard !tracked.points.isEmpty else {
@@ -165,6 +168,7 @@ public final class HygieneConditioningSession {
             try document.commitPointSubset(
                 points: tracked.points,
                 keptSourceIndices: tracked.keptIndices,
+                boundsPolicy: boundsPolicy,
                 status: "Updated scan: \(tracked.points.count.formatted()) points remaining"
             )
         } catch {
@@ -238,7 +242,10 @@ public final class HygieneConditioningSession {
         }
     }
 
-    public func deleteSelectedPoints(indices: [Int]) {
+    public func deleteSelectedPoints(
+        indices: [Int],
+        boundsPolicy: PostCropBIMBoundsPolicy = .lockAuthoredIntent
+    ) {
         guard let document, !indices.isEmpty else { return }
         let removeSet = Set(indices)
         var keptPoints: [PointVertex] = []
@@ -261,6 +268,7 @@ public final class HygieneConditioningSession {
             try document.commitPointSubset(
                 points: keptPoints,
                 keptSourceIndices: keptIndices,
+                boundsPolicy: boundsPolicy,
                 status: "Removed \(removeSet.count.formatted()) points (\(keptPoints.count.formatted()) remaining)"
             )
         } catch {
@@ -272,6 +280,7 @@ public final class HygieneConditioningSession {
         guard let document else { return }
         let id = document.id
         do {
+            document.undoController.recordPointStep("Reset to Raw", from: document)
             let result = try document.store.resetToRaw(for: id)
             document.updateMetadata(result.metadata)
             activePoints = result.points

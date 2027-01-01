@@ -257,4 +257,104 @@ final class BIMFilterAndCurationTests: XCTestCase {
         XCTAssertTrue(docReload.bim.activeMEPRuns.isEmpty)
         XCTAssertTrue(docReload.bim.activePenetrations.isEmpty)
     }
+
+    @MainActor
+    func testPostCropBoundsPolicyAndDocumentUndoRedoStack() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("UndoPolicyTest-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let store = ScanBundleStore(rootDirectory: root)
+        var points: [PointVertex] = []
+        // 10 wall points spanning X in [0.0, 3.6] (width 3.6 m), Y in [0.0, 2.4]
+        for i in 0 ..< 10 {
+            let x = Float(i) * 0.4
+            let y: Float = (i % 2 == 0) ? 0.2 : 2.2
+            points.append(PointVertex(x: x, y: y, z: -1.0, r: 210, g: 210, b: 210, confidence: 2))
+        }
+        let meta = try store.saveNewScan(
+            name: "Policy & Undo Scan",
+            points: points,
+            voxelSizeMeters: 0.02,
+            deviceModel: "Test",
+            isSimulated: true
+        )
+        let catalog = IFCTemplateCatalogSession(store: store)
+        let doc = try ScanDocumentSession(metadata: meta, store: store, templateCatalog: catalog)
+        XCTAssertFalse(doc.undoController.canUndo)
+
+        var wallPlane = PlanarObjectSummary(
+            origin: SIMD3<Float>(1.8, 1.2, -1.0),
+            normal: SIMD3<Float>(0, 0, 1),
+            widthMeters: 3.6,
+            heightMeters: 2.4,
+            depthThicknessMeters: 0.2032
+        )
+        wallPlane.setLocalFrame(
+            axisU: SIMD3<Float>(1, 0, 0),
+            axisV: SIMD3<Float>(0, 1, 0),
+            uRange: -1.8 ... 1.8,
+            vRange: -1.2 ... 1.2
+        )
+
+        // Step 1: Classify all 10 points as a 3.6 m Wall
+        doc.bim.classifySelection(
+            indices: Array(0 ..< 10),
+            as: .wall,
+            groupName: "Wall W-01",
+            planeSummary: wallPlane
+        )
+        XCTAssertTrue(doc.undoController.canUndo)
+        XCTAssertEqual(doc.bim.activeGroups.count, 1)
+        XCTAssertEqual(doc.bim.activeGroups[0].planeSummary?.widthMeters ?? 0, 3.6, accuracy: 0.01)
+
+        // Step 2: Crop X <= 1.7 with DEFAULT `.lockAuthoredIntent` -> 5 points survive, authored 3.6 m wall width stays locked!
+        let halfCrop = BoundingBox3D(min: SIMD3(-1, -1, -2), max: SIMD3(1.7, 4, 2))
+        doc.hygiene.applyProcessing(
+            options: ProcessingOptions(minimumConfidence: .low, cropBox: halfCrop),
+            boundsPolicy: .lockAuthoredIntent
+        )
+        XCTAssertEqual(doc.hygiene.activePoints.count, 5)
+        XCTAssertEqual(doc.bim.activeGroups[0].pointCount, 5)
+        XCTAssertEqual(doc.bim.activeGroups[0].planeSummary?.widthMeters ?? 0, 3.6, accuracy: 0.01)
+
+        // Undo crop -> back to 10 points!
+        doc.undo()
+        XCTAssertEqual(doc.hygiene.activePoints.count, 10)
+        XCTAssertEqual(doc.bim.activeGroups[0].pointCount, 10)
+        XCTAssertTrue(doc.undoController.canRedo)
+
+        // Step 3: Crop X <= 1.7 with `.shrinkToSurvivingInliers` -> surviving X in [0.0, 1.6] => tightened width = 1.6 m!
+        doc.hygiene.applyProcessing(
+            options: ProcessingOptions(minimumConfidence: .low, cropBox: halfCrop),
+            boundsPolicy: .shrinkToSurvivingInliers
+        )
+        XCTAssertEqual(doc.hygiene.activePoints.count, 5)
+        XCTAssertEqual(doc.bim.activeGroups[0].planeSummary?.widthMeters ?? 0, 1.6, accuracy: 0.01)
+        XCTAssertEqual(doc.bim.activeGroups[0].bimProfile?.wallQuantities?.lengthMeters ?? 0, 1.6, accuracy: 0.01)
+
+        // Undo shrink crop -> restores 10 points & 3.6 m width; Undo classify -> restores 0 groups; Redo classify -> restores Wall W-01!
+        doc.undo()
+        XCTAssertEqual(doc.hygiene.activePoints.count, 10)
+        XCTAssertEqual(doc.bim.activeGroups[0].planeSummary?.widthMeters ?? 0, 3.6, accuracy: 0.01)
+
+        doc.undo()
+        XCTAssertTrue(doc.bim.activeGroups.isEmpty)
+        XCTAssertTrue(doc.bim.activeLabels.allSatisfy { $0 == SemanticClass.unclassified.rawValue })
+
+        doc.redo()
+        XCTAssertEqual(doc.bim.activeGroups.count, 1)
+        XCTAssertEqual(doc.bim.activeGroups[0].name, "Wall W-01")
+
+        // Verify 3-snapshot point-buffer cap across 5 consecutive point-crop operations
+        for cutoff in [Float(3.3), Float(2.9), Float(2.5), Float(2.1), Float(1.7)] {
+            doc.hygiene.applyProcessing(
+                options: ProcessingOptions(
+                    minimumConfidence: .low,
+                    cropBox: BoundingBox3D(min: SIMD3(-1, -1, -2), max: SIMD3(cutoff, 4, 2))
+                )
+            )
+        }
+        XCTAssertLessThanOrEqual(doc.undoController.pointBufferSnapshotCount, 3)
+    }
 }

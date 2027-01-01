@@ -35,6 +35,7 @@ screenshots:
 | **Run Integrity Auto-Cleanup** | Button | All | Removes stray ghosts and isolated speckle without smoothing or moving surviving raw XYZ points. | Updates `edited_points.bin` with removed/protected counts. |
 | **3D Crop Box Sliders** | Range Sliders | All | Interactive X/Y/Z min/max bounds rendered live as a 3D wireframe box in Metal. | Clips points outside the box on **Apply Edits**. |
 | **Confidence Filter & Outlier Removal** | Picker + Toggle | All | Filters points by LiDAR confidence (`Low`/`Medium`/`High`) and voxel statistical outlier pass. | Cleans residual halo noise before export/modeling. |
+| **Authored IFC Element Bounds on Crop** | Segmented Picker | Scans with Classified Groups | Chooses between **`Lock IFC Bounds`** (preserves engineered/snapped wall extents when interior points are cropped) and **`Shrink to Points`** (tightens surviving planar bounds & `Qto_WallBaseQuantities` to remaining inliers). | Prevents accidental loss of authored BIM geometry during late point cleanups. |
 | **Apply Edits / Reset Raw** | Action Buttons | All | **Apply Edits** commits current filters to `edited_points.bin`; **Reset Raw** restores immutable `raw_points.bin`. | Guarantees full non-destructive reversibility at any point. |
 
 ---

@@ -77,4 +77,71 @@ final class Phase5And6Tests: XCTestCase {
             XCTFail("Expected completed upload status, got \(String(describing: job?.status))")
         }
     }
+
+    @MainActor
+    func testAPFSKeyframeSnapshotSurvivesImmediateScanDeletion() async throws {
+        let tempRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("APFSKeyframeIsolation-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tempRoot) }
+
+        let store = ScanBundleStore(rootDirectory: tempRoot)
+        let points = [
+            PointVertex(x: 0, y: 0, z: 0, r: 240, g: 240, b: 240),
+            PointVertex(x: 1, y: 1, z: 1, r: 120, g: 160, b: 200),
+        ]
+        let kf = PosedKeyframe(
+            filename: "keyframe_0001.jpg",
+            imageWidth: 64,
+            imageHeight: 64,
+            cameraPosition: .zero,
+            cameraForward: SIMD3<Float>(0, 0, -1),
+            cameraUp: SIMD3<Float>(0, 1, 0),
+            transformColumns: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+            intrinsicsColumns: [50, 0, 0, 0, 50, 0, 32, 32, 1],
+            isHighResHardwarePhoto: false
+        )
+        let fakeJPEG = Data([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46, 0xFF, 0xD9])
+        let meta = try store.saveNewScan(
+            name: "Snapshot Isolation Scan",
+            points: points,
+            voxelSizeMeters: 0.02,
+            deviceModel: "Test",
+            isSimulated: true
+        )
+        let kfDir = store.keyframesDirectoryURL(for: meta.id)
+        try FileManager.default.createDirectory(at: kfDir, withIntermediateDirectories: true)
+        try fakeJPEG.write(to: store.keyframeImageURL(for: meta.id, filename: kf.filename), options: .atomic)
+
+        let manager = UploadQueueManager(mockTransport: MockUploadTransport(stepDelayNanoseconds: 10_000_000))
+        let jobID = manager.enqueueUpload(
+            input: ScanUploadPackage.PackageInput(
+                scanMetadata: meta,
+                points: points,
+                keyframes: [kf],
+                keyframeDirectoryURL: store.keyframesDirectoryURL(for: meta.id),
+                formats: [.plyBinary]
+            )
+        )
+
+        // Immediately delete the live .pcscan bundle right after enqueueing!
+        try store.deleteScan(id: meta.id)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: store.keyframesDirectoryURL(for: meta.id).path))
+
+        for _ in 0 ..< 60 {
+            if let job = manager.jobs.first(where: { $0.id == jobID }),
+               case .completed = job.status {
+                break
+            }
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+
+        let completedJob = try XCTUnwrap(manager.jobs.first { $0.id == jobID })
+        if case let .completed(receipt) = completedJob.status {
+            // PLY + keyframe_0001.jpg + crs.wkt2 = 3 verified SHA-256 artifacts
+            XCTAssertEqual(receipt.verifiedArtifactCount, 3)
+            XCTAssertTrue(completedJob.manifest?.artifacts.contains { $0.filename == "keyframe_0001.jpg" } == true)
+        } else {
+            XCTFail("Expected completed upload with staged keyframe JPEG, got \(completedJob.status)")
+        }
+    }
 }

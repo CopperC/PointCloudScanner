@@ -118,6 +118,27 @@ struct HygieneTabInspectorView: View {
                     .font(.subheadline)
             }
 
+            if hasClassifiedGroups {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Authored IFC Element Bounds on Crop")
+                        .font(.caption.bold())
+                        .foregroundStyle(.secondary)
+                    Picker("IFC Bounds Policy", selection: $state.postCropBoundsPolicy) {
+                        ForEach(PostCropBIMBoundsPolicy.allCases) { policy in
+                            Text(policy.shortTitle).tag(policy)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    Text(
+                        state.postCropBoundsPolicy == .lockAuthoredIntent
+                            ? "Preserves engineered/snapped wall extents when interior points are cropped."
+                            : "Tightens surviving planar IFC bounds & quantities to remaining inlier points."
+                    )
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                }
+            }
+
             HStack(spacing: 10) {
                 Button {
                     let opts = ProcessingOptions(
@@ -127,7 +148,7 @@ struct HygieneTabInspectorView: View {
                         outlierVoxelSize: max(0.08, metadata.voxelSizeMeters * 2.5),
                         outlierMinNeighbors: state.outlierMinNeighbors
                     )
-                    hygiene.applyProcessing(options: opts)
+                    hygiene.applyProcessing(options: opts, boundsPolicy: state.postCropBoundsPolicy)
                     state.cropEnabled = false
                 } label: {
                     Label("Apply Edits", systemImage: "checkmark.circle.fill")

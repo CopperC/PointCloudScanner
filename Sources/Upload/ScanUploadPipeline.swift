@@ -309,6 +309,49 @@ public struct UploadJob: Identifiable, Sendable {
     public let createdAt: Date
 }
 
+/// Synchronously pins posed keyframe JPEGs into an immutable per-job APFS hard-link snapshot directory
+/// (`FileManager.linkItem`, zero extra APFS storage bytes, `copyItem` fallback) at enqueue time so queued
+/// background Forma/APS uploads remain 100% immune to subsequent live scan edits or scan deletion.
+enum KeyframeSnapshotStager {
+    static func stageImmutableKeyframes(
+        keyframes: [PosedKeyframe],
+        sourceDirectoryURL: URL?,
+        jobID: UUID
+    ) -> URL? {
+        guard !keyframes.isEmpty, let srcDir = sourceDirectoryURL else { return nil }
+        let fm = FileManager.default
+        let snapshotDir = fm.temporaryDirectory
+            .appendingPathComponent("PCSKeyframeSnapshots", isDirectory: true)
+            .appendingPathComponent(jobID.uuidString, isDirectory: true)
+        do {
+            try fm.createDirectory(at: snapshotDir, withIntermediateDirectories: true)
+        } catch {
+            return nil
+        }
+
+        var stagedCount = 0
+        for kf in keyframes {
+            let srcURL = srcDir.appendingPathComponent(kf.filename)
+            guard fm.fileExists(atPath: srcURL.path) else { continue }
+            let dstURL = snapshotDir.appendingPathComponent(kf.filename)
+            if fm.fileExists(atPath: dstURL.path) {
+                try? fm.removeItem(at: dstURL)
+            }
+            if (try? fm.linkItem(at: srcURL, to: dstURL)) != nil {
+                stagedCount += 1
+            } else if (try? fm.copyItem(at: srcURL, to: dstURL)) != nil {
+                stagedCount += 1
+            }
+        }
+
+        if stagedCount == 0 {
+            try? fm.removeItem(at: snapshotDir)
+            return nil
+        }
+        return snapshotDir
+    }
+}
+
 @MainActor
 @Observable
 public final class UploadQueueManager {
@@ -341,11 +384,20 @@ public final class UploadQueueManager {
     @discardableResult
     public func enqueueUpload(input: ScanUploadPackage.PackageInput) -> UUID {
         let jobID = UUID()
+        let stagedKeyframeDir = KeyframeSnapshotStager.stageImmutableKeyframes(
+            keyframes: input.keyframes,
+            sourceDirectoryURL: input.keyframeDirectoryURL,
+            jobID: jobID
+        )
+        let isolatedInput = stagedKeyframeDir != nil
+            ? input.withKeyframeDirectoryURL(stagedKeyframeDir)
+            : input
+
         let job = UploadJob(
             id: jobID,
-            scanID: input.scanMetadata.id,
-            scanName: input.scanMetadata.name,
-            formats: input.formats,
+            scanID: isolatedInput.scanMetadata.id,
+            scanName: isolatedInput.scanMetadata.name,
+            formats: isolatedInput.formats,
             status: .packaging,
             manifest: nil,
             createdAt: Date()
@@ -360,7 +412,13 @@ public final class UploadQueueManager {
         }
 
         Task {
-            await executeUpload(jobID: jobID, input: input, config: config, transport: transport)
+            await executeUpload(
+                jobID: jobID,
+                input: isolatedInput,
+                stagedKeyframeDir: stagedKeyframeDir,
+                config: config,
+                transport: transport
+            )
         }
         return jobID
     }
@@ -391,9 +449,15 @@ public final class UploadQueueManager {
     private func executeUpload(
         jobID: UUID,
         input: ScanUploadPackage.PackageInput,
+        stagedKeyframeDir: URL?,
         config: UploadDestinationConfig,
         transport: UploadTransport
     ) async {
+        defer {
+            if let stagedKeyframeDir {
+                try? FileManager.default.removeItem(at: stagedKeyframeDir)
+            }
+        }
         do {
             let package = try ScanUploadPackage.build(input: input)
             updateJob(jobID) { job in
