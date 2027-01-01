@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:07d7b1e0-693e-4501-8247-e7d0bd8b3568",
+  "serialNumber": "urn:uuid:8768db2e-94ea-451d-af8a-6aef590ffb27",
   "version": 1,
   "metadata": {
-    "timestamp": "2027-01-01T06:20:06Z",
+    "timestamp": "2027-01-01T06:30:52Z",
     "tools": [
       {
         "vendor": "PointCloudScanner",

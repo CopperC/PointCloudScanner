@@ -240,9 +240,9 @@
     "semantic_hash": ""
   },
   "Sources/UI/Viewer/ScanViewerView+ModelTab.swift": {
-    "mtime": 1798755875.1073942,
-    "seen": 1798783514.405486,
-    "ast_hash": "55e3e5031a332dbd0cccfd55b79dc057",
+    "mtime": 1798785037.6178591,
+    "seen": 1798785125.8168662,
+    "ast_hash": "5321465d5325143225633778ea3cdc90",
     "semantic_hash": ""
   },
   "Sources/UI/Viewer/ScanViewerView+VerifyTab.swift": {
@@ -252,9 +252,9 @@
     "semantic_hash": ""
   },
   "Sources/UI/Viewer/ScanViewerView.swift": {
-    "mtime": 1798755794.806884,
-    "seen": 1798783514.405487,
-    "ast_hash": "3c494acc3eb7b0a7ec442a00c3fe30de",
+    "mtime": 1798785042.4417346,
+    "seen": 1798785125.816868,
+    "ast_hash": "8c6c18ab99956a2e74eafc7be21eacb7",
     "semantic_hash": ""
   },
   "Sources/Upload/ScanUploadPipeline.swift": {
@@ -372,15 +372,15 @@
     "semantic_hash": ""
   },
   "docs/appendices/sbom/SBOM.cdx.json": {
-    "mtime": 1798784407.3909817,
-    "seen": 1798784494.8235168,
-    "ast_hash": "55168fd504ba2ca103cda13305ff04b4",
+    "mtime": 1798785052.853635,
+    "seen": 1798785125.816884,
+    "ast_hash": "2ac7727dcb28811111a9c9d3286f78bd",
     "semantic_hash": ""
   },
   "docs/appendices/sbom/SBOM.spdx.json": {
-    "mtime": 1798784407.391619,
-    "seen": 1798784494.823518,
-    "ast_hash": "e4aa4ca856949859b6d2d08e56254220",
+    "mtime": 1798785052.854367,
+    "seen": 1798785125.816885,
+    "ast_hash": "439ffbad5ec5e651ca27dc6fdd0b70fa",
     "semantic_hash": ""
   },
   "docs/help/help_index.json": {
@@ -444,9 +444,9 @@
     "semantic_hash": ""
   },
   "docs/appendices/SBOM_APPENDIX.md": {
-    "mtime": 1798784407.3920577,
-    "seen": 1798784494.8235269,
-    "ast_hash": "bfbe9002ca3da222be5d1df4ff5cc02c",
+    "mtime": 1798785052.8544774,
+    "seen": 1798785125.816895,
+    "ast_hash": "1455f3dcd484c35c11e2823cd50810f1",
     "semantic_hash": ""
   },
   "docs/help/00-getting-started.md": {
@@ -759,6 +759,30 @@
     "mtime": 1798784397.4833078,
     "seen": 1798784494.8235211,
     "ast_hash": "4e4118430f1de4aa00626a6a25461818",
+    "semantic_hash": ""
+  },
+  "Sources/Core/BIM/IFCStandardCatalogStore.swift": {
+    "mtime": 1798785066.76388,
+    "seen": 1798785125.816844,
+    "ast_hash": "7bf80dddd19d93964da4d61a069297a2",
+    "semantic_hash": ""
+  },
+  "Sources/UI/BIM/IFCStandardCatalogBrowserSheet.swift": {
+    "mtime": 1798785037.4955873,
+    "seen": 1798785125.8168519,
+    "ast_hash": "ddfcb61b937345397ff3d29a313d1436",
+    "semantic_hash": ""
+  },
+  "Tests/IFCStandardCatalogTests.swift": {
+    "mtime": 1798785051.26103,
+    "seen": 1798785125.816872,
+    "ast_hash": "e0c875cf245dafb364aa42c145a208e5",
+    "semantic_hash": ""
+  },
+  "scripts/build_ifc_catalog_db.py": {
+    "mtime": 1798785016.9400406,
+    "seen": 1798785125.816888,
+    "ast_hash": "735c7f39f482fdb92e4f40580466fc2c",
     "semantic_hash": ""
   }
 }

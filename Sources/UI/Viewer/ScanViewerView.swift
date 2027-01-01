@@ -110,6 +110,7 @@ public struct ScanViewerView: View {
     @State var multiSelectedTargets: Set<SelectableBIMTarget> = []
     @State var isShowingBulkInspector = false
     @State var isShowingTemplatesSheet = false
+    @State var isShowingIFCCatalogSheet = false
     @State var isShowingRefIFCImporter = false
     @State var isShowingHelpSheet = false
     @State var activeActivityReport: ActivityReport?
@@ -245,6 +246,9 @@ public struct ScanViewerView: View {
         }
         .sheet(isPresented: $isShowingHelpSheet) {
             FieldHelpSheetView(initialTabFilter: selectedTool.rawValue.lowercased())
+        }
+        .sheet(isPresented: $isShowingIFCCatalogSheet) {
+            IFCStandardCatalogBrowserSheet()
         }
         .sheet(item: $activeActivityReport) { report in
             ActivityReportSheet(report: report)

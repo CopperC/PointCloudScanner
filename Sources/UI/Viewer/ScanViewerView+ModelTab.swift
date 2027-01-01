@@ -40,6 +40,27 @@ extension ScanViewerView {
                 }
                 .buttonStyle(.plain)
 
+                Button {
+                    isShowingIFCCatalogSheet = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "books.vertical.fill")
+                            .font(.caption)
+                            .foregroundStyle(.tint)
+                        Text("Browse Full IFC4 & IFC4.3 Standard Library")
+                            .font(.caption.bold())
+                            .lineLimit(1)
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
+                }
+                .buttonStyle(.plain)
+
                 Text(isMultiSelectMode
                     ? "Tap objects in 3D or the list below to build a batch for Revit-style bulk editing (<Varies>)."
                     : "Tap any classified IFC object in 3D or below to edit its IFC class, Revit parameters, and BIM Data Readiness.")

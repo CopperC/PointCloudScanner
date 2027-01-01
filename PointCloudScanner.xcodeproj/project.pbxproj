@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		02829160FEEF8AB99F3F1D09 /* QAQCPressureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E37DF09F38C902F93BC769C9 /* QAQCPressureTests.swift */; };
 		1017B20453762BC32ABDE2D9 /* RealityGeometryIFC in Frameworks */ = {isa = PBXBuildFile; productRef = 201202868CDBFE15E91DF12F /* RealityGeometryIFC */; };
+		109C0A92B82676125E5F025C /* IFCStandardCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2F2697148C530BA8EBD998D /* IFCStandardCatalogTests.swift */; };
 		1213F09E2E0A1CA91F2C0D4E /* PhaseCMEPAndFieldCaptureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 458649CBA59D8F011B58059A /* PhaseCMEPAndFieldCaptureTests.swift */; };
 		1D2DE9C8CDD115433EAF9889 /* ScanViewerView+VerifyTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5455BC7CE7AAB13048DC1FC3 /* ScanViewerView+VerifyTab.swift */; };
 		208A70860C451D54898A4D25 /* ARCameraBackgroundView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25F6CE891E1FE882CA509149 /* ARCameraBackgroundView.swift */; };
@@ -17,6 +18,7 @@
 		2569FCFF03AE23F700658ED9 /* ScanBundleStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D018A39D0268E806D4AB54D7 /* ScanBundleStore.swift */; };
 		25CB94D98FD0BB8760AB7905 /* IFCBIMWallSelectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77131FDCEC86AC59D2186366 /* IFCBIMWallSelectionTests.swift */; };
 		25D8EB7D52F80DCDA9154E0D /* BulkBIMElementInspectorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29BE14B04F2901DF58BBF390 /* BulkBIMElementInspectorSheet.swift */; };
+		2842D5503BB7CD4465D984DA /* IFCStandardCatalogStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EE004C77F5C11873C61DA7A /* IFCStandardCatalogStore.swift */; };
 		298B03349F5B053CE4FA3840 /* PointCloudScannerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE2BCED9C1E45FF1EA10BC89 /* PointCloudScannerApp.swift */; };
 		29DDF629D480795391359675 /* Phase1CoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A791504E8D1916ACFCA055C /* Phase1CoreTests.swift */; };
 		2BD54FED7878EB3DE9EB73B5 /* Shaders.metal in Sources */ = {isa = PBXBuildFile; fileRef = 2F5A65B2FD924B979AEF9360 /* Shaders.metal */; };
@@ -24,8 +26,10 @@
 		3120CCB03E2C8822EF563666 /* LiveCaptureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0204EBC65C1B2B90A67FDA9D /* LiveCaptureView.swift */; };
 		3B9EFB31485C6971B0A565C4 /* ScanViewerView+HygieneTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB0AEE29C56D06B6D85FED7E /* ScanViewerView+HygieneTab.swift */; };
 		3DD6DDF1163C2B91BE748D08 /* RoomPlanHybridBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79E9161BB60C6C3263C089E3 /* RoomPlanHybridBridge.swift */; };
+		450A274B57E4220B909D278E /* ifc_catalog.sqlite in Resources */ = {isa = PBXBuildFile; fileRef = 2EEDC36A0F8393D1A2B309C4 /* ifc_catalog.sqlite */; };
 		46A5F1B7D25F85BFBA365FA6 /* ScanLibraryViewModel+Hygiene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AE12084AF6EEC6E3B78812A /* ScanLibraryViewModel+Hygiene.swift */; };
 		46D226F5E5320251EF995F87 /* IFCTemplateAndIndustrialImportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D245CABBFD70B33ADB36ADCA /* IFCTemplateAndIndustrialImportTests.swift */; };
+		479C82D1C95D2BEB3256CD70 /* IFCStandardCatalogBrowserSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82617CC07A53090E80DD8AF1 /* IFCStandardCatalogBrowserSheet.swift */; };
 		49215A49C02A595D2C1FEE10 /* LiDARCaptureManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = E868F50F766DC7DD9B258DA3 /* LiDARCaptureManager.swift */; };
 		4B620CE5B409D0A6C097A286 /* CoordinateSystemSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 359365555D1FFFC777607F13 /* CoordinateSystemSheet.swift */; };
 		590F7728D60912FB9A2EC948 /* ScanLibraryViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F608481BAFF4CBCBCBC73E62 /* ScanLibraryViewModel.swift */; };
@@ -87,6 +91,7 @@
 		29BE14B04F2901DF58BBF390 /* BulkBIMElementInspectorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BulkBIMElementInspectorSheet.swift; sourceTree = "<group>"; };
 		2A791504E8D1916ACFCA055C /* Phase1CoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Phase1CoreTests.swift; sourceTree = "<group>"; };
 		2DF4F95DEE9F268CC970448D /* PointClassification+SwiftUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PointClassification+SwiftUI.swift"; sourceTree = "<group>"; };
+		2EEDC36A0F8393D1A2B309C4 /* ifc_catalog.sqlite */ = {isa = PBXFileReference; lastKnownFileType = file; path = ifc_catalog.sqlite; sourceTree = "<group>"; };
 		2F5A65B2FD924B979AEF9360 /* Shaders.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = Shaders.metal; sourceTree = "<group>"; };
 		30E4383A58B691819D809A13 /* Phase5And6Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Phase5And6Tests.swift; sourceTree = "<group>"; };
 		347C9C73E7487A887D5FE0D2 /* PointCloudScanner.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = PointCloudScanner.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -101,6 +106,7 @@
 		5AE12084AF6EEC6E3B78812A /* ScanLibraryViewModel+Hygiene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ScanLibraryViewModel+Hygiene.swift"; sourceTree = "<group>"; };
 		5C81B178374AC1C0C7ACE955 /* PointCloudScannerTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = PointCloudScannerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5E2E89DE70AE26C2AAA6E7DC /* ScanUploadPipeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanUploadPipeline.swift; sourceTree = "<group>"; };
+		5EE004C77F5C11873C61DA7A /* IFCStandardCatalogStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IFCStandardCatalogStore.swift; sourceTree = "<group>"; };
 		5F3397D091BFA5997B6D2DA7 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		61D3D9D3C8E41CA852447B07 /* ScanLibraryViewModel+BIMAuthoring.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ScanLibraryViewModel+BIMAuthoring.swift"; sourceTree = "<group>"; };
 		67E79648FBE4CAAD1C8A0281 /* PointCloudRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PointCloudRenderer.swift; sourceTree = "<group>"; };
@@ -112,6 +118,7 @@
 		7A2BAA7D94B28F5B2014531B /* ScanViewerView+DeliverTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ScanViewerView+DeliverTab.swift"; sourceTree = "<group>"; };
 		7F8215C5163F6997AF08D02E /* ScanThumbnailRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanThumbnailRenderer.swift; sourceTree = "<group>"; };
 		816CB57DF95DD2647CF7B60D /* UploadQueueSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UploadQueueSheetView.swift; sourceTree = "<group>"; };
+		82617CC07A53090E80DD8AF1 /* IFCStandardCatalogBrowserSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IFCStandardCatalogBrowserSheet.swift; sourceTree = "<group>"; };
 		843355E99D081BED7FC85EE9 /* BIMFilterAndCurationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BIMFilterAndCurationTests.swift; sourceTree = "<group>"; };
 		897A37AFB6FEAB2F4B85E2C8 /* FieldHelpSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldHelpSheetView.swift; sourceTree = "<group>"; };
 		8EA96C6E7A43DE48B18467E6 /* SceneTopologyGraphTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneTopologyGraphTests.swift; sourceTree = "<group>"; };
@@ -128,6 +135,7 @@
 		CFEA108B2E3B08898D825927 /* BulkBIMFieldRowViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BulkBIMFieldRowViews.swift; sourceTree = "<group>"; };
 		D018A39D0268E806D4AB54D7 /* ScanBundleStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanBundleStore.swift; sourceTree = "<group>"; };
 		D245CABBFD70B33ADB36ADCA /* IFCTemplateAndIndustrialImportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IFCTemplateAndIndustrialImportTests.swift; sourceTree = "<group>"; };
+		D2F2697148C530BA8EBD998D /* IFCStandardCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IFCStandardCatalogTests.swift; sourceTree = "<group>"; };
 		D36C873259E2D2DDE4EA079E /* ScanningOperationsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanningOperationsTests.swift; sourceTree = "<group>"; };
 		DB0AEE29C56D06B6D85FED7E /* ScanViewerView+HygieneTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ScanViewerView+HygieneTab.swift"; sourceTree = "<group>"; };
 		DC163D3BFD657A2365FB13E2 /* ScanViewerView+DatumTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ScanViewerView+DatumTab.swift"; sourceTree = "<group>"; };
@@ -155,6 +163,7 @@
 		044A00103FB9DE003389DB20 /* Core */ = {
 			isa = PBXGroup;
 			children = (
+				84D079C0C2DF9E93A94939E9 /* BIM */,
 				7E2703CDD773ECD46C3B7951 /* Storage */,
 			);
 			path = Core;
@@ -164,6 +173,7 @@
 			isa = PBXGroup;
 			children = (
 				25A11F25927506FEDF4F4E20 /* help_index.json */,
+				2EEDC36A0F8393D1A2B309C4 /* ifc_catalog.sqlite */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -221,6 +231,7 @@
 			isa = PBXGroup;
 			children = (
 				355CA43F2BF9C7C592F80E66 /* IFCSchemaTemplateSheet.swift */,
+				82617CC07A53090E80DD8AF1 /* IFCStandardCatalogBrowserSheet.swift */,
 			);
 			path = BIM;
 			sourceTree = "<group>";
@@ -232,6 +243,14 @@
 				7F8215C5163F6997AF08D02E /* ScanThumbnailRenderer.swift */,
 			);
 			path = Storage;
+			sourceTree = "<group>";
+		};
+		84D079C0C2DF9E93A94939E9 /* BIM */ = {
+			isa = PBXGroup;
+			children = (
+				5EE004C77F5C11873C61DA7A /* IFCStandardCatalogStore.swift */,
+			);
+			path = BIM;
 			sourceTree = "<group>";
 		};
 		9338D8EDEA2A2841910A7DE2 /* Upload */ = {
@@ -312,6 +331,7 @@
 				843355E99D081BED7FC85EE9 /* BIMFilterAndCurationTests.swift */,
 				918348A236FD47BCF6084A10 /* IFCandSTEPExporterTests.swift */,
 				77131FDCEC86AC59D2186366 /* IFCBIMWallSelectionTests.swift */,
+				D2F2697148C530BA8EBD998D /* IFCStandardCatalogTests.swift */,
 				D245CABBFD70B33ADB36ADCA /* IFCTemplateAndIndustrialImportTests.swift */,
 				2A791504E8D1916ACFCA055C /* Phase1CoreTests.swift */,
 				512A7718394A985729AC91F8 /* Phase2And3Tests.swift */,
@@ -448,6 +468,7 @@
 			files = (
 				D5D373F34050CDCE61D8B4C5 /* Assets.xcassets in Resources */,
 				B8645D53AE235A3EC7CECCCF /* help_index.json in Resources */,
+				450A274B57E4220B909D278E /* ifc_catalog.sqlite in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -467,6 +488,8 @@
 				4B620CE5B409D0A6C097A286 /* CoordinateSystemSheet.swift in Sources */,
 				9B71D7750B1C435691E31D24 /* FieldHelpSheetView.swift in Sources */,
 				BF65378A1C6303C24E06EA67 /* IFCSchemaTemplateSheet.swift in Sources */,
+				479C82D1C95D2BEB3256CD70 /* IFCStandardCatalogBrowserSheet.swift in Sources */,
+				2842D5503BB7CD4465D984DA /* IFCStandardCatalogStore.swift in Sources */,
 				B766B21440C4D3F83F2E1DD2 /* KernelExports.swift in Sources */,
 				49215A49C02A595D2C1FEE10 /* LiDARCaptureManager.swift in Sources */,
 				3120CCB03E2C8822EF563666 /* LiveCaptureView.swift in Sources */,
@@ -503,6 +526,7 @@
 				FEB60977E3B22C8CDEAC9988 /* BIMBulkEditAndReadinessTests.swift in Sources */,
 				2164F550F7AFA43FBC022F8B /* BIMFilterAndCurationTests.swift in Sources */,
 				25CB94D98FD0BB8760AB7905 /* IFCBIMWallSelectionTests.swift in Sources */,
+				109C0A92B82676125E5F025C /* IFCStandardCatalogTests.swift in Sources */,
 				46D226F5E5320251EF995F87 /* IFCTemplateAndIndustrialImportTests.swift in Sources */,
 				F510AA36D5F511C2656A0006 /* IFCandSTEPExporterTests.swift in Sources */,
 				29DDF629D480795391359675 /* Phase1CoreTests.swift in Sources */,
