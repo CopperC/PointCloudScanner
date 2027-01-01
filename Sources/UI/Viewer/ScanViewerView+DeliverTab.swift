@@ -1,8 +1,8 @@
 import SwiftUI
 
 struct DeliverTabInspectorView: View {
-    @Bindable var viewModel: ScanLibraryViewModel
-    let scan: ScanMetadata
+    @Bindable var document: ScanDocumentSession
+    let uploadQueue: UploadQueueManager
     @Binding var state: DeliverTabState
     let onOpenUploadQueue: () -> Void
     let onPresentReport: (ActivityReport) -> Void
@@ -148,21 +148,21 @@ struct DeliverTabInspectorView: View {
 
             Button {
                 let orderedFormats = ExportFormat.allCases.filter { state.selectedFormats.contains($0) }
-                viewModel.uploadQueue.enqueueUpload(
+                uploadQueue.enqueueUpload(
                     input: ScanUploadPackage.PackageInput(
-                        scanMetadata: viewModel.selectedScan ?? scan,
-                        points: viewModel.hygiene.activePoints,
-                        labels: viewModel.bim.activeLabels,
-                        measurements: viewModel.activeMeasurements,
-                        groups: viewModel.bim.activeGroups,
-                        wallOpenings: viewModel.bim.activeOpenings,
-                        mepRuns: viewModel.bim.activeMEPRuns,
-                        keyframes: viewModel.activeKeyframes,
-                        keyframeDirectoryURL: viewModel.store.keyframesDirectoryURL(for: scan.id),
-                        topologyGraph: viewModel.hygiene.activeTopology,
-                        mesh: viewModel.hygiene.activeMesh,
-                        meshTextureJPEG: viewModel.hygiene.activeMeshTextureJPEG,
-                        roomPlanPriors: viewModel.hygiene.activeRoomPlanPriors,
+                        scanMetadata: document.metadata,
+                        points: document.hygiene.activePoints,
+                        labels: document.bim.activeLabels,
+                        measurements: document.activeMeasurements,
+                        groups: document.bim.activeGroups,
+                        wallOpenings: document.bim.activeOpenings,
+                        mepRuns: document.bim.activeMEPRuns,
+                        keyframes: document.activeKeyframes,
+                        keyframeDirectoryURL: document.store.keyframesDirectoryURL(for: document.id),
+                        topologyGraph: document.hygiene.activeTopology,
+                        mesh: document.hygiene.activeMesh,
+                        meshTextureJPEG: document.hygiene.activeMeshTextureJPEG,
+                        roomPlanPriors: document.hygiene.activeRoomPlanPriors,
                         formats: orderedFormats
                     )
                 )
@@ -178,28 +178,30 @@ struct DeliverTabInspectorView: View {
     private func exportSingle(format: ExportFormat) {
         do {
             state.exportError = nil
-            let meta = viewModel.selectedScan ?? scan
+            let meta = document.metadata
+            let bim = document.bim
+            let hygiene = document.hygiene
             if format == .ifc || format == .step {
                 let context = BIMExportContext(
                     metadata: meta,
-                    groups: viewModel.bim.activeGroups,
-                    openings: viewModel.bim.activeOpenings,
-                    mepRuns: viewModel.bim.activeMEPRuns,
-                    penetrations: viewModel.bim.activePenetrations,
-                    qaReport: viewModel.datum.activeQAReport
+                    groups: bim.activeGroups,
+                    openings: bim.activeOpenings,
+                    mepRuns: bim.activeMEPRuns,
+                    penetrations: bim.activePenetrations,
+                    qaReport: document.datum.activeQAReport
                 )
                 state.lastExportResult = try PointCloudExportService.exportBIM(context: context, format: format)
-            } else if format == .obj || format == .usdz, let mesh = viewModel.hygiene.activeMesh, !mesh.isEmpty {
+            } else if format == .obj || format == .usdz, let mesh = hygiene.activeMesh, !mesh.isEmpty {
                 state.lastExportResult = try PointCloudExportService.exportWithMesh(
-                    points: viewModel.hygiene.activePoints,
+                    points: hygiene.activePoints,
                     metadata: meta,
                     format: format,
-                    meshPayload: MeshExportPayload(mesh: mesh, textureJPEGData: viewModel.hygiene.activeMeshTextureJPEG)
+                    meshPayload: MeshExportPayload(mesh: mesh, textureJPEGData: hygiene.activeMeshTextureJPEG)
                 )
             } else {
                 state.lastExportResult = try PointCloudExportService.export(
-                    points: viewModel.hygiene.activePoints,
-                    labels: viewModel.bim.activeLabels,
+                    points: hygiene.activePoints,
+                    labels: bim.activeLabels,
                     metadata: meta,
                     format: format
                 )
@@ -210,8 +212,8 @@ struct DeliverTabInspectorView: View {
     }
 
     private var selectedWallGroupForOrtho: PointGroup? {
-        guard case let .group(groupID) = viewModel.bim.selectedBIMTarget else { return nil }
-        return viewModel.bim.activeGroups.first { $0.id == groupID && $0.planeSummary != nil }
+        guard case let .group(groupID) = document.bim.selectedBIMTarget else { return nil }
+        return document.bim.activeGroups.first { $0.id == groupID && $0.planeSummary != nil }
     }
 
     private func generateFloorPlanOrtho() {
@@ -219,10 +221,10 @@ struct DeliverTabInspectorView: View {
             gsdMetersPerPixel: state.orthoGSDmm / 1000.0,
             includeIFCLinework: state.orthoIncludeLinework
         )
-        let srs = (viewModel.selectedScan ?? scan).spatialReference
+        let srs = document.datum.activeSpatialReference
         guard let result = MetricOrthophotoEngine.generateFloorPlan(
-            points: viewModel.hygiene.activePoints,
-            groups: viewModel.bim.activeGroups,
+            points: document.hygiene.activePoints,
+            groups: document.bim.activeGroups,
             spatialReference: srs,
             config: config
         ) else {
@@ -238,9 +240,9 @@ struct DeliverTabInspectorView: View {
             gsdMetersPerPixel: state.orthoGSDmm / 1000.0,
             includeIFCLinework: state.orthoIncludeLinework
         )
-        let srs = (viewModel.selectedScan ?? scan).spatialReference
+        let srs = document.datum.activeSpatialReference
         guard let result = MetricOrthophotoEngine.generateWallElevation(
-            points: viewModel.hygiene.activePoints,
+            points: document.hygiene.activePoints,
             wallGroup: group,
             spatialReference: srs,
             config: config

@@ -2,8 +2,10 @@ import simd
 import SwiftUI
 
 public struct ScanViewerView: View {
-    @Bindable var viewModel: ScanLibraryViewModel
-    let scan: ScanMetadata
+    @Bindable var document: ScanDocumentSession
+    let uploadQueue: UploadQueueManager
+    @Binding var unitSystem: MeasurementUnitSystem
+    let onSaveResumedCapture: (CapturedScanPayload) -> Void
     let onOpenUploadQueue: () -> Void
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -18,6 +20,7 @@ public struct ScanViewerView: View {
     @State private var modalState = ViewerModalState()
 
     public var body: some View {
+        let scan = document.metadata
         GeometryReader { geo in
             let useSideBySide = horizontalSizeClass == .regular && geo.size.width >= 680
             if useSideBySide {
@@ -76,13 +79,17 @@ public struct ScanViewerView: View {
                 applyDebugViewerRouteIfPresent()
             #endif
         }
-        .onChange(of: scan.id) { _, _ in
+        .onChange(of: document.id) { _, _ in
             didSelectInitialTab = false
             verifyState.isQuickRulerActive = false
+            hygieneState.syncCropBounds(from: document.metadata.bounds)
+            modelState.resetOnScanRevision()
+            verifyState.resetOnScanRevision()
+            deliverState.resetOnScanRevision()
             applyContextAwareLandingTabIfNeeded()
         }
-        .onChange(of: viewModel.hygiene.activeScanRevision) { _, _ in
-            hygieneState.syncCropBounds(from: viewModel.selectedScan?.bounds ?? scan.bounds)
+        .onChange(of: document.hygiene.activeScanRevision) { _, _ in
+            hygieneState.syncCropBounds(from: document.metadata.bounds)
             modelState.resetOnScanRevision()
             verifyState.resetOnScanRevision()
             deliverState.resetOnScanRevision()
@@ -98,30 +105,30 @@ public struct ScanViewerView: View {
         }
         .sheet(isPresented: $modalState.isShowingKeyframeGallery) {
             PosedKeyframeGallerySheet(
-                scanID: scan.id,
-                keyframes: viewModel.activeKeyframes,
-                loadImage: { filename in viewModel.keyframeImage(for: scan.id, filename: filename) }
+                scanID: document.id,
+                keyframes: document.activeKeyframes,
+                loadImage: { filename in document.keyframeImage(filename: filename) }
             )
         }
         .sheet(isPresented: $modalState.isShowingCRSSheet) {
             CoordinateSystemSheet(
-                spatialReference: viewModel.datum.activeSpatialReference,
-                onSave: { updatedCRS in viewModel.datum.updateSpatialReference(updatedCRS) },
+                spatialReference: document.datum.activeSpatialReference,
+                onSave: { updatedCRS in document.datum.updateSpatialReference(updatedCRS) },
                 onRequestPickControlPoint: { draftCRS in
-                    viewModel.datum.updateSpatialReference(draftCRS)
+                    document.datum.updateSpatialReference(draftCRS)
                     modalState.isPickingControlPoint = true
                 }
             )
         }
         .sheet(item: $modalState.inspectingBIMElement) { element in
             let floorY = StructuralIntersectionEngine.finishedFloorElevation(
-                from: viewModel.bim.activeGroups,
+                from: document.bim.activeGroups,
                 fallbackMinY: scan.bounds.minY
             )
-            let resolvedProfile = ViewerBIMElementHelper.resolveBIMProfile(for: element, scan: scan, viewModel: viewModel)
-            let qaCounts = ViewerBIMElementHelper.resolveQACounts(for: element, in: viewModel)
+            let resolvedProfile = ViewerBIMElementHelper.resolveBIMProfile(for: element, scan: scan, bim: document.bim)
+            let qaCounts = ViewerBIMElementHelper.resolveQACounts(for: element, in: document.bim)
             let config = BIMInspectorConfiguration(
-                unitSystem: viewModel.unitSystem,
+                unitSystem: unitSystem,
                 isReadOnly: modalState.inspectingIsReadOnly,
                 qaCounts: qaCounts,
                 floorElevationY: floorY,
@@ -132,7 +139,7 @@ public struct ScanViewerView: View {
                 profile: resolvedProfile,
                 config: config,
                 onSave: { updatedElement, _, newClass in
-                    ViewerBIMElementHelper.saveBIMElement(updatedElement, reclassifiedTo: newClass, in: viewModel)
+                    ViewerBIMElementHelper.saveBIMElement(updatedElement, reclassifiedTo: newClass, in: document.bim)
                 },
                 onSwitchToEdit: modalState.inspectingIsReadOnly ? {
                     selectedTool = .model
@@ -145,15 +152,20 @@ public struct ScanViewerView: View {
                 items: ViewerBIMElementHelper.resolveBulkEditableItems(
                     selectedTargets: modelState.multiSelectedTargets,
                     scan: scan,
-                    viewModel: viewModel
+                    bim: document.bim
                 ),
-                unitSystem: viewModel.unitSystem,
-                activeTemplate: viewModel.datum.activeIFCTemplate,
-                onApply: { targets, patch in viewModel.bim.applyBulkBIMPatch(patch, to: targets) }
+                unitSystem: unitSystem,
+                activeTemplate: document.templateCatalog.activeTemplate,
+                onApply: { targets, patch in document.bim.applyBulkBIMPatch(patch, to: targets) }
             )
         }
         .sheet(isPresented: $modalState.isShowingTemplatesSheet) {
-            IFCSchemaTemplateSheet(viewModel: viewModel, canApplyToCurrentScan: true)
+            IFCSchemaTemplateSheet(
+                templateCatalog: document.templateCatalog,
+                onApplyToActiveScan: { updated, overwrite in
+                    document.bim.applyIFCTemplate(updated, overwriteExisting: overwrite)
+                }
+            )
         }
         .fileImporter(
             isPresented: $modalState.isShowingRefIFCImporter,
@@ -161,13 +173,13 @@ public struct ScanViewerView: View {
             allowsMultipleSelection: false
         ) { result in
             if case let .success(urls) = result, let first = urls.first {
-                viewModel.datum.importUnifiedReferenceIFC(from: first)
+                document.datum.importUnifiedReferenceIFC(from: first)
             }
         }
         .fullScreenCover(isPresented: $modalState.isShowingResumeCapture) {
             LiveCaptureView(
-                resumeWorldMapData: viewModel.store.loadWorldMapData(for: scan.id),
-                onSave: { payload in viewModel.saveCapturedScan(payload: payload) }
+                resumeWorldMapData: document.store.loadWorldMapData(for: document.id),
+                onSave: onSaveResumedCapture
             )
         }
         .alert(
@@ -180,7 +192,7 @@ public struct ScanViewerView: View {
             Button("Remove IFC Objects", role: .destructive) {
                 if let toDelete = modelState.pendingDeleteTargets {
                     let removeSet = Set(toDelete)
-                    viewModel.bim.deleteBIMTargets(toDelete)
+                    document.bim.deleteBIMTargets(toDelete)
                     modelState.multiSelectedTargets.subtract(removeSet)
                 }
                 modelState.pendingDeleteTargets = nil
@@ -189,7 +201,7 @@ public struct ScanViewerView: View {
                 modelState.pendingDeleteTargets = nil
             }
         } message: {
-            Text("All \(viewModel.hygiene.activePoints.count.formatted()) raw scan points will remain intact; only the selected IFC elements and their labels will be removed.")
+            Text("All \(document.hygiene.activePoints.count.formatted()) raw scan points will remain intact; only the selected IFC elements and their labels will be removed.")
         }
     }
 
@@ -197,7 +209,7 @@ public struct ScanViewerView: View {
         ZStack(alignment: .top) {
             MetalPointCloudView(
                 snapshot: ViewerRenderSnapshotBuilder.buildSnapshot(
-                    viewModel: viewModel,
+                    document: document,
                     context: .init(
                         selectedTool: selectedTool,
                         hygiene: hygieneState,
@@ -218,7 +230,7 @@ public struct ScanViewerView: View {
                                 }
                             }
                         } else {
-                            viewModel.bim.selectedBIMTarget = tapped
+                            document.bim.selectedBIMTarget = tapped
                         }
                     },
                     onProjectionUpdate: { verifyState.projectedLabels = $0 },
@@ -227,11 +239,11 @@ public struct ScanViewerView: View {
             )
 
             GeometryReader { geo in
-                ForEach(viewModel.activeMeasurements) { m in
+                ForEach(document.activeMeasurements) { m in
                     if let pos = verifyState.projectedLabels[m.id],
                        pos.x >= 0, pos.x <= geo.size.width,
                        pos.y >= 0, pos.y <= geo.size.height {
-                        Text(m.formattedDistance(unitSystem: viewModel.unitSystem))
+                        Text(m.formattedDistance(unitSystem: unitSystem))
                             .font(.caption2.bold())
                             .foregroundStyle(.black)
                             .padding(.horizontal, 8)
@@ -249,13 +261,14 @@ public struct ScanViewerView: View {
     }
 
     private var viewportHUD: some View {
-        VStack(spacing: 8) {
+        let scan = document.metadata
+        return VStack(spacing: 8) {
             HStack(spacing: 6) {
                 HStack(spacing: 4) {
-                    Label("\(viewModel.hygiene.activePoints.count.formatted())", systemImage: "circle.grid.3x3.fill")
+                    Label("\(document.hygiene.activePoints.count.formatted())", systemImage: "circle.grid.3x3.fill")
                     if horizontalSizeClass == .regular {
                         Text("•")
-                        Text(scan.dimensionsSummary(unitSystem: viewModel.unitSystem))
+                        Text(scan.dimensionsSummary(unitSystem: unitSystem))
                     }
                 }
                 .lineLimit(1)
@@ -272,7 +285,7 @@ public struct ScanViewerView: View {
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: "globe")
-                        Text(viewModel.datum.activeSpatialReference.shortBadge)
+                        Text(document.datum.activeSpatialReference.shortBadge)
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)
                     }
@@ -280,23 +293,23 @@ public struct ScanViewerView: View {
                     .padding(.horizontal, 9)
                     .padding(.vertical, 6)
                     .background(
-                        viewModel.datum.activeSpatialReference.isAligned
+                        document.datum.activeSpatialReference.isAligned
                             ? Color.green.opacity(0.28)
                             : Color(.systemBackground).opacity(0.2),
                         in: Capsule()
                     )
                     .background(.ultraThinMaterial, in: Capsule())
-                    .foregroundStyle(viewModel.datum.activeSpatialReference.isAligned ? .green : .primary)
+                    .foregroundStyle(document.datum.activeSpatialReference.isAligned ? .green : .primary)
                 }
                 .accessibilityLabel("Open Coordinate Reference System and Datum Alignment")
 
-                if !viewModel.activeKeyframes.isEmpty {
+                if !document.activeKeyframes.isEmpty {
                     Button {
                         modalState.isShowingKeyframeGallery = true
                     } label: {
                         HStack(spacing: 3) {
                             Image(systemName: "camera.viewfinder")
-                            Text("\(viewModel.activeKeyframes.count)")
+                            Text("\(document.activeKeyframes.count)")
                                 .font(.caption2.bold())
                         }
                         .padding(.horizontal, 8)
@@ -379,9 +392,9 @@ public struct ScanViewerView: View {
                 .padding(.vertical, 6)
                 .background(.cyan.opacity(0.92), in: Capsule())
                 .foregroundStyle(.black)
-            } else if let target = viewModel.bim.selectedBIMTarget,
-                      let element = ViewerBIMElementHelper.resolveSelectedElement(target, in: viewModel) {
-                let profile = ViewerBIMElementHelper.resolveBIMProfile(for: element, scan: scan, viewModel: viewModel)
+            } else if let target = document.bim.selectedBIMTarget,
+                      let element = ViewerBIMElementHelper.resolveSelectedElement(target, in: document.bim) {
+                let profile = ViewerBIMElementHelper.resolveBIMProfile(for: element, scan: scan, bim: document.bim)
                 let isReady = profile.apsReadiness.infillStatus == .fieldVerifiedReady
                 HStack(spacing: 8) {
                     Circle()
@@ -397,7 +410,7 @@ public struct ScanViewerView: View {
                         ViewerBIMElementHelper.openBIMInspector(
                             for: element,
                             readOnly: selectedTool == .verify,
-                            viewModel: viewModel,
+                            bim: document.bim,
                             modals: &modalState
                         )
                     } label: {
@@ -409,7 +422,7 @@ public struct ScanViewerView: View {
                             .foregroundStyle(.white)
                     }
                     Button {
-                        viewModel.bim.selectedBIMTarget = nil
+                        document.bim.selectedBIMTarget = nil
                     } label: {
                         Image(systemName: "xmark.circle.fill")
                             .foregroundStyle(.secondary)
@@ -469,8 +482,11 @@ public struct ScanViewerView: View {
         switch selectedTool {
         case .hygiene:
             HygieneTabInspectorView(
-                viewModel: viewModel,
-                scan: scan,
+                hygiene: document.hygiene,
+                metadata: document.metadata,
+                hasClassifiedGroups: !document.bim.activeGroups.isEmpty,
+                hasKeyframes: !document.activeKeyframes.isEmpty,
+                statusMessage: document.statusMessage,
                 state: $hygieneState,
                 onResumeCapture: { modalState.isShowingResumeCapture = true },
                 onViewMeshInVerify: {
@@ -482,7 +498,7 @@ public struct ScanViewerView: View {
             )
         case .datum:
             DatumTabInspectorView(
-                viewModel: viewModel,
+                datum: document.datum,
                 onOpenCRSSheet: { modalState.isShowingCRSSheet = true },
                 onStartPickControlPoint: { modalState.isPickingControlPoint = true },
                 onOpenReferenceIFCImporter: { modalState.isShowingRefIFCImporter = true },
@@ -491,36 +507,39 @@ public struct ScanViewerView: View {
             )
         case .model:
             ModelTabInspectorView(
-                viewModel: viewModel,
-                scan: scan,
+                bim: document.bim,
+                hygiene: document.hygiene,
+                scan: document.metadata,
+                activeTemplateName: document.templateCatalog.activeTemplate?.name,
+                unitSystem: unitSystem,
                 activeCropBox: selectedTool == .hygiene ? hygieneState.cropBox : nil,
                 state: $modelState,
                 verifyState: $verifyState,
                 onOpenTemplatesSheet: { modalState.isShowingTemplatesSheet = true },
                 onOpenIFCCatalogSheet: { modalState.isShowingIFCCatalogSheet = true },
                 onInspectElement: { el, ro in
-                    ViewerBIMElementHelper.openBIMInspector(for: el, readOnly: ro, viewModel: viewModel, modals: &modalState)
+                    ViewerBIMElementHelper.openBIMInspector(for: el, readOnly: ro, bim: document.bim, modals: &modalState)
                 },
                 onOpenBulkInspector: { modalState.isShowingBulkInspector = true },
                 onPresentReport: { modalState.activeActivityReport = $0 }
             )
         case .verify:
             VerifyTabInspectorView(
-                viewModel: viewModel,
-                scan: scan,
+                document: document,
+                unitSystem: $unitSystem,
                 state: $verifyState,
                 modelState: $modelState,
                 onSelectTool: { selectedTool = $0 },
                 onInspectElement: { el, ro in
-                    ViewerBIMElementHelper.openBIMInspector(for: el, readOnly: ro, viewModel: viewModel, modals: &modalState)
+                    ViewerBIMElementHelper.openBIMInspector(for: el, readOnly: ro, bim: document.bim, modals: &modalState)
                 },
                 onOpenBulkInspector: { modalState.isShowingBulkInspector = true },
                 onPresentReport: { modalState.activeActivityReport = $0 }
             )
         case .deliver:
             DeliverTabInspectorView(
-                viewModel: viewModel,
-                scan: scan,
+                document: document,
+                uploadQueue: uploadQueue,
                 state: $deliverState,
                 onOpenUploadQueue: onOpenUploadQueue,
                 onPresentReport: { modalState.activeActivityReport = $0 }
@@ -530,14 +549,14 @@ public struct ScanViewerView: View {
 
     private func handleViewportTap(_ point: SIMD3<Float>) {
         if modalState.isPickingControlPoint {
-            viewModel.datum.appendControlPoint(at: point)
+            document.datum.appendControlPoint(at: point)
             modalState.isPickingControlPoint = false
             modalState.isShowingCRSSheet = true
             return
         }
         if verifyState.isQuickRulerActive || (selectedTool == .verify && verifyState.subMode == .measure) {
             if let start = verifyState.pendingMeasureStart {
-                viewModel.addMeasurement(start: start, end: point)
+                document.addMeasurement(start: start, end: point)
                 verifyState.pendingMeasureStart = nil
             } else {
                 verifyState.pendingMeasureStart = point
@@ -549,9 +568,9 @@ public struct ScanViewerView: View {
                 if modelState.planarSeedPicks.count == modelState.planarPickMode.rawValue {
                     PlanarSelectionFitHelper.fitPlanarSelection(
                         from: modelState.planarSeedPicks,
-                        fallbackBounds: scan.bounds,
+                        fallbackBounds: document.metadata.bounds,
                         cameraEye: verifyState.latestCameraEye,
-                        viewModel: viewModel,
+                        document: document,
                         state: &modelState
                     )
                 }
@@ -581,10 +600,11 @@ public struct ScanViewerView: View {
     private func applyContextAwareLandingTabIfNeeded() {
         guard !didSelectInitialTab else { return }
         didSelectInitialTab = true
-        let hasIFCObjects = !viewModel.bim.activeGroups.isEmpty ||
-            !viewModel.bim.activeMEPRuns.isEmpty ||
-            !viewModel.bim.activeOpenings.isEmpty ||
-            !viewModel.bim.activePenetrations.isEmpty
+        let bim = document.bim
+        let hasIFCObjects = !bim.activeGroups.isEmpty ||
+            !bim.activeMEPRuns.isEmpty ||
+            !bim.activeOpenings.isEmpty ||
+            !bim.activePenetrations.isEmpty
         selectedTool = hasIFCObjects ? .verify : .hygiene
     }
 
@@ -600,7 +620,7 @@ public struct ScanViewerView: View {
             case "model":
                 selectedTool = .model
                 modelState.interactionMode = .selectEdit
-                let rep = viewModel.bim.analyzeIFCConstraints()
+                let rep = document.bim.analyzeIFCConstraints()
                 modelState.acceptedConstraintIDs = Set(rep.proposals.filter(\.defaultAccepted).map(\.id))
             case "model_create":
                 selectedTool = .model

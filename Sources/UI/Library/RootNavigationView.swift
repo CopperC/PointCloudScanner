@@ -57,7 +57,7 @@ public struct RootNavigationView: View {
                             isShowingTemplatesSheet = true
                         } label: {
                             Label(
-                                viewModel.datum.activeIFCTemplate == nil ? "IFC Templates" : "Template On",
+                                viewModel.templateCatalog.activeTemplate == nil ? "IFC Templates" : "Template On",
                                 systemImage: "doc.badge.gearshape"
                             )
                             .font(.caption.bold())
@@ -65,7 +65,7 @@ public struct RootNavigationView: View {
                         }
                         .buttonStyle(.bordered)
                         .controlSize(.small)
-                        .tint(viewModel.datum.activeIFCTemplate == nil ? .accentColor : .green)
+                        .tint(viewModel.templateCatalog.activeTemplate == nil ? .accentColor : .green)
                     }
                     .padding(.vertical, 2)
                 }
@@ -117,7 +117,7 @@ public struct RootNavigationView: View {
                     } label: {
                         HStack(spacing: 4) {
                             Image(systemName: "doc.badge.gearshape")
-                            if viewModel.datum.activeIFCTemplate != nil {
+                            if viewModel.templateCatalog.activeTemplate != nil {
                                 Circle()
                                     .fill(Color.green)
                                     .frame(width: 6, height: 6)
@@ -157,7 +157,7 @@ public struct RootNavigationView: View {
                         Button {
                             isShowingTemplatesSheet = true
                         } label: {
-                            Label("Manage IFC Templates (\(viewModel.datum.ifcTemplates.count))", systemImage: "square.stack.3d.down.right")
+                            Label("Manage IFC Templates (\(viewModel.templateCatalog.templates.count))", systemImage: "square.stack.3d.down.right")
                         }
                         Divider()
                         ForEach(SyntheticRoomPreset.allCases) { preset in
@@ -173,10 +173,12 @@ public struct RootNavigationView: View {
                 }
             }
         } detail: {
-            if let scan = viewModel.selectedScan {
+            if let doc = viewModel.activeDocument {
                 ScanViewerView(
-                    viewModel: viewModel,
-                    scan: scan,
+                    document: doc,
+                    uploadQueue: viewModel.uploadQueue,
+                    unitSystem: $viewModel.unitSystem,
+                    onSaveResumedCapture: { payload in viewModel.saveCapturedScan(payload: payload) },
                     onOpenUploadQueue: { isShowingUploadQueue = true }
                 )
             } else {
@@ -197,8 +199,10 @@ public struct RootNavigationView: View {
         }
         .sheet(isPresented: $isShowingTemplatesSheet) {
             IFCSchemaTemplateSheet(
-                viewModel: viewModel,
-                canApplyToCurrentScan: viewModel.selectedScan != nil
+                templateCatalog: viewModel.templateCatalog,
+                onApplyToActiveScan: viewModel.activeDocument == nil ? nil : { updated, overwrite in
+                    viewModel.activeDocument?.bim.applyIFCTemplate(updated, overwriteExisting: overwrite)
+                }
             )
         }
         .fileImporter(
@@ -230,7 +234,7 @@ public struct RootNavigationView: View {
             allowsMultipleSelection: false
         ) { result in
             if case let .success(urls) = result, let url = urls.first {
-                if viewModel.datum.importIFCSchemaTemplate(from: url) != nil {
+                if viewModel.templateCatalog.importTemplate(from: url) != nil {
                     isShowingTemplatesSheet = true
                 }
             }

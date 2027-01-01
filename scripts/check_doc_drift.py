@@ -75,6 +75,8 @@ def main() -> int:
         "HygieneConditioningSession",
         "DatumAlignmentSession",
         "BIMAuthoringSession",
+        "ScanDocumentSession",
+        "IFCTemplateCatalogSession",
         "PosedKeyframeGallerySheet",
         "UploadQueueSheetView",
         "CaptureSessionMode",

@@ -3,22 +3,24 @@ import Observation
 import simd
 import UIKit
 
+/// Top-level app catalog & navigation coordinator.
+///
+/// Owns ONLY library-level concerns (`scans`, `templateCatalog`, `uploadQueue`, `unitSystem`)
+/// and mounts an independent per-scan `ScanDocumentSession` for the currently open scan
+/// (evicting prior scan buffers on single-window navigation to protect mobile RAM ceilings).
 @MainActor
 @Observable
 public final class ScanLibraryViewModel {
     public let store: ScanBundleStore
     public let uploadQueue: UploadQueueManager
-    public let hygiene: HygieneConditioningSession
-    public let datum: DatumAlignmentSession
-    public let bim: BIMAuthoringSession
+    public let templateCatalog: IFCTemplateCatalogSession
 
     /// Global AEC field units (defaults to US Imperial ft/in; switchable anytime in the Library toolbar).
     public var unitSystem: MeasurementUnitSystem = .imperial
 
     public var scans: [ScanMetadata] = []
     public var selectedScanID: UUID?
-    public var activeKeyframes: [PosedKeyframe] = []
-    public var activeMeasurements: [Measurement3D] = []
+    public var activeDocument: ScanDocumentSession?
 
     public var statusMessage: String?
     public var errorMessage: String?
@@ -30,12 +32,11 @@ public final class ScanLibraryViewModel {
         ScanThumbnailBootstrap.registerDefaultProvider()
         self.store = store
         self.uploadQueue = uploadQueue
-        hygiene = HygieneConditioningSession()
-        datum = DatumAlignmentSession()
-        bim = BIMAuthoringSession()
-        hygiene.library = self
-        datum.library = self
-        bim.library = self
+        templateCatalog = IFCTemplateCatalogSession(store: store)
+        templateCatalog.onFeedback = { [weak self] status, err in
+            if let status { self?.statusMessage = status }
+            if let err { self?.errorMessage = err }
+        }
         loadLibrary(seedDemoIfEmpty: true)
     }
 
@@ -46,12 +47,6 @@ public final class ScanLibraryViewModel {
 
     public func thumbnailImage(for id: UUID) -> UIImage? {
         let url = store.thumbnailURL(for: id)
-        guard let data = try? Data(contentsOf: url) else { return nil }
-        return UIImage(data: data)
-    }
-
-    public func keyframeImage(for scanID: UUID, filename: String) -> UIImage? {
-        let url = store.keyframeImageURL(for: scanID, filename: filename)
         guard let data = try? Data(contentsOf: url) else { return nil }
         return UIImage(data: data)
     }
@@ -85,8 +80,7 @@ public final class ScanLibraryViewModel {
                 loaded = [created]
             }
             scans = loaded
-            datum.ifcTemplates = store.loadIFCTemplates()
-            datum.activeIFCTemplateID = store.loadActiveIFCTemplateID()
+            templateCatalog.reload()
             for scan in scans {
                 let thumbURL = store.thumbnailURL(for: scan.id)
                 if !FileManager.default.fileExists(atPath: thumbURL.path),
@@ -103,53 +97,30 @@ public final class ScanLibraryViewModel {
         }
     }
 
+    /// Opens an independent `ScanDocumentSession` for `id`, cleanly cancelling & evicting the previous open document.
     public func selectScan(id: UUID?) {
+        activeDocument?.cancelBackgroundTasks()
         selectedScanID = id
-        guard let id else {
-            hygiene.reset()
-            datum.resetScanState()
-            bim.reset()
-            activeKeyframes = []
-            activeMeasurements = []
+        guard let id, let meta = scans.first(where: { $0.id == id }) ?? (try? store.loadMetadata(for: id)) else {
+            activeDocument = nil
             return
         }
         do {
-            let points = try store.loadEditedPoints(for: id)
-            let groups = try store.loadGroups(for: id)
-            let openings = try store.loadOpenings(for: id)
-            let mepRuns = try store.loadMEPRuns(for: id)
-            let keyframes = try store.loadKeyframes(for: id)
-
-            hygiene.activePoints = points
-            hygiene.activeMesh = store.loadMesh(for: id)
-            hygiene.activeMeshTextureJPEG = store.loadMeshTexture(for: id)
-            hygiene.activeRoomPlanPriors = store.loadRoomPlanPriors(for: id)
-            hygiene.hasSavedWorldMap = store.hasWorldMap(for: id)
-            hygiene.meshRevision = UUID()
-            hygiene.activeScanRevision = UUID()
-
-            bim.activeLabels = store.loadLabels(for: id, expectedCount: points.count)
-            bim.activeGroupIndices = store.loadGroupIndices(for: id, expectedCount: points.count)
-            bim.activeGroups = groups
-            bim.selectedBIMTarget = nil
-            bim.activePenetrationProfiles = store.loadPenetrationProfiles(for: id)
-            bim.suppressedPenetrationKeys = store.loadSuppressedPenetrations(for: id)
-            bim.activeOpenings = openings
-            bim.activeMEPRuns = mepRuns
-            bim.activeRegularizationReport = nil
-            bim.recomputeStructuralTopology()
-
-            activeKeyframes = keyframes
-            activeMeasurements = try store.loadMeasurements(for: id)
-
-            let metaFallback = scans.first { $0.id == id }?.spatialReference ?? .localEngineeringDefault()
-            datum.activeSpatialReference = store.loadSpatialReference(for: id, fallback: metaFallback)
-            datum.activeReferenceBIM = store.loadReferenceBIM(for: id)
-            datum.activeQAReport = store.loadQAReport(for: id)
-            datum.lastAlignmentResult = nil
-
-            hygiene.rebuildActiveTopology(force: false)
+            let doc = try ScanDocumentSession(
+                metadata: meta,
+                store: store,
+                templateCatalog: templateCatalog
+            )
+            doc.onMetadataUpdated = { [weak self] updated in
+                self?.replaceMetadata(updated)
+            }
+            doc.onFeedback = { [weak self] status, err in
+                if let status { self?.statusMessage = status }
+                if let err { self?.errorMessage = err }
+            }
+            activeDocument = doc
         } catch {
+            activeDocument = nil
             errorMessage = error.localizedDescription
         }
     }
@@ -180,7 +151,7 @@ public final class ScanLibraryViewModel {
             let trimmed = payload.name.trimmingCharacters(in: .whitespacesAndNewlines)
             let scanName = trimmed.isEmpty ? "Field Capture \(scans.count + 1)" : trimmed
             var resolvedJobsite = payload.jobsite
-            if let template = datum.activeIFCTemplate {
+            if let template = templateCatalog.activeTemplate {
                 if resolvedJobsite.projectName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !template.defaultProjectName.isEmpty {
                     resolvedJobsite.projectName = template.defaultProjectName
                 }
@@ -212,7 +183,7 @@ public final class ScanLibraryViewModel {
                 crs.notes = "Initial True North from ARKit .gravityAndHeading (approx. ±5–15°)."
                 meta.spatialReference = crs
                 try store.saveSpatialReference(crs, for: meta.id)
-            } else if let templateCRS = datum.activeIFCTemplate?.defaultSpatialReference {
+            } else if let templateCRS = templateCatalog.activeTemplate?.defaultSpatialReference {
                 meta.spatialReference = templateCRS
                 try store.saveSpatialReference(templateCRS, for: meta.id)
             }
@@ -279,39 +250,17 @@ public final class ScanLibraryViewModel {
             let result = try PointCloudImporter.importCloud(from: url)
             let name = url.deletingPathExtension().lastPathComponent
             saveCapturedScan(name: name, points: result.points, voxelSize: 0.02, isSimulated: false)
-            if let scanID = selectedScanID {
+            if let doc = activeDocument {
                 if let labels = result.labels, labels.count == result.points.count {
-                    try store.saveLabels(labels, for: scanID)
-                    bim.activeLabels = labels
+                    try store.saveLabels(labels, for: doc.id)
+                    doc.bim.activeLabels = labels
                 }
                 if let crs = result.spatialReference {
-                    datum.updateSpatialReference(crs)
+                    doc.datum.updateSpatialReference(crs)
                 }
             }
             let detail = result.importNotes.map { " (\($0))" } ?? ""
             statusMessage = "Imported \(result.sourceFormatName): \(result.points.count.formatted()) pts\(detail)"
-        } catch {
-            errorMessage = error.localizedDescription
-        }
-    }
-
-    public func addMeasurement(start: SIMD3<Float>, end: SIMD3<Float>) {
-        guard let id = selectedScanID else { return }
-        let label = "Measure \(activeMeasurements.count + 1)"
-        let measurement = Measurement3D(start: start, end: end, label: label)
-        activeMeasurements.append(measurement)
-        do {
-            try store.saveMeasurements(activeMeasurements, for: id)
-        } catch {
-            errorMessage = error.localizedDescription
-        }
-    }
-
-    public func deleteMeasurement(id measurementID: UUID) {
-        guard let scanID = selectedScanID else { return }
-        activeMeasurements.removeAll { $0.id == measurementID }
-        do {
-            try store.saveMeasurements(activeMeasurements, for: scanID)
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -329,7 +278,7 @@ public final class ScanLibraryViewModel {
         }
     }
 
-    func replaceMetadata(_ updated: ScanMetadata) {
+    private func replaceMetadata(_ updated: ScanMetadata) {
         if let idx = scans.firstIndex(where: { $0.id == updated.id }) {
             scans[idx] = updated
         }

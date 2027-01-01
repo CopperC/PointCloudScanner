@@ -2,7 +2,6 @@ import Foundation
 import simd
 
 enum ViewerRenderSnapshotBuilder {
-    @MainActor
     struct SnapshotInput {
         let selectedTool: ViewerToolTab
         let hygiene: HygieneTabState
@@ -13,7 +12,7 @@ enum ViewerRenderSnapshotBuilder {
 
     @MainActor
     static func buildSnapshot(
-        viewModel: ScanLibraryViewModel,
+        document: ScanDocumentSession,
         context: SnapshotInput
     ) -> RenderSceneSnapshot {
         let selectedTool = context.selectedTool
@@ -29,11 +28,15 @@ enum ViewerRenderSnapshotBuilder {
         let activeMeshMode: MeshDisplayMode = (selectedTool == .verify && verify.inspectViewMode == .mesh) ? verify.meshDisplayMode : .hidden
         let activeCrop = selectedTool == .hygiene ? hygiene.cropBox : nil
 
+        let h = document.hygiene
+        let d = document.datum
+        let b = document.bim
+
         return RenderSceneSnapshot(
-            points: viewModel.hygiene.activePoints,
-            pointLabels: viewModel.bim.activeLabels,
+            points: h.activePoints,
+            pointLabels: b.activeLabels,
             pointDeviations: verify.pointDeviations,
-            scanRevision: viewModel.hygiene.activeScanRevision,
+            scanRevision: h.activeScanRevision,
             colorMode: verify.colorMode,
             pointSize: verify.pointSize,
             minConfidence: selectedTool == .hygiene ? hygiene.filterConfidence : verify.previewMinConfidence,
@@ -41,7 +44,7 @@ enum ViewerRenderSnapshotBuilder {
             showPointCloud: showCloud,
             showBIMObjects: showBIM,
             cropPreviewBox: activeCrop,
-            measurements: viewModel.activeMeasurements,
+            measurements: document.activeMeasurements,
             pendingMeasurementStart: verify.pendingMeasureStart,
             planarSelection: selectedTool == .model && model.interactionMode == .createNew ? model.planarSelection : nil,
             planarSeedPicks: selectedTool == .model && model.interactionMode == .createNew ? model.planarSeedPicks : [],
@@ -52,23 +55,23 @@ enum ViewerRenderSnapshotBuilder {
             previewSemanticClass: model.selectedSemanticClass,
             previewLocationLine: .finishFaceInterior,
             previewHighlightIndices: selectedTool == .model ? model.activeAutoClassifyPreviewIndices : [],
-            structuralEdges: viewModel.bim.activeEdges,
-            structuralCorners: viewModel.bim.activeCorners,
-            wallOpenings: viewModel.bim.activeOpenings,
-            mepRuns: viewModel.bim.activeMEPRuns,
-            penetrations: viewModel.bim.activePenetrations,
-            keyframes: viewModel.activeKeyframes,
-            controlPoints: viewModel.datum.activeSpatialReference.controlPoints,
-            trueNorthAzimuthDegrees: viewModel.datum.activeSpatialReference.mapConversion.trueNorthAzimuthDegrees,
-            sceneTopology: viewModel.hygiene.activeTopology,
+            structuralEdges: b.activeEdges,
+            structuralCorners: b.activeCorners,
+            wallOpenings: b.activeOpenings,
+            mepRuns: b.activeMEPRuns,
+            penetrations: b.activePenetrations,
+            keyframes: document.activeKeyframes,
+            controlPoints: d.activeSpatialReference.controlPoints,
+            trueNorthAzimuthDegrees: d.activeSpatialReference.mapConversion.trueNorthAzimuthDegrees,
+            sceneTopology: h.activeTopology,
             showTopologyOverlay: verify.showTopologyOverlay,
-            reconstructedMesh: viewModel.hygiene.activeMesh,
-            meshTextureJPEG: viewModel.hygiene.activeMeshTextureJPEG,
-            meshRevision: viewModel.hygiene.meshRevision,
+            reconstructedMesh: h.activeMesh,
+            meshTextureJPEG: h.activeMeshTextureJPEG,
+            meshRevision: h.meshRevision,
             meshDisplayMode: activeMeshMode,
-            classifiedGroups: viewModel.bim.activeGroups,
-            groupIndices: viewModel.bim.activeGroupIndices,
-            selectedBIMTarget: viewModel.bim.selectedBIMTarget,
+            classifiedGroups: b.activeGroups,
+            groupIndices: b.activeGroupIndices,
+            selectedBIMTarget: b.selectedBIMTarget,
             multiSelectedBIMTargets: selectedTool == .model && model.interactionMode == .selectEdit && model.isMultiSelectMode ? model.multiSelectedTargets : [],
             isPickingPoint: picking,
             fitTrigger: verify.fitTrigger

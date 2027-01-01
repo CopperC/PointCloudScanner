@@ -4,17 +4,17 @@ enum ViewerBIMElementHelper {
     @MainActor
     static func resolveSelectedElement(
         _ target: SelectableBIMTarget,
-        in viewModel: ScanLibraryViewModel
+        in bim: BIMAuthoringSession
     ) -> BIMEditableElement? {
         switch target {
         case let .group(id):
-            viewModel.bim.activeGroups.first { $0.id == id }.map { .group($0) }
+            bim.activeGroups.first { $0.id == id }.map { .group($0) }
         case let .opening(id):
-            viewModel.bim.activeOpenings.first { $0.id == id }.map { .opening($0) }
+            bim.activeOpenings.first { $0.id == id }.map { .opening($0) }
         case let .mepRun(id):
-            viewModel.bim.activeMEPRuns.first { $0.id == id }.map { .mepRun($0) }
+            bim.activeMEPRuns.first { $0.id == id }.map { .mepRun($0) }
         case let .penetration(id):
-            viewModel.bim.activePenetrations.first { $0.id == id }.map { .penetration($0) }
+            bim.activePenetrations.first { $0.id == id }.map { .penetration($0) }
         }
     }
 
@@ -22,10 +22,10 @@ enum ViewerBIMElementHelper {
     static func resolveBIMProfile(
         for element: BIMEditableElement,
         scan: ScanMetadata,
-        viewModel: ScanLibraryViewModel
+        bim: BIMAuthoringSession
     ) -> IFCBIMProfile {
         let floorY = StructuralIntersectionEngine.finishedFloorElevation(
-            from: viewModel.bim.activeGroups,
+            from: bim.activeGroups,
             fallbackMinY: scan.bounds.minY
         )
         switch element {
@@ -52,13 +52,13 @@ enum ViewerBIMElementHelper {
     @MainActor
     static func resolveQACounts(
         for element: BIMEditableElement,
-        in viewModel: ScanLibraryViewModel
+        in bim: BIMAuthoringSession
     ) -> (openings: Int, penetrations: Int, edges: Int) {
         guard case let .group(group) = element else { return (0, 0, 0) }
         return (
-            openings: viewModel.bim.hostedOpenings(for: group).count,
-            penetrations: viewModel.bim.hostedPenetrations(for: group).count,
-            edges: viewModel.bim.activeEdges.filter { $0.groupAName == group.name || $0.groupBName == group.name }.count
+            openings: bim.hostedOpenings(for: group).count,
+            penetrations: bim.hostedPenetrations(for: group).count,
+            edges: bim.activeEdges.filter { $0.groupAName == group.name || $0.groupBName == group.name }.count
         )
     }
 
@@ -66,11 +66,11 @@ enum ViewerBIMElementHelper {
     static func openBIMInspector(
         for element: BIMEditableElement,
         readOnly: Bool,
-        viewModel: ScanLibraryViewModel,
+        bim: BIMAuthoringSession,
         modals: inout ViewerModalState
     ) {
         modals.inspectingIsReadOnly = readOnly
-        if case let .group(g) = element, let hydrated = viewModel.bim.ensureBIMProfile(for: g.id) {
+        if case let .group(g) = element, let hydrated = bim.ensureBIMProfile(for: g.id) {
             modals.inspectingBIMElement = .group(hydrated)
         } else {
             modals.inspectingBIMElement = element
@@ -81,40 +81,40 @@ enum ViewerBIMElementHelper {
     static func saveBIMElement(
         _ element: BIMEditableElement,
         reclassifiedTo newClass: SemanticClass?,
-        in viewModel: ScanLibraryViewModel
+        in bim: BIMAuthoringSession
     ) {
         switch element {
         case let .group(g):
-            viewModel.bim.updateGroup(g)
+            bim.updateGroup(g)
             if let newClass {
-                viewModel.bim.reclassifyGroup(id: g.id, to: newClass)
+                bim.reclassifyGroup(id: g.id, to: newClass)
             }
         case let .opening(o):
-            viewModel.bim.updateOpening(o)
+            bim.updateOpening(o)
         case let .mepRun(r):
-            viewModel.bim.updateMEPRun(r)
+            bim.updateMEPRun(r)
         case let .penetration(p):
-            viewModel.bim.updatePenetration(p)
+            bim.updatePenetration(p)
         }
     }
 
     @MainActor
-    static func allEditableTargets(in viewModel: ScanLibraryViewModel) -> [(SelectableBIMTarget, BIMEditableElement)] {
+    static func allEditableTargets(in bim: BIMAuthoringSession) -> [(SelectableBIMTarget, BIMEditableElement)] {
         var list: [(SelectableBIMTarget, BIMEditableElement)] = []
-        for g in viewModel.bim.activeGroups { list.append((.group(g.id), .group(g))) }
-        for o in viewModel.bim.activeOpenings { list.append((.opening(o.id), .opening(o))) }
-        for r in viewModel.bim.activeMEPRuns { list.append((.mepRun(r.id), .mepRun(r))) }
-        for p in viewModel.bim.activePenetrations { list.append((.penetration(p.id), .penetration(p))) }
+        for g in bim.activeGroups { list.append((.group(g.id), .group(g))) }
+        for o in bim.activeOpenings { list.append((.opening(o.id), .opening(o))) }
+        for r in bim.activeMEPRuns { list.append((.mepRun(r.id), .mepRun(r))) }
+        for p in bim.activePenetrations { list.append((.penetration(p.id), .penetration(p))) }
         return list
     }
 
     @MainActor
-    static func allBulkEditableItems(scan: ScanMetadata, viewModel: ScanLibraryViewModel) -> [BulkEditableBIMItem] {
-        allEditableTargets(in: viewModel).map { target, element in
+    static func allBulkEditableItems(scan: ScanMetadata, bim: BIMAuthoringSession) -> [BulkEditableBIMItem] {
+        allEditableTargets(in: bim).map { target, element in
             BulkEditableBIMItem(
                 target: target,
                 element: element,
-                profile: resolveBIMProfile(for: element, scan: scan, viewModel: viewModel)
+                profile: resolveBIMProfile(for: element, scan: scan, bim: bim)
             )
         }
     }
@@ -123,14 +123,14 @@ enum ViewerBIMElementHelper {
     static func resolveBulkEditableItems(
         selectedTargets: Set<SelectableBIMTarget>,
         scan: ScanMetadata,
-        viewModel: ScanLibraryViewModel
+        bim: BIMAuthoringSession
     ) -> [BulkEditableBIMItem] {
-        allEditableTargets(in: viewModel).compactMap { target, element in
+        allEditableTargets(in: bim).compactMap { target, element in
             guard selectedTargets.contains(target) else { return nil }
             return BulkEditableBIMItem(
                 target: target,
                 element: element,
-                profile: resolveBIMProfile(for: element, scan: scan, viewModel: viewModel)
+                profile: resolveBIMProfile(for: element, scan: scan, bim: bim)
             )
         }
     }
@@ -157,15 +157,16 @@ struct ViewerAxisSlider: View {
 }
 
 struct SelectedBIMElementCardView: View {
-    @Bindable var viewModel: ScanLibraryViewModel
+    @Bindable var bim: BIMAuthoringSession
     let scan: ScanMetadata
+    let unitSystem: MeasurementUnitSystem
     let element: BIMEditableElement
     let isReadOnly: Bool
     let onInspect: (BIMEditableElement, Bool) -> Void
     var onSwitchToEdit: (() -> Void)?
 
     var body: some View {
-        let profile = ViewerBIMElementHelper.resolveBIMProfile(for: element, scan: scan, viewModel: viewModel)
+        let profile = ViewerBIMElementHelper.resolveBIMProfile(for: element, scan: scan, bim: bim)
         let isReady = profile.apsReadiness.infillStatus == .fieldVerifiedReady
         let missingHints = profile.missingDataHints(for: element.semanticClass)
         let hintCount = missingHints.count
@@ -207,7 +208,7 @@ struct SelectedBIMElementCardView: View {
 
             if case let .group(group) = element, let summary = group.planeSummary {
                 HStack(spacing: 10) {
-                    Text("\(AECUnitFormatter.length(summary.widthMeters, system: viewModel.unitSystem)) × \(AECUnitFormatter.length(summary.heightMeters, system: viewModel.unitSystem))")
+                    Text("\(AECUnitFormatter.length(summary.widthMeters, system: unitSystem)) × \(AECUnitFormatter.length(summary.heightMeters, system: unitSystem))")
                     if let revit = profile.revitWall {
                         Text("• \(revit.locationLine.rawValue)")
                             .lineLimit(1)
@@ -247,7 +248,7 @@ struct SelectedBIMElementCardView: View {
 }
 
 struct UnifiedBIMObjectListView: View {
-    @Bindable var viewModel: ScanLibraryViewModel
+    @Bindable var bim: BIMAuthoringSession
     let scan: ScanMetadata
     let isReadOnly: Bool
     @Binding var modelState: ModelTabState
@@ -255,14 +256,14 @@ struct UnifiedBIMObjectListView: View {
     let onOpenBulkInspector: () -> Void
 
     var body: some View {
-        let total = viewModel.bim.activeGroups.count + viewModel.bim.activeOpenings.count + viewModel.bim.activeMEPRuns.count + viewModel.bim.activePenetrations.count
+        let total = bim.activeGroups.count + bim.activeOpenings.count + bim.activeMEPRuns.count + bim.activePenetrations.count
         if total == 0 {
             Text("No classified IFC objects yet. Switch to Model → Create New to classify walls, floors, openings, or MEP runs.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .padding(.vertical, 4)
         } else {
-            let allItems = ViewerBIMElementHelper.allBulkEditableItems(scan: scan, viewModel: viewModel)
+            let allItems = ViewerBIMElementHelper.allBulkEditableItems(scan: scan, bim: bim)
             let facets = BIMFilterEngine.extractFacets(from: allItems)
             let filteredItems = isReadOnly ? allItems : BIMFilterEngine.filter(allItems, criteria: modelState.bimFilterCriteria)
 
@@ -284,7 +285,7 @@ struct UnifiedBIMObjectListView: View {
                         modelState.isMultiSelectMode.toggle()
                         if !modelState.isMultiSelectMode {
                             modelState.multiSelectedTargets.removeAll()
-                        } else if let current = viewModel.bim.selectedBIMTarget {
+                        } else if let current = bim.selectedBIMTarget {
                             modelState.multiSelectedTargets.insert(current)
                         }
                     } label: {
@@ -316,7 +317,7 @@ struct UnifiedBIMObjectListView: View {
                         element: item.element,
                         subtitle: subtitleForBIMItem(item),
                         onDelete: {
-                            viewModel.bim.deleteBIMTargets([item.target])
+                            bim.deleteBIMTargets([item.target])
                             modelState.multiSelectedTargets.remove(item.target)
                         }
                     )
@@ -619,8 +620,8 @@ struct UnifiedBIMObjectListView: View {
         onDelete: (() -> Void)?
     ) -> some View {
         let isMultiSelected = !isReadOnly && modelState.isMultiSelectMode && modelState.multiSelectedTargets.contains(target)
-        let isSelected = isMultiSelected || (!modelState.isMultiSelectMode && viewModel.bim.selectedBIMTarget == target)
-        let profile = ViewerBIMElementHelper.resolveBIMProfile(for: element, scan: scan, viewModel: viewModel)
+        let isSelected = isMultiSelected || (!modelState.isMultiSelectMode && bim.selectedBIMTarget == target)
+        let profile = ViewerBIMElementHelper.resolveBIMProfile(for: element, scan: scan, bim: bim)
         let isReady = profile.apsReadiness.infillStatus == .fieldVerifiedReady
         let missingHints = profile.missingDataHints(for: element.semanticClass)
         let hintSummary = missingHints.prefix(2).map(\.fieldName).joined(separator: ", ")
@@ -660,7 +661,7 @@ struct UnifiedBIMObjectListView: View {
             Spacer()
             if !modelState.isMultiSelectMode {
                 Button {
-                    viewModel.bim.selectedBIMTarget = target
+                    bim.selectedBIMTarget = target
                     onInspectElement(element, isReadOnly)
                 } label: {
                     Text(isReadOnly ? "IFC" : "Edit")
@@ -698,7 +699,7 @@ struct UnifiedBIMObjectListView: View {
                     modelState.multiSelectedTargets.insert(target)
                 }
             } else {
-                viewModel.bim.selectedBIMTarget = isSelected ? nil : target
+                bim.selectedBIMTarget = isSelected ? nil : target
             }
         }
     }

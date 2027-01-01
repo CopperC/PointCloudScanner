@@ -6,15 +6,18 @@ import UniformTypeIdentifiers
 /// defaults, and required BIM Data Ready fields wait for field capture & bulk editing.
 public struct IFCSchemaTemplateSheet: View {
     @Environment(\.dismiss) private var dismiss
-    @Bindable var viewModel: ScanLibraryViewModel
-    let canApplyToCurrentScan: Bool
+    @Bindable var templateCatalog: IFCTemplateCatalogSession
+    let onApplyToActiveScan: ((IFCSchemaTemplate, Bool) -> Void)?
 
     @State private var isImportingIFC = false
     @State private var editingTemplate: IFCSchemaTemplate?
 
-    public init(viewModel: ScanLibraryViewModel, canApplyToCurrentScan: Bool = false) {
-        self.viewModel = viewModel
-        self.canApplyToCurrentScan = canApplyToCurrentScan
+    public init(
+        templateCatalog: IFCTemplateCatalogSession,
+        onApplyToActiveScan: ((IFCSchemaTemplate, Bool) -> Void)? = nil
+    ) {
+        self.templateCatalog = templateCatalog
+        self.onApplyToActiveScan = onApplyToActiveScan
     }
 
     public var body: some View {
@@ -32,7 +35,7 @@ public struct IFCSchemaTemplateSheet: View {
                         .foregroundStyle(.secondary)
                 }
 
-                if viewModel.datum.ifcTemplates.isEmpty {
+                if templateCatalog.templates.isEmpty {
                     Section {
                         ContentUnavailableView(
                             "No IFC Templates Saved",
@@ -41,17 +44,17 @@ public struct IFCSchemaTemplateSheet: View {
                         )
                     }
                 } else {
-                    Section("Saved Schema Templates (\(viewModel.datum.ifcTemplates.count))") {
-                        ForEach(viewModel.datum.ifcTemplates) { template in
+                    Section("Saved Schema Templates (\(templateCatalog.templates.count))") {
+                        ForEach(templateCatalog.templates) { template in
                             templateRow(template)
                         }
                     }
                 }
 
-                if viewModel.datum.activeIFCTemplateID != nil {
+                if templateCatalog.activeTemplateID != nil {
                     Section {
                         Button("Clear Active Template") {
-                            viewModel.datum.setActiveIFCTemplate(id: nil)
+                            templateCatalog.setActiveTemplate(id: nil)
                         }
                         .foregroundStyle(.secondary)
                     }
@@ -73,7 +76,7 @@ public struct IFCSchemaTemplateSheet: View {
                 allowsMultipleSelection: false
             ) { result in
                 if case let .success(urls) = result, let url = urls.first {
-                    if let imported = viewModel.datum.importIFCSchemaTemplate(from: url) {
+                    if let imported = templateCatalog.importTemplate(from: url) {
                         editingTemplate = imported
                     }
                 }
@@ -81,14 +84,14 @@ public struct IFCSchemaTemplateSheet: View {
             .sheet(item: $editingTemplate) { template in
                 IFCSchemaTemplateEditorView(
                     template: template,
-                    canApplyToCurrentScan: canApplyToCurrentScan,
+                    canApplyToCurrentScan: onApplyToActiveScan != nil,
                     onSave: { updated in
-                        viewModel.datum.saveIFCTemplate(updated)
+                        templateCatalog.saveTemplate(updated)
                     },
                     onApplyToScan: { updated, overwrite in
-                        viewModel.datum.saveIFCTemplate(updated)
-                        viewModel.datum.setActiveIFCTemplate(id: updated.id)
-                        viewModel.datum.applyIFCTemplate(updated, overwriteExisting: overwrite)
+                        templateCatalog.saveTemplate(updated)
+                        templateCatalog.setActiveTemplate(id: updated.id)
+                        onApplyToActiveScan?(updated, overwrite)
                     }
                 )
             }
@@ -96,10 +99,10 @@ public struct IFCSchemaTemplateSheet: View {
     }
 
     private func templateRow(_ template: IFCSchemaTemplate) -> some View {
-        let isActive = viewModel.datum.activeIFCTemplateID == template.id
+        let isActive = templateCatalog.activeTemplateID == template.id
         return HStack(spacing: 10) {
             Button {
-                viewModel.datum.setActiveIFCTemplate(id: isActive ? nil : template.id)
+                templateCatalog.setActiveTemplate(id: isActive ? nil : template.id)
             } label: {
                 Image(systemName: isActive ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
@@ -140,7 +143,7 @@ public struct IFCSchemaTemplateSheet: View {
             .controlSize(.mini)
 
             Button(role: .destructive) {
-                viewModel.datum.deleteIFCTemplate(id: template.id)
+                templateCatalog.deleteTemplate(id: template.id)
             } label: {
                 Image(systemName: "trash")
                     .font(.caption)

@@ -1,15 +1,18 @@
 import SwiftUI
 
 struct HygieneTabInspectorView: View {
-    @Bindable var viewModel: ScanLibraryViewModel
-    let scan: ScanMetadata
+    @Bindable var hygiene: HygieneConditioningSession
+    let metadata: ScanMetadata
+    let hasClassifiedGroups: Bool
+    let hasKeyframes: Bool
+    let statusMessage: String?
     @Binding var state: HygieneTabState
     let onResumeCapture: () -> Void
     let onViewMeshInVerify: () -> Void
     let onPresentReport: (ActivityReport) -> Void
 
     var body: some View {
-        let b = scan.bounds
+        let b = metadata.bounds
         let xSpan = max(b.maxX - b.minX, 0.5)
         let ySpan = max(b.maxY - b.minY, 0.5)
         let zSpan = max(b.maxZ - b.minZ, 0.5)
@@ -32,13 +35,13 @@ struct HygieneTabInspectorView: View {
 
                 HStack(spacing: 8) {
                     Button("Preview") {
-                        state.autoCleanupPreview = viewModel.hygiene.previewIntegrityAutoCleanup(config: state.autoCleanupConfig)
+                        state.autoCleanupPreview = hygiene.previewIntegrityAutoCleanup(config: state.autoCleanupConfig)
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
 
                     Button {
-                        if let report = viewModel.hygiene.runIntegrityAutoCleanup(config: state.autoCleanupConfig) {
+                        if let report = hygiene.runIntegrityAutoCleanup(config: state.autoCleanupConfig) {
                             state.autoCleanupPreview = report
                             let removed = report.removedGhostCount + report.removedIsolatedCount
                             onPresentReport(ActivityReport(
@@ -121,10 +124,10 @@ struct HygieneTabInspectorView: View {
                         minimumConfidence: state.filterConfidence,
                         cropBox: state.cropBox,
                         enableOutlierRemoval: state.enableOutlierRemoval,
-                        outlierVoxelSize: max(0.08, scan.voxelSizeMeters * 2.5),
+                        outlierVoxelSize: max(0.08, metadata.voxelSizeMeters * 2.5),
                         outlierMinNeighbors: state.outlierMinNeighbors
                     )
-                    viewModel.hygiene.applyProcessing(options: opts)
+                    hygiene.applyProcessing(options: opts)
                     state.cropEnabled = false
                 } label: {
                     Label("Apply Edits", systemImage: "checkmark.circle.fill")
@@ -133,17 +136,17 @@ struct HygieneTabInspectorView: View {
                 .buttonStyle(.borderedProminent)
 
                 Button(role: .destructive) {
-                    viewModel.hygiene.resetActiveScanToRaw()
+                    hygiene.resetActiveScanToRaw()
                     state.cropEnabled = false
                 } label: {
                     Text("Reset Raw")
                 }
                 .buttonStyle(.bordered)
-                .disabled(scan.editedPointCount == scan.rawPointCount && viewModel.bim.activeGroups.isEmpty)
+                .disabled(metadata.editedPointCount == metadata.rawPointCount && !hasClassifiedGroups)
             }
 
-            if let msg = viewModel.statusMessage {
-                Text(msg)
+            if let statusMessage {
+                Text(statusMessage)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -152,15 +155,15 @@ struct HygieneTabInspectorView: View {
 
     @ViewBuilder
     private var captureQualityCard: some View {
-        let quality = (viewModel.selectedScan ?? scan).captureQuality
-        if quality != nil || viewModel.hygiene.hasSavedWorldMap {
+        let quality = metadata.captureQuality
+        if quality != nil || hygiene.hasSavedWorldMap {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
                     Label("Capture Quality Scorecard", systemImage: "waveform.path.ecg")
                         .font(.caption.bold())
                         .foregroundStyle(.secondary)
                     Spacer()
-                    if viewModel.hygiene.hasSavedWorldMap {
+                    if hygiene.hasSavedWorldMap {
                         Button(action: onResumeCapture) {
                             Label("Resume", systemImage: "arrow.triangle.2.circlepath.camera")
                                 .font(.caption2.bold())
@@ -203,11 +206,7 @@ struct HygieneTabInspectorView: View {
                 }
 
                 Button {
-                    let report = viewModel.hygiene.runSubmapLoopClosureStitch()
-                    if let r = report {
-                        viewModel.statusMessage = r.didImprove
-                            ? String(format: "Stitched %d submaps: %.1f → %.1f mm RMS", r.submapCount, r.beforeWallRMSmm, r.afterWallRMSmm)
-                            : String(format: "Already tight: %.1f mm wall RMS", r.beforeWallRMSmm)
+                    if let r = hygiene.runSubmapLoopClosureStitch() {
                         onPresentReport(ActivityReport(
                             title: "Submap Loop-Closure Stitch",
                             subtitle: "Point-to-Plane ICP + eigen-quaternion pose averaging",
@@ -235,7 +234,7 @@ struct HygieneTabInspectorView: View {
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
-                .disabled(viewModel.hygiene.activePoints.count < 60000)
+                .disabled(hygiene.activePoints.count < 60000)
             }
             .padding(10)
             .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
@@ -249,7 +248,7 @@ struct HygieneTabInspectorView: View {
                     .font(.caption.bold())
                     .foregroundStyle(.secondary)
                 Spacer()
-                if let mesh = viewModel.hygiene.activeMesh {
+                if let mesh = hygiene.activeMesh {
                     Text("\(mesh.triangleCount.formatted()) tris")
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(.secondary)
@@ -258,7 +257,7 @@ struct HygieneTabInspectorView: View {
 
             HStack(spacing: 8) {
                 Button {
-                    viewModel.hygiene.ensureMeshAvailable()
+                    hygiene.ensureMeshAvailable()
                     onViewMeshInVerify()
                 } label: {
                     Label("View Mesh", systemImage: "cube.transparent")
@@ -268,30 +267,30 @@ struct HygieneTabInspectorView: View {
                 .controlSize(.small)
 
                 Button {
-                    viewModel.hygiene.bakeActiveMeshTexture()
+                    hygiene.bakeActiveMeshTexture()
                 } label: {
                     Label(
-                        viewModel.hygiene.isBakingTexture ? "Baking…" : "Bake UV",
+                        hygiene.isBakingTexture ? "Baking…" : "Bake UV",
                         systemImage: "photo.artframe"
                     )
                     .font(.caption.bold())
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.small)
-                .disabled(viewModel.hygiene.isBakingTexture || viewModel.activeKeyframes.isEmpty)
+                .disabled(hygiene.isBakingTexture || !hasKeyframes)
 
                 Button {
-                    viewModel.hygiene.runVisionPriorEnrichment()
+                    hygiene.runVisionPriorEnrichment()
                 } label: {
                     Label(
-                        viewModel.hygiene.isRunningVisionPriors ? "Tagging…" : "Vision Tags",
+                        hygiene.isRunningVisionPriors ? "Tagging…" : "Vision Tags",
                         systemImage: "sparkles"
                     )
                     .font(.caption.bold())
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
-                .disabled(viewModel.hygiene.isRunningVisionPriors || viewModel.activeKeyframes.isEmpty)
+                .disabled(hygiene.isRunningVisionPriors || !hasKeyframes)
             }
         }
         .padding(10)

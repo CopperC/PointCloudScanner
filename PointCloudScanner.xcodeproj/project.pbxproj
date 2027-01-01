@@ -37,6 +37,7 @@
 		8C7A688FDE767F342203645F /* UploadQueueSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 816CB57DF95DD2647CF7B60D /* UploadQueueSheetView.swift */; };
 		8CC2482A852BC18AD22DF866 /* ViewerTabStates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B9619C7A574F1CB08D8ADE2 /* ViewerTabStates.swift */; };
 		8E3958303D07424CDC7E859C /* CaptureFrameFilters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BFD50E750AB125A40F90F7 /* CaptureFrameFilters.swift */; };
+		8E9F9E9FDC0EE16F0C6B5F06 /* IFCTemplateCatalogSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FBA80BF10AFC9577F0044D3 /* IFCTemplateCatalogSession.swift */; };
 		8F0F050390CFE965B5591D77 /* ScanningOperationsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D36C873259E2D2DDE4EA079E /* ScanningOperationsTests.swift */; };
 		8F86E894A241AB779D2F0B2B /* MetalPointCloudView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B7F318A7201611ED5A59A27 /* MetalPointCloudView.swift */; };
 		927C0FF57CAD61C94FFA132E /* ScanLibraryViewModel+DatumAndQA.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0EF3756EA3C45C240CCFD40 /* ScanLibraryViewModel+DatumAndQA.swift */; };
@@ -45,6 +46,7 @@
 		9B71D7750B1C435691E31D24 /* FieldHelpSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 897A37AFB6FEAB2F4B85E2C8 /* FieldHelpSheetView.swift */; };
 		9D839AC99ABAFCD8B12C9072 /* Phase2And3Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 512A7718394A985729AC91F8 /* Phase2And3Tests.swift */; };
 		9E272724369F19C337A6DE92 /* BIMElementInspectorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1278DAB7734931F264145A26 /* BIMElementInspectorSheet.swift */; };
+		A0C64EFF58CD4755C5FCCA5B /* ScanDocumentSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = C90D31849D3168C14F2B8DA4 /* ScanDocumentSession.swift */; };
 		A57CE76EE695D75BFC6950B0 /* UnifiedBIMObjectListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEFD263138136E6B33AD7F2C /* UnifiedBIMObjectListView.swift */; };
 		A91DE189E09FC911ABCF153D /* ScanViewerView+DatumTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC163D3BFD657A2365FB13E2 /* ScanViewerView+DatumTab.swift */; };
 		AF06AF6D909C8E7CFABB119C /* OrbitCameraController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42507615312873F4678257AE /* OrbitCameraController.swift */; };
@@ -88,6 +90,7 @@
 		355CA43F2BF9C7C592F80E66 /* IFCSchemaTemplateSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IFCSchemaTemplateSheet.swift; sourceTree = "<group>"; };
 		359365555D1FFFC777607F13 /* CoordinateSystemSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoordinateSystemSheet.swift; sourceTree = "<group>"; };
 		3CC599C6A04EFEAD80E7B99C /* ActivityReportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityReportSheet.swift; sourceTree = "<group>"; };
+		3FBA80BF10AFC9577F0044D3 /* IFCTemplateCatalogSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IFCTemplateCatalogSession.swift; sourceTree = "<group>"; };
 		42507615312873F4678257AE /* OrbitCameraController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbitCameraController.swift; sourceTree = "<group>"; };
 		458649CBA59D8F011B58059A /* PhaseCMEPAndFieldCaptureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhaseCMEPAndFieldCaptureTests.swift; sourceTree = "<group>"; };
 		512A7718394A985729AC91F8 /* Phase2And3Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Phase2And3Tests.swift; sourceTree = "<group>"; };
@@ -116,6 +119,7 @@
 		AD09C946C673F14CFAEB8384 /* RootNavigationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootNavigationView.swift; sourceTree = "<group>"; };
 		AE2BCED9C1E45FF1EA10BC89 /* PointCloudScannerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PointCloudScannerApp.swift; sourceTree = "<group>"; };
 		C879EC916B070F4FB9D6F7C1 /* PosedKeyframeGallerySheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PosedKeyframeGallerySheet.swift; sourceTree = "<group>"; };
+		C90D31849D3168C14F2B8DA4 /* ScanDocumentSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanDocumentSession.swift; sourceTree = "<group>"; };
 		CFEA108B2E3B08898D825927 /* BulkBIMFieldRowViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BulkBIMFieldRowViews.swift; sourceTree = "<group>"; };
 		D018A39D0268E806D4AB54D7 /* ScanBundleStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanBundleStore.swift; sourceTree = "<group>"; };
 		D2F2697148C530BA8EBD998D /* IFCStandardCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IFCStandardCatalogTests.swift; sourceTree = "<group>"; };
@@ -292,7 +296,9 @@
 		D35A70A8D8EA725EC54E93F3 /* Library */ = {
 			isa = PBXGroup;
 			children = (
+				3FBA80BF10AFC9577F0044D3 /* IFCTemplateCatalogSession.swift */,
 				AD09C946C673F14CFAEB8384 /* RootNavigationView.swift */,
+				C90D31849D3168C14F2B8DA4 /* ScanDocumentSession.swift */,
 				F608481BAFF4CBCBCBC73E62 /* ScanLibraryViewModel.swift */,
 				61D3D9D3C8E41CA852447B07 /* ScanLibraryViewModel+BIMAuthoring.swift */,
 				A0EF3756EA3C45C240CCFD40 /* ScanLibraryViewModel+DatumAndQA.swift */,
@@ -457,6 +463,7 @@
 				9B71D7750B1C435691E31D24 /* FieldHelpSheetView.swift in Sources */,
 				BF65378A1C6303C24E06EA67 /* IFCSchemaTemplateSheet.swift in Sources */,
 				479C82D1C95D2BEB3256CD70 /* IFCStandardCatalogBrowserSheet.swift in Sources */,
+				8E9F9E9FDC0EE16F0C6B5F06 /* IFCTemplateCatalogSession.swift in Sources */,
 				B766B21440C4D3F83F2E1DD2 /* KernelExports.swift in Sources */,
 				49215A49C02A595D2C1FEE10 /* LiDARCaptureManager.swift in Sources */,
 				3120CCB03E2C8822EF563666 /* LiveCaptureView.swift in Sources */,
@@ -470,6 +477,7 @@
 				3DD6DDF1163C2B91BE748D08 /* RoomPlanHybridBridge.swift in Sources */,
 				DAF8DD76404D039188120990 /* RootNavigationView.swift in Sources */,
 				2569FCFF03AE23F700658ED9 /* ScanBundleStore.swift in Sources */,
+				A0C64EFF58CD4755C5FCCA5B /* ScanDocumentSession.swift in Sources */,
 				CDF7AF05C7A7A58D1CACF60E /* ScanLibraryViewModel+BIMAuthoring.swift in Sources */,
 				927C0FF57CAD61C94FFA132E /* ScanLibraryViewModel+DatumAndQA.swift in Sources */,
 				46A5F1B7D25F85BFBA365FA6 /* ScanLibraryViewModel+Hygiene.swift in Sources */,

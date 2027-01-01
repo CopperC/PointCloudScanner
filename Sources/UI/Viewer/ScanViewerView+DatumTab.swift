@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct DatumTabInspectorView: View {
-    @Bindable var viewModel: ScanLibraryViewModel
+    @Bindable var datum: DatumAlignmentSession
     let onOpenCRSSheet: () -> Void
     let onStartPickControlPoint: () -> Void
     let onOpenReferenceIFCImporter: () -> Void
@@ -9,7 +9,7 @@ struct DatumTabInspectorView: View {
     let onPresentReport: (ActivityReport) -> Void
 
     var body: some View {
-        let crs = viewModel.datum.activeSpatialReference
+        let crs = datum.activeSpatialReference
         let validation = WKT2Validator.validate(crs.wkt2)
         let mc = crs.mapConversion
 
@@ -104,7 +104,7 @@ struct DatumTabInspectorView: View {
                         .font(.caption.bold())
                         .foregroundStyle(.tint)
                     Spacer()
-                    if let ref = viewModel.datum.activeReferenceBIM {
+                    if let ref = datum.activeReferenceBIM {
                         Text("\(ref.elements.count) elems")
                             .font(.caption2.bold().monospacedDigit())
                             .padding(.horizontal, 6)
@@ -114,13 +114,13 @@ struct DatumTabInspectorView: View {
                     }
                 }
 
-                if let ref = viewModel.datum.activeReferenceBIM {
+                if let ref = datum.activeReferenceBIM {
                     Text("\(ref.sourceFilename) • \(ref.totalTriangleCount.formatted()) tris • \(ref.schemaTarget.rawValue)")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
 
-                    if let align = viewModel.datum.lastAlignmentResult {
+                    if let align = datum.lastAlignmentResult {
                         Text(
                             align.didImprove
                                 ? String(format: "Aligned: %.1f → %.1f mm RMS • yaw %.1f° • shift %.2f m", align.beforeRMSmm, align.afterRMSmm, align.yawDeltaDegrees, align.translationDeltaMeters)
@@ -131,7 +131,7 @@ struct DatumTabInspectorView: View {
                     }
 
                     Button {
-                        if let align = viewModel.datum.runScanToBIMAutoAlignment() {
+                        if let align = datum.runScanToBIMAutoAlignment() {
                             onPresentReport(ActivityReport(
                                 title: "Scan-to-IFC Auto-Alignment",
                                 subtitle: "Coarse PCA + fine Point-to-Plane ICP against \(ref.sourceFilename)",
@@ -166,7 +166,7 @@ struct DatumTabInspectorView: View {
 
                 HStack(spacing: 8) {
                     Button(action: onOpenReferenceIFCImporter) {
-                        Label(viewModel.datum.activeReferenceBIM == nil ? "Attach Reference IFC" : "Replace IFC", systemImage: "doc.badge.plus")
+                        Label(datum.activeReferenceBIM == nil ? "Attach Reference IFC" : "Replace IFC", systemImage: "doc.badge.plus")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.bordered)

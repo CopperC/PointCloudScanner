@@ -7,31 +7,50 @@ enum PlanarSelectionFitHelper {
         from seeds: [SIMD3<Float>],
         fallbackBounds: BoundingBox3D,
         cameraEye: SIMD3<Float>?,
-        viewModel: ScanLibraryViewModel,
+        document: ScanDocumentSession,
         state: inout ModelTabState
     ) {
+        fitPlanarSelection(
+            from: seeds,
+            fallbackBounds: fallbackBounds,
+            cameraEye: cameraEye,
+            sessions: (hygiene: document.hygiene, bim: document.bim),
+            state: &state
+        )
+    }
+
+    @MainActor
+    static func fitPlanarSelection(
+        from seeds: [SIMD3<Float>],
+        fallbackBounds: BoundingBox3D,
+        cameraEye: SIMD3<Float>?,
+        sessions: (hygiene: HygieneConditioningSession, bim: BIMAuthoringSession),
+        state: inout ModelTabState
+    ) {
+        let hygiene = sessions.hygiene
+        let bim = sessions.bim
         do {
             var fitted = try SpatialRelationshipEngine.fitPlane(
                 pickedPoints: seeds,
                 mode: state.planarPickMode,
-                in: viewModel.hygiene.activePoints,
+                in: hygiene.activePoints,
                 useSeededBounds: state.useSeededBounds
             )
             SpatialRelationshipEngine.orientPlanarSelection(
                 &fitted,
-                in: viewModel.hygiene.activePoints,
+                in: hygiene.activePoints,
                 viewerPosition: cameraEye
             )
             SpatialRelationshipEngine.applyTopologyContext(
                 for: &fitted,
-                topology: viewModel.hygiene.activeTopology,
-                in: viewModel.hygiene.activePoints,
+                topology: hygiene.activeTopology,
+                in: hygiene.activePoints,
                 snapBounds: state.useSeededBounds
             )
             fitted.parentScopeBounds = resolvedParentBounds(
                 selectedGroupID: state.selectedParentScopeGroupID,
                 fallbackBounds: fallbackBounds,
-                viewModel: viewModel
+                bim: bim
             )
             state.planarSelection = fitted
             state.selectedSemanticClass = fitted.suggestedClass
@@ -47,10 +66,10 @@ enum PlanarSelectionFitHelper {
     static func resolvedParentBounds(
         selectedGroupID: UUID?,
         fallbackBounds: BoundingBox3D,
-        viewModel: ScanLibraryViewModel
+        bim: BIMAuthoringSession
     ) -> BoundingBox3D {
         if let groupID = selectedGroupID,
-           let group = viewModel.bim.activeGroups.first(where: { $0.id == groupID }),
+           let group = bim.activeGroups.first(where: { $0.id == groupID }),
            let bounds = group.bounds {
             return bounds
         }
@@ -60,18 +79,19 @@ enum PlanarSelectionFitHelper {
     @MainActor
     static func fitActiveMEPRun(
         scan: ScanMetadata,
-        viewModel: ScanLibraryViewModel,
+        hygiene: HygieneConditioningSession,
+        bim: BIMAuthoringSession,
         state: inout ModelTabState
     ) {
         let floorY = StructuralIntersectionEngine.finishedFloorElevation(
-            from: viewModel.bim.activeGroups,
+            from: bim.activeGroups,
             fallbackMinY: scan.bounds.minY
         )
         do {
             let run: MEPRunPrimitive3D = if state.primitiveMode == .cylinder {
                 try MEPPrimitiveEngine.fitCylinder(
                     pickedPoints: state.planarSeedPicks,
-                    in: viewModel.hygiene.activePoints,
+                    in: hygiene.activePoints,
                     semanticClass: state.mepCylinderClass,
                     name: state.mepNameInput,
                     floorElevationY: floorY
@@ -79,12 +99,12 @@ enum PlanarSelectionFitHelper {
             } else {
                 try MEPPrimitiveEngine.fitRectangularDuct(
                     pickedPoints: state.planarSeedPicks,
-                    in: viewModel.hygiene.activePoints,
+                    in: hygiene.activePoints,
                     name: state.mepNameInput,
                     floorElevationY: floorY
                 )
             }
-            viewModel.bim.saveMEPRun(run)
+            bim.saveMEPRun(run)
             state.mepNameInput = ""
             state.planarSeedPicks = []
             state.planarError = nil
@@ -95,8 +115,11 @@ enum PlanarSelectionFitHelper {
 }
 
 struct ModelTabInspectorView: View {
-    @Bindable var viewModel: ScanLibraryViewModel
+    @Bindable var bim: BIMAuthoringSession
+    @Bindable var hygiene: HygieneConditioningSession
     let scan: ScanMetadata
+    let activeTemplateName: String?
+    let unitSystem: MeasurementUnitSystem
     let activeCropBox: BoundingBox3D?
     @Binding var state: ModelTabState
     @Binding var verifyState: VerifyTabState
@@ -128,8 +151,10 @@ struct ModelTabInspectorView: View {
                 selectEditSection
             case .autoClassify:
                 AutoClassifyPanelView(
-                    viewModel: viewModel,
+                    bim: bim,
+                    hygiene: hygiene,
                     scan: scan,
+                    unitSystem: unitSystem,
                     state: $state,
                     colorMode: $verifyState.colorMode,
                     onPresentReport: onPresentReport
@@ -149,7 +174,7 @@ struct ModelTabInspectorView: View {
             HStack(spacing: 6) {
                 Image(systemName: "doc.badge.gearshape")
                     .font(.caption)
-                Text(viewModel.datum.activeIFCTemplate.map { "IFC Template: \($0.name)" } ?? "Load Contracted IFC Schema Template…")
+                Text(activeTemplateName.map { "IFC Template: \($0)" } ?? "Load Contracted IFC Schema Template…")
                     .font(.caption.bold())
                     .lineLimit(1)
                 Spacer()
@@ -190,27 +215,28 @@ struct ModelTabInspectorView: View {
         .foregroundStyle(.secondary)
 
         if !state.isMultiSelectMode,
-           let target = viewModel.bim.selectedBIMTarget,
-           let element = ViewerBIMElementHelper.resolveSelectedElement(target, in: viewModel) {
+           let target = bim.selectedBIMTarget,
+           let element = ViewerBIMElementHelper.resolveSelectedElement(target, in: bim) {
             SelectedBIMElementCardView(
-                viewModel: viewModel,
+                bim: bim,
                 scan: scan,
+                unitSystem: unitSystem,
                 element: element,
                 isReadOnly: false,
                 onInspect: onInspectElement
             )
         }
 
-        if !viewModel.bim.activeGroups.isEmpty {
+        if !bim.activeGroups.isEmpty {
             IFCConstraintReviewCardView(
-                viewModel: viewModel,
+                bim: bim,
                 acceptedConstraintIDs: $state.acceptedConstraintIDs,
                 onPresentReport: onPresentReport
             )
         }
 
         UnifiedBIMObjectListView(
-            viewModel: viewModel,
+            bim: bim,
             scan: scan,
             isReadOnly: false,
             modelState: $state,
@@ -269,7 +295,7 @@ struct ModelTabInspectorView: View {
 
                 Spacer()
 
-                if state.planarSelection == nil, !viewModel.hygiene.activePoints.isEmpty {
+                if state.planarSelection == nil, !hygiene.activePoints.isEmpty {
                     Button {
                         verifyState.showTopologyOverlay.toggle()
                     } label: {
@@ -298,8 +324,10 @@ struct ModelTabInspectorView: View {
 
         if state.primitiveMode == .plane, let plane = state.planarSelection {
             PlanarSelectionInspectorView(
-                viewModel: viewModel,
+                bim: bim,
+                hygiene: hygiene,
                 scan: scan,
+                unitSystem: unitSystem,
                 activeCropBox: activeCropBox,
                 plane: plane,
                 state: $state,
@@ -330,7 +358,8 @@ struct ModelTabInspectorView: View {
                 Button("Fit (\(state.planarSeedPicks.count) pts)") {
                     PlanarSelectionFitHelper.fitActiveMEPRun(
                         scan: scan,
-                        viewModel: viewModel,
+                        hygiene: hygiene,
+                        bim: bim,
                         state: &state
                     )
                 }
@@ -351,7 +380,7 @@ struct ModelTabInspectorView: View {
 
                 if scan.name.contains("Mechanical") || scan.jobsite.trade == .mechanical {
                     Button("Demo MEP") {
-                        viewModel.bim.runDemoMEPExtraction()
+                        bim.runDemoMEPExtraction()
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
@@ -362,25 +391,25 @@ struct ModelTabInspectorView: View {
 
     @ViewBuilder
     private var mepSummarySections: some View {
-        if !viewModel.bim.activeMEPRuns.isEmpty {
+        if !bim.activeMEPRuns.isEmpty {
             Divider()
-            Text("MEP Runs (\(viewModel.bim.activeMEPRuns.count))")
+            Text("MEP Runs (\(bim.activeMEPRuns.count))")
                 .font(.caption.bold())
                 .foregroundStyle(.secondary)
-            ForEach(viewModel.bim.activeMEPRuns) { run in
+            ForEach(bim.activeMEPRuns) { run in
                 HStack(spacing: 8) {
                     Image(systemName: run.semanticClass.systemImage)
                         .foregroundStyle(run.semanticClass.swiftUIColor)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(run.name)
                             .font(.caption.weight(.semibold))
-                        Text(run.fieldCallout(unitSystem: viewModel.unitSystem))
+                        Text(run.fieldCallout(unitSystem: unitSystem))
                             .font(.caption2.monospacedDigit())
                             .foregroundStyle(.secondary)
                     }
                     Spacer()
                     Button(role: .destructive) {
-                        viewModel.bim.deleteMEPRun(id: run.id)
+                        bim.deleteMEPRun(id: run.id)
                     } label: {
                         Image(systemName: "trash")
                     }
@@ -391,16 +420,16 @@ struct ModelTabInspectorView: View {
             }
         }
 
-        if !viewModel.bim.activeBanks.isEmpty {
+        if !bim.activeBanks.isEmpty {
             Divider()
-            Text("Parallel Banks (\(viewModel.bim.activeBanks.count))")
+            Text("Parallel Banks (\(bim.activeBanks.count))")
                 .font(.caption.bold())
                 .foregroundStyle(.secondary)
-            ForEach(viewModel.bim.activeBanks) { bank in
+            ForEach(bim.activeBanks) { bank in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(bank.name)
                         .font(.caption.weight(.semibold))
-                    Text(bank.fieldCallout(unitSystem: viewModel.unitSystem))
+                    Text(bank.fieldCallout(unitSystem: unitSystem))
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(.secondary)
                 }
@@ -410,19 +439,19 @@ struct ModelTabInspectorView: View {
             }
         }
 
-        if !viewModel.bim.activePenetrations.isEmpty {
+        if !bim.activePenetrations.isEmpty {
             Divider()
-            Text("Wall / Slab Penetrations (\(viewModel.bim.activePenetrations.count))")
+            Text("Wall / Slab Penetrations (\(bim.activePenetrations.count))")
                 .font(.caption.bold())
                 .foregroundStyle(.secondary)
-            ForEach(viewModel.bim.activePenetrations) { pen in
+            ForEach(bim.activePenetrations) { pen in
                 HStack(spacing: 8) {
                     Image(systemName: SemanticClass.penetration.systemImage)
                         .foregroundStyle(SemanticClass.penetration.swiftUIColor)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(pen.mepRunName) → \(pen.hostPlaneName)")
                             .font(.caption.weight(.semibold))
-                        Text(pen.fieldCallout(unitSystem: viewModel.unitSystem))
+                        Text(pen.fieldCallout(unitSystem: unitSystem))
                             .font(.caption2.monospacedDigit())
                             .foregroundStyle(.secondary)
                     }
@@ -436,13 +465,13 @@ struct ModelTabInspectorView: View {
 
     @ViewBuilder
     private var structuralTopologySummarySections: some View {
-        if !viewModel.bim.activeEdges.isEmpty || !viewModel.bim.activeCorners.isEmpty {
+        if !bim.activeEdges.isEmpty || !bim.activeCorners.isEmpty {
             Divider()
-            Text("Structural Edges (\(viewModel.bim.activeEdges.count)) & Corners (\(viewModel.bim.activeCorners.count))")
+            Text("Structural Edges (\(bim.activeEdges.count)) & Corners (\(bim.activeCorners.count))")
                 .font(.caption.bold())
                 .foregroundStyle(.secondary)
 
-            ForEach(viewModel.bim.activeEdges) { edge in
+            ForEach(bim.activeEdges) { edge in
                 HStack(spacing: 6) {
                     Image(systemName: "line.diagonal")
                         .font(.caption)
@@ -460,7 +489,7 @@ struct ModelTabInspectorView: View {
                 .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
             }
 
-            ForEach(viewModel.bim.activeCorners) { corner in
+            ForEach(bim.activeCorners) { corner in
                 HStack(spacing: 6) {
                     Image(systemName: "skew")
                         .font(.caption)
@@ -469,7 +498,7 @@ struct ModelTabInspectorView: View {
                         Text(corner.parentGroupNames.joined(separator: " ∩ "))
                             .font(.caption2.weight(.medium))
                         if let aff = corner.elevationAFFMeters {
-                            Text("Corner AFF \(AECUnitFormatter.length(aff, system: viewModel.unitSystem))")
+                            Text("Corner AFF \(AECUnitFormatter.length(aff, system: unitSystem))")
                                 .font(.caption2.monospacedDigit())
                                 .foregroundStyle(.secondary)
                         }
@@ -481,13 +510,13 @@ struct ModelTabInspectorView: View {
             }
         }
 
-        if !viewModel.bim.activeRelationships.isEmpty {
+        if !bim.activeRelationships.isEmpty {
             Divider()
-            Text("Inferred Spatial Relationships (\(viewModel.bim.activeRelationships.count))")
+            Text("Inferred Spatial Relationships (\(bim.activeRelationships.count))")
                 .font(.caption.bold())
                 .foregroundStyle(.secondary)
 
-            ForEach(viewModel.bim.activeRelationships) { rel in
+            ForEach(bim.activeRelationships) { rel in
                 HStack(spacing: 6) {
                     Image(systemName: "point.3.connected.trianglepath.dotted")
                         .font(.caption)
@@ -508,8 +537,8 @@ struct ModelTabInspectorView: View {
     }
 
     private func pickDemoWallSeeds() {
-        let highConf = viewModel.hygiene.activePoints.filter { $0.confidence >= 2 }
-        let samplePool = highConf.isEmpty ? viewModel.hygiene.activePoints : highConf
+        let highConf = hygiene.activePoints.filter { $0.confidence >= 2 }
+        let samplePool = highConf.isEmpty ? hygiene.activePoints : highConf
         let wallZ = samplePool.map(\.z).min() ?? -1.8
         let midX = scan.bounds.center.x
         let baseSeeds: [SIMD3<Float>] = [
@@ -527,15 +556,17 @@ struct ModelTabInspectorView: View {
             from: needed,
             fallbackBounds: activeCropBox ?? scan.bounds,
             cameraEye: verifyState.latestCameraEye,
-            viewModel: viewModel,
+            sessions: (hygiene: hygiene, bim: bim),
             state: &state
         )
     }
 }
 
 struct AutoClassifyPanelView: View {
-    @Bindable var viewModel: ScanLibraryViewModel
+    @Bindable var bim: BIMAuthoringSession
+    @Bindable var hygiene: HygieneConditioningSession
     let scan: ScanMetadata
+    let unitSystem: MeasurementUnitSystem
     @Binding var state: ModelTabState
     @Binding var colorMode: PointColorMode
     let onPresentReport: (ActivityReport) -> Void
@@ -572,7 +603,7 @@ struct AutoClassifyPanelView: View {
                 .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
-            .disabled(state.isRunningAutoClassify || viewModel.hygiene.activePoints.count < 120)
+            .disabled(state.isRunningAutoClassify || hygiene.activePoints.count < 120)
 
             if let proposal = state.autoClassifyProposal {
                 VStack(alignment: .leading, spacing: 6) {
@@ -583,12 +614,12 @@ struct AutoClassifyPanelView: View {
                     }
                     HStack(spacing: 12) {
                         if let f = proposal.finishedFloorY {
-                            Text("FFE \(AECUnitFormatter.length(f, system: viewModel.unitSystem))")
+                            Text("FFE \(AECUnitFormatter.length(f, system: unitSystem))")
                                 .font(.caption2.monospacedDigit())
                                 .foregroundStyle(.secondary)
                         }
                         if let c = proposal.primaryCeilingY {
-                            Text("Ceiling \(AECUnitFormatter.length(c, system: viewModel.unitSystem))")
+                            Text("Ceiling \(AECUnitFormatter.length(c, system: unitSystem))")
                                 .font(.caption2.monospacedDigit())
                                 .foregroundStyle(.secondary)
                         }
@@ -627,7 +658,7 @@ struct AutoClassifyPanelView: View {
                 }
 
                 Button {
-                    viewModel.bim.commitAutoClassifyCandidates(state.stagedCandidates)
+                    bim.commitAutoClassifyCandidates(state.stagedCandidates)
                     state.previewingCandidateID = nil
                     state.autoClassifyProposal = nil
                     state.stagedCandidates = []
@@ -710,13 +741,13 @@ struct AutoClassifyPanelView: View {
     }
 
     private func runAutoClassify() {
-        let pts = viewModel.hygiene.activePoints
+        let pts = hygiene.activePoints
         let jobsite = scan.jobsite
         let cfg = state.autoClassifyConfig
         let priors = AutoClassifyPriors(
-            topology: viewModel.hygiene.activeTopology,
-            mesh: viewModel.hygiene.activeMesh,
-            roomPlanPriors: viewModel.hygiene.activeRoomPlanPriors
+            topology: hygiene.activeTopology,
+            mesh: hygiene.activeMesh,
+            roomPlanPriors: hygiene.activeRoomPlanPriors
         )
         state.isRunningAutoClassify = true
         state.previewingCandidateID = nil
@@ -730,8 +761,8 @@ struct AutoClassifyPanelView: View {
             await MainActor.run {
                 state.autoClassifyProposal = proposal
                 state.stagedCandidates = proposal.candidates
-                if viewModel.hygiene.activeTopology == nil, let built = proposal.topologyGraph {
-                    viewModel.hygiene.activeTopology = built
+                if hygiene.activeTopology == nil, let built = proposal.topologyGraph {
+                    hygiene.activeTopology = built
                 }
                 state.isRunningAutoClassify = false
                 let covPct = Int((proposal.classifiedPointCoverageRatio * 100.0).rounded())
@@ -758,8 +789,10 @@ struct AutoClassifyPanelView: View {
 }
 
 struct PlanarSelectionInspectorView: View {
-    @Bindable var viewModel: ScanLibraryViewModel
+    @Bindable var bim: BIMAuthoringSession
+    @Bindable var hygiene: HygieneConditioningSession
     let scan: ScanMetadata
+    let unitSystem: MeasurementUnitSystem
     let activeCropBox: BoundingBox3D?
     let plane: PlanarSelectionModel
     @Binding var state: ModelTabState
@@ -769,7 +802,7 @@ struct PlanarSelectionInspectorView: View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
-                    Text("\(AECUnitFormatter.length(plane.widthMeters, system: viewModel.unitSystem)) × \(AECUnitFormatter.length(plane.heightMeters, system: viewModel.unitSystem)) (\(AECUnitFormatter.area(plane.areaSquareMeters, system: viewModel.unitSystem)))")
+                    Text("\(AECUnitFormatter.length(plane.widthMeters, system: unitSystem)) × \(AECUnitFormatter.length(plane.heightMeters, system: unitSystem)) (\(AECUnitFormatter.area(plane.areaSquareMeters, system: unitSystem)))")
                         .font(.subheadline.bold().monospacedDigit())
                     Spacer()
                     Text("\(plane.activeIndices.count.formatted()) pts")
@@ -850,10 +883,10 @@ struct PlanarSelectionInspectorView: View {
                     }
                     .pickerStyle(.segmented)
 
-                    if plane.invertScope == .withinParentBounds, !viewModel.bim.activeGroups.isEmpty {
+                    if plane.invertScope == .withinParentBounds, !bim.activeGroups.isEmpty {
                         Picker("Parent Group", selection: $state.selectedParentScopeGroupID) {
                             Text("Active Crop / Scan Bounds").tag(UUID?.none)
-                            ForEach(viewModel.bim.activeGroups) { g in
+                            ForEach(bim.activeGroups) { g in
                                 Text(g.name).tag(UUID?.some(g.id))
                             }
                         }
@@ -890,7 +923,7 @@ struct PlanarSelectionInspectorView: View {
                 Button {
                     var updated = plane
                     updated.flipNormal()
-                    SpatialRelationshipEngine.evaluateMembership(for: &updated, in: viewModel.hygiene.activePoints)
+                    SpatialRelationshipEngine.evaluateMembership(for: &updated, in: hygiene.activePoints)
                     state.planarSelection = updated
                 } label: {
                     Label("Flip", systemImage: "arrow.left.arrow.right")
@@ -982,7 +1015,7 @@ struct PlanarSelectionInspectorView: View {
                 }
                 .pickerStyle(.menu)
 
-                TextField(viewModel.bim.nextDefaultGroupName(for: state.selectedSemanticClass), text: $state.groupNameInput)
+                TextField(bim.nextDefaultGroupName(for: state.selectedSemanticClass), text: $state.groupNameInput)
                     .textFieldStyle(.roundedBorder)
                     .font(.caption)
             }
@@ -1011,10 +1044,10 @@ struct PlanarSelectionInspectorView: View {
                     let flatnessRMS = SpatialRelationshipEngine.computeFlatnessRMS(
                         indices: plane.activeIndices,
                         plane: plane,
-                        in: viewModel.hygiene.activePoints
+                        in: hygiene.activePoints
                     )
-                    let prevTopID = viewModel.bim.activeGroups.first?.id
-                    viewModel.bim.classifySelection(
+                    let prevTopID = bim.activeGroups.first?.id
+                    bim.classifySelection(
                         indices: plane.activeIndices,
                         as: state.selectedSemanticClass,
                         groupName: state.groupNameInput,
@@ -1022,9 +1055,9 @@ struct PlanarSelectionInspectorView: View {
                         flatnessRMSMeters: flatnessRMS
                     )
                     if state.selectedSemanticClass == .wall,
-                       let newID = viewModel.bim.activeGroups.first?.id,
+                       let newID = bim.activeGroups.first?.id,
                        newID != prevTopID {
-                        viewModel.bim.applyWallPreset(state.selectedWallPreset, to: newID)
+                        bim.applyWallPreset(state.selectedWallPreset, to: newID)
                     }
                     state.groupNameInput = ""
                     colorMode = .classification
@@ -1036,7 +1069,7 @@ struct PlanarSelectionInspectorView: View {
                 .disabled(plane.activeIndices.isEmpty)
 
                 Button(role: .destructive) {
-                    viewModel.hygiene.deleteSelectedPoints(indices: plane.activeIndices)
+                    hygiene.deleteSelectedPoints(indices: plane.activeIndices)
                     state.clearPlanarDraft()
                 } label: {
                     Label("Remove", systemImage: "trash")
@@ -1048,9 +1081,9 @@ struct PlanarSelectionInspectorView: View {
             if abs(plane.normal.y) < 0.55 {
                 Button {
                     let wallLabel = state.groupNameInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                        ? "Wall \(viewModel.bim.activeGroups.count + 1)"
+                        ? "Wall \(bim.activeGroups.count + 1)"
                         : state.groupNameInput
-                    viewModel.bim.detectAndSaveOpenings(on: plane, wallName: wallLabel)
+                    bim.detectAndSaveOpenings(on: plane, wallName: wallLabel)
                 } label: {
                     Label("Detect Doors & Windows on Wall", systemImage: "door.left.hand.open")
                         .frame(maxWidth: .infinity)
@@ -1065,9 +1098,9 @@ struct PlanarSelectionInspectorView: View {
         guard var current = state.planarSelection else { return }
         mutate(&current)
         if recomputeBounds {
-            SpatialRelationshipEngine.computeAutomaticPlanarLimits(for: &current, in: viewModel.hygiene.activePoints)
+            SpatialRelationshipEngine.computeAutomaticPlanarLimits(for: &current, in: hygiene.activePoints)
         }
-        SpatialRelationshipEngine.evaluateMembership(for: &current, in: viewModel.hygiene.activePoints)
+        SpatialRelationshipEngine.evaluateMembership(for: &current, in: hygiene.activePoints)
         state.planarSelection = current
     }
 
@@ -1075,13 +1108,13 @@ struct PlanarSelectionInspectorView: View {
         PlanarSelectionFitHelper.resolvedParentBounds(
             selectedGroupID: state.selectedParentScopeGroupID,
             fallbackBounds: activeCropBox ?? scan.bounds,
-            viewModel: viewModel
+            bim: bim
         )
     }
 }
 
 struct IFCConstraintReviewCardView: View {
-    @Bindable var viewModel: ScanLibraryViewModel
+    @Bindable var bim: BIMAuthoringSession
     @Binding var acceptedConstraintIDs: Set<UUID>
     let onPresentReport: (ActivityReport) -> Void
 
@@ -1092,7 +1125,7 @@ struct IFCConstraintReviewCardView: View {
                     .font(.caption.bold())
                     .foregroundStyle(.tint)
                 Spacer()
-                if let rep = viewModel.bim.activeRegularizationReport {
+                if let rep = bim.activeRegularizationReport {
                     Text("\(rep.relationships.count) links")
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(.secondary)
@@ -1100,7 +1133,7 @@ struct IFCConstraintReviewCardView: View {
             }
 
             Button {
-                let rep = viewModel.bim.analyzeIFCConstraints()
+                let rep = bim.analyzeIFCConstraints()
                 acceptedConstraintIDs = Set(rep.proposals.filter(\.defaultAccepted).map(\.id))
                 let tight = rep.relationships.count { $0.cornerQualification == .observedTight }
                 let ant = rep.relationships.count { $0.cornerQualification == .anticipatedOccluded }
@@ -1129,7 +1162,7 @@ struct IFCConstraintReviewCardView: View {
             .buttonStyle(.bordered)
             .controlSize(.small)
 
-            if let rep = viewModel.bim.activeRegularizationReport {
+            if let rep = bim.activeRegularizationReport {
                 if rep.proposals.isEmpty {
                     Text("All authored elements already align with the building frame (\(String(format: "%.1f°", rep.dominantAzimuthDegrees))).")
                         .font(.caption2)
@@ -1174,7 +1207,7 @@ struct IFCConstraintReviewCardView: View {
 
                     Button {
                         let appliedCount = acceptedConstraintIDs.count
-                        viewModel.bim.applyIFCConstraintProposals(acceptedIDs: acceptedConstraintIDs)
+                        bim.applyIFCConstraintProposals(acceptedIDs: acceptedConstraintIDs)
                         acceptedConstraintIDs = []
                         onPresentReport(ActivityReport(
                             title: "IFC Constraints Applied",

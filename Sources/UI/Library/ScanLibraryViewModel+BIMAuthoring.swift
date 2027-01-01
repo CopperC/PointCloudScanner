@@ -2,12 +2,13 @@ import Foundation
 import Observation
 import simd
 
-/// Focused `@Observable` session isolating IFC4/STEP BIM authoring, structural intersections,
-/// MEP primitives, Auto-Classify staging commit, Revit `<Varies>` bulk edits, and Phase E constraint solving.
+/// Per-document `@Observable` session isolating IFC4/STEP BIM authoring, structural intersections,
+/// MEP primitives, Auto-Classify staging commit, Revit `<Varies>` bulk edits, and Phase E constraint solving
+/// with zero dependency on `ScanLibraryViewModel`.
 @MainActor
 @Observable
 public final class BIMAuthoringSession {
-    weak var library: ScanLibraryViewModel?
+    weak var document: ScanDocumentSession?
 
     public var activeLabels: [UInt8] = []
     public var activeGroupIndices: [UInt16] = []
@@ -77,12 +78,12 @@ public final class BIMAuthoringSession {
     }
 
     public func recomputeStructuralTopology() {
-        let fallbackMinY = library?.selectedScan?.bounds.minY
+        let fallbackMinY = document?.metadata.bounds.minY
         let floorY = StructuralIntersectionEngine.finishedFloorElevation(from: activeGroups, fallbackMinY: fallbackMinY)
         activeEdges = StructuralIntersectionEngine.computeEdges(from: activeGroups)
         activeCorners = StructuralIntersectionEngine.computeCorners(from: activeGroups, floorElevationY: floorY)
         activeBanks = MEPPrimitiveEngine.detectParallelBanks(from: activeMEPRuns)
-        let jobsite = library?.selectedScan?.jobsite ?? JobsiteMetadata()
+        let jobsite = document?.metadata.jobsite ?? JobsiteMetadata()
         var computedPens = MEPPrimitiveEngine.detectPenetrations(
             runs: activeMEPRuns,
             hostGroups: activeGroups,
@@ -112,8 +113,9 @@ public final class BIMAuthoringSession {
         planeSummary: PlanarObjectSummary?,
         flatnessRMSMeters: Float? = nil
     ) {
-        guard let library, let id = library.selectedScanID, !indices.isEmpty else { return }
-        let points = library.hygiene.activePoints
+        guard let document, !indices.isEmpty else { return }
+        let id = document.id
+        let points = document.hygiene.activePoints
         var updatedLabels = activeLabels.count == points.count
             ? activeLabels
             : Array(repeating: SemanticClass.unclassified.rawValue, count: points.count)
@@ -137,19 +139,19 @@ public final class BIMAuthoringSession {
 
         let groupID = UUID()
         let seq = activeGroups.filter { $0.semanticClass == semanticClass }.count + 1
-        let floorY = StructuralIntersectionEngine.finishedFloorElevation(from: activeGroups, fallbackMinY: library.selectedScan?.bounds.minY)
+        let floorY = StructuralIntersectionEngine.finishedFloorElevation(from: activeGroups, fallbackMinY: document.metadata.bounds.minY)
         var bimProfile = IFCBIMProfile.makeDefault(
             context: IFCBIMProfile.BuildContext(
                 groupID: groupID,
                 semanticClass: semanticClass,
                 sequenceIndex: seq,
                 planeSummary: planeSummary,
-                jobsite: library.selectedScan?.jobsite ?? JobsiteMetadata(),
+                jobsite: document.metadata.jobsite,
                 floorElevationY: floorY,
                 flatnessRMSMeters: flatnessRMSMeters
             )
         )
-        if let template = library.datum.activeIFCTemplate {
+        if let template = document.templateCatalog.activeTemplate {
             bimProfile = template.apply(to: bimProfile, semanticClass: semanticClass, overwriteExisting: false)
         }
 
@@ -172,17 +174,17 @@ public final class BIMAuthoringSession {
         updatedGroups.insert(group, at: 0)
 
         do {
-            try library.store.saveLabels(updatedLabels, for: id)
-            try library.store.saveGroupIndices(updatedGroupIndices, for: id)
-            try library.store.saveGroups(updatedGroups, for: id)
+            try document.store.saveLabels(updatedLabels, for: id)
+            try document.store.saveGroupIndices(updatedGroupIndices, for: id)
+            try document.store.saveGroups(updatedGroups, for: id)
             activeLabels = updatedLabels
             activeGroupIndices = updatedGroupIndices
             activeGroups = updatedGroups
             selectedGroupID = group.id
             recomputeStructuralTopology()
-            library.statusMessage = "Classified \(indices.count.formatted()) points as \(resolvedName)"
+            document.publishStatus("Classified \(indices.count.formatted()) points as \(resolvedName)")
         } catch {
-            library.errorMessage = error.localizedDescription
+            document.publishError(error.localizedDescription)
         }
     }
 
@@ -196,14 +198,14 @@ public final class BIMAuthoringSession {
             group.bimProfile = profile
         } else {
             let seq = activeGroups.filter { $0.semanticClass == group.semanticClass }.firstIndex(where: { $0.id == group.id }).map { $0 + 1 } ?? 1
-            let floorY = StructuralIntersectionEngine.finishedFloorElevation(from: activeGroups, fallbackMinY: library?.selectedScan?.bounds.minY)
+            let floorY = StructuralIntersectionEngine.finishedFloorElevation(from: activeGroups, fallbackMinY: document?.metadata.bounds.minY)
             group.bimProfile = IFCBIMProfile.makeDefault(
                 context: IFCBIMProfile.BuildContext(
                     groupID: group.id,
                     semanticClass: group.semanticClass,
                     sequenceIndex: seq,
                     planeSummary: group.planeSummary,
-                    jobsite: library?.selectedScan?.jobsite ?? JobsiteMetadata(),
+                    jobsite: document?.metadata.jobsite ?? JobsiteMetadata(),
                     floorElevationY: floorY,
                     deductedOpeningAreaSqM: deductedArea
                 )
@@ -224,8 +226,7 @@ public final class BIMAuthoringSession {
     }
 
     public func updateGroup(_ updated: PointGroup) {
-        guard let library,
-              let scanID = library.selectedScanID,
+        guard let document,
               let idx = activeGroups.firstIndex(where: { $0.id == updated.id }) else {
             return
         }
@@ -237,10 +238,10 @@ public final class BIMAuthoringSession {
         activeGroups[idx] = copy
         recomputeStructuralTopology()
         do {
-            try library.store.saveGroups(activeGroups, for: scanID)
-            library.statusMessage = "Saved BIM data for \(copy.name)"
+            try document.store.saveGroups(activeGroups, for: document.id)
+            document.publishStatus("Saved BIM data for \(copy.name)")
         } catch {
-            library.errorMessage = error.localizedDescription
+            document.publishError(error.localizedDescription)
         }
     }
 
@@ -266,12 +267,12 @@ public final class BIMAuthoringSession {
     }
 
     public func saveMEPRun(_ run: MEPRunPrimitive3D) {
-        guard let library, let id = library.selectedScanID else { return }
+        guard let document else { return }
         var enriched = run
         if enriched.bimProfile == nil {
             let seq = activeMEPRuns.filter { $0.semanticClass == run.semanticClass }.count + 1
-            var created = IFCBIMProfile.makeForMEPRun(enriched, sequenceIndex: seq, jobsite: library.selectedScan?.jobsite ?? JobsiteMetadata())
-            if let template = library.datum.activeIFCTemplate {
+            var created = IFCBIMProfile.makeForMEPRun(enriched, sequenceIndex: seq, jobsite: document.metadata.jobsite)
+            if let template = document.templateCatalog.activeTemplate {
                 created = template.apply(to: created, semanticClass: run.semanticClass, overwriteExisting: false)
             }
             enriched.bimProfile = created
@@ -279,38 +280,37 @@ public final class BIMAuthoringSession {
         var updated = activeMEPRuns
         updated.append(enriched)
         do {
-            try library.store.saveMEPRuns(updated, for: id)
+            try document.store.saveMEPRuns(updated, for: document.id)
             activeMEPRuns = updated
             selectedBIMTarget = .mepRun(enriched.id)
             recomputeStructuralTopology()
-            library.statusMessage = "Added \(enriched.name) (\(enriched.tradeSizeLabel))"
+            document.publishStatus("Added \(enriched.name) (\(enriched.tradeSizeLabel))")
         } catch {
-            library.errorMessage = error.localizedDescription
+            document.publishError(error.localizedDescription)
         }
     }
 
     public func updateMEPRun(_ updated: MEPRunPrimitive3D) {
-        guard let library,
-              let scanID = library.selectedScanID,
+        guard let document,
               let idx = activeMEPRuns.firstIndex(where: { $0.id == updated.id }) else {
             return
         }
         activeMEPRuns[idx] = updated
         recomputeStructuralTopology()
         do {
-            try library.store.saveMEPRuns(activeMEPRuns, for: scanID)
-            library.statusMessage = "Saved IFC data for \(updated.name)"
+            try document.store.saveMEPRuns(activeMEPRuns, for: document.id)
+            document.publishStatus("Saved IFC data for \(updated.name)")
         } catch {
-            library.errorMessage = error.localizedDescription
+            document.publishError(error.localizedDescription)
         }
     }
 
     public func updateOpening(_ updated: WallOpening3D) {
-        guard let library,
-              let scanID = library.selectedScanID,
+        guard let document,
               let idx = activeOpenings.firstIndex(where: { $0.id == updated.id }) else {
             return
         }
+        let scanID = document.id
         activeOpenings[idx] = updated
         if let wallIdx = activeGroups.firstIndex(where: { $0.id == updated.parentWallGroupID || $0.name == updated.parentWallName }),
            var profile = activeGroups[wallIdx].bimProfile {
@@ -319,19 +319,18 @@ public final class BIMAuthoringSession {
                 deductedOpeningAreaSqM: hostedOpeningArea(for: activeGroups[wallIdx])
             )
             activeGroups[wallIdx].bimProfile = profile
-            try? library.store.saveGroups(activeGroups, for: scanID)
+            try? document.store.saveGroups(activeGroups, for: scanID)
         }
         do {
-            try library.store.saveOpenings(activeOpenings, for: scanID)
-            library.statusMessage = "Saved IFC data for \(updated.name)"
+            try document.store.saveOpenings(activeOpenings, for: scanID)
+            document.publishStatus("Saved IFC data for \(updated.name)")
         } catch {
-            library.errorMessage = error.localizedDescription
+            document.publishError(error.localizedDescription)
         }
     }
 
     public func updatePenetration(_ updated: Penetration3D) {
-        guard let library,
-              let scanID = library.selectedScanID,
+        guard let document,
               let idx = activePenetrations.firstIndex(where: { $0.id == updated.id }) else {
             return
         }
@@ -340,19 +339,20 @@ public final class BIMAuthoringSession {
             activePenetrationProfiles[updated.persistenceKey] = profile
         }
         do {
-            try library.store.savePenetrationProfiles(activePenetrationProfiles, for: scanID)
-            library.statusMessage = "Saved IFC data for penetration \(updated.mepRunName)"
+            try document.store.savePenetrationProfiles(activePenetrationProfiles, for: document.id)
+            document.publishStatus("Saved IFC data for penetration \(updated.mepRunName)")
         } catch {
-            library.errorMessage = error.localizedDescription
+            document.publishError(error.localizedDescription)
         }
     }
 
     public func commitAutoClassifyCandidates(_ candidates: [AutoClassifyCandidate]) {
-        guard let library, let scanID = library.selectedScanID else { return }
+        guard let document else { return }
+        let scanID = document.id
         let selected = candidates.filter(\.isSelected)
         guard !selected.isEmpty else { return }
-        let template = library.datum.activeIFCTemplate
-        let points = library.hygiene.activePoints
+        let template = document.templateCatalog.activeTemplate
+        let points = document.hygiene.activePoints
 
         var newGroups: [PointGroup] = []
         var newGroupPointIndices: [[Int]] = []
@@ -418,23 +418,23 @@ public final class BIMAuthoringSession {
 
         do {
             if shift > 0 {
-                try library.store.saveLabels(updatedLabels, for: scanID)
-                try library.store.saveGroupIndices(updatedGroupIDs, for: scanID)
-                try library.store.saveGroups(updatedGroups, for: scanID)
+                try document.store.saveLabels(updatedLabels, for: scanID)
+                try document.store.saveGroupIndices(updatedGroupIDs, for: scanID)
+                try document.store.saveGroups(updatedGroups, for: scanID)
                 activeLabels = updatedLabels
                 activeGroupIndices = updatedGroupIDs
                 activeGroups = updatedGroups
             }
             if !newOpenings.isEmpty {
-                try library.store.saveOpenings(updatedOpenings, for: scanID)
+                try document.store.saveOpenings(updatedOpenings, for: scanID)
                 activeOpenings = updatedOpenings
             }
             if !newMEPRuns.isEmpty {
-                try library.store.saveMEPRuns(updatedMEPRuns, for: scanID)
+                try document.store.saveMEPRuns(updatedMEPRuns, for: scanID)
                 activeMEPRuns = updatedMEPRuns
             }
             if !newPenProfiles.isEmpty {
-                try library.store.savePenetrationProfiles(newPenProfiles, for: scanID)
+                try document.store.savePenetrationProfiles(newPenProfiles, for: scanID)
                 activePenetrationProfiles = newPenProfiles
             }
             recomputeStructuralTopology()
@@ -450,22 +450,23 @@ public final class BIMAuthoringSession {
                 }
             }
             if refreshed {
-                try library.store.saveGroups(activeGroups, for: scanID)
+                try document.store.saveGroups(activeGroups, for: scanID)
             }
             if let first = newGroups.first {
                 selectedBIMTarget = .group(first.id)
             }
-            library.statusMessage = "Committed \(selected.count) auto-classified object\(selected.count == 1 ? "" : "s")"
+            document.publishStatus("Committed \(selected.count) auto-classified object\(selected.count == 1 ? "" : "s")")
         } catch {
-            library.errorMessage = error.localizedDescription
+            document.publishError(error.localizedDescription)
         }
     }
 
     public func applyBulkBIMPatch(_ patch: BIMBulkPatch, to targets: [SelectableBIMTarget]) {
-        guard let library, let scanID = library.selectedScanID, !targets.isEmpty, patch.hasAnyChanges else { return }
+        guard let document, !targets.isEmpty, patch.hasAnyChanges else { return }
+        let scanID = document.id
         let targetSet = Set(targets)
-        let jobsite = library.selectedScan?.jobsite ?? JobsiteMetadata()
-        let floorY = StructuralIntersectionEngine.finishedFloorElevation(from: activeGroups, fallbackMinY: library.selectedScan?.bounds.minY)
+        let jobsite = document.metadata.jobsite
+        let floorY = StructuralIntersectionEngine.finishedFloorElevation(from: activeGroups, fallbackMinY: document.metadata.bounds.minY)
         var modifiedGroups = false
         var modifiedOpenings = false
         var modifiedMEP = false
@@ -519,21 +520,22 @@ public final class BIMAuthoringSession {
         }
 
         do {
-            if modifiedGroups { try library.store.saveGroups(activeGroups, for: scanID) }
-            if modifiedOpenings { try library.store.saveOpenings(activeOpenings, for: scanID) }
-            if modifiedMEP { try library.store.saveMEPRuns(activeMEPRuns, for: scanID) }
-            if modifiedPens { try library.store.savePenetrationProfiles(activePenetrationProfiles, for: scanID) }
+            if modifiedGroups { try document.store.saveGroups(activeGroups, for: scanID) }
+            if modifiedOpenings { try document.store.saveOpenings(activeOpenings, for: scanID) }
+            if modifiedMEP { try document.store.saveMEPRuns(activeMEPRuns, for: scanID) }
+            if modifiedPens { try document.store.savePenetrationProfiles(activePenetrationProfiles, for: scanID) }
             recomputeStructuralTopology()
-            library.statusMessage = "Updated BIM data for \(targets.count) object\(targets.count == 1 ? "" : "s")"
+            document.publishStatus("Updated BIM data for \(targets.count) object\(targets.count == 1 ? "" : "s")")
         } catch {
-            library.errorMessage = error.localizedDescription
+            document.publishError(error.localizedDescription)
         }
     }
 
     public func applyIFCTemplate(_ template: IFCSchemaTemplate, overwriteExisting: Bool = false) {
-        guard let library, let scanID = library.selectedScanID else { return }
-        let jobsite = library.selectedScan?.jobsite ?? JobsiteMetadata()
-        let floorY = StructuralIntersectionEngine.finishedFloorElevation(from: activeGroups, fallbackMinY: library.selectedScan?.bounds.minY)
+        guard let document else { return }
+        let scanID = document.id
+        let jobsite = document.metadata.jobsite
+        let floorY = StructuralIntersectionEngine.finishedFloorElevation(from: activeGroups, fallbackMinY: document.metadata.bounds.minY)
         var modifiedGroups = false
         var modifiedOpenings = false
         var modifiedMEP = false
@@ -573,24 +575,25 @@ public final class BIMAuthoringSession {
         }
 
         if let templateCRS = template.defaultSpatialReference,
-           library.datum.activeSpatialReference.loGeoRefLevel == .loGeoRef10 {
-            library.datum.updateSpatialReference(templateCRS)
+           document.datum.activeSpatialReference.loGeoRefLevel == .loGeoRef10 {
+            document.datum.updateSpatialReference(templateCRS)
         }
 
         do {
-            if modifiedGroups { try library.store.saveGroups(activeGroups, for: scanID) }
-            if modifiedOpenings { try library.store.saveOpenings(activeOpenings, for: scanID) }
-            if modifiedMEP { try library.store.saveMEPRuns(activeMEPRuns, for: scanID) }
-            if modifiedPens { try library.store.savePenetrationProfiles(activePenetrationProfiles, for: scanID) }
+            if modifiedGroups { try document.store.saveGroups(activeGroups, for: scanID) }
+            if modifiedOpenings { try document.store.saveOpenings(activeOpenings, for: scanID) }
+            if modifiedMEP { try document.store.saveMEPRuns(activeMEPRuns, for: scanID) }
+            if modifiedPens { try document.store.savePenetrationProfiles(activePenetrationProfiles, for: scanID) }
             recomputeStructuralTopology()
-            library.statusMessage = "Applied IFC template '\(template.name)' to scan"
+            document.publishStatus("Applied IFC template '\(template.name)' to scan")
         } catch {
-            library.errorMessage = error.localizedDescription
+            document.publishError(error.localizedDescription)
         }
     }
 
     public func deleteBIMTargets(_ targets: [SelectableBIMTarget]) {
-        guard let library, let scanID = library.selectedScanID, !targets.isEmpty else { return }
+        guard let document, !targets.isEmpty else { return }
+        let scanID = document.id
 
         var removeGroupIDs = Set<UUID>()
         var removeOpeningIDs = Set<UUID>()
@@ -701,19 +704,19 @@ public final class BIMAuthoringSession {
 
         do {
             if modifiedGroups {
-                try library.store.saveGroups(activeGroups, for: scanID)
-                try library.store.saveGroupIndices(activeGroupIndices, for: scanID)
-                try library.store.saveLabels(activeLabels, for: scanID)
+                try document.store.saveGroups(activeGroups, for: scanID)
+                try document.store.saveGroupIndices(activeGroupIndices, for: scanID)
+                try document.store.saveLabels(activeLabels, for: scanID)
             }
-            if modifiedOpenings { try library.store.saveOpenings(activeOpenings, for: scanID) }
-            if modifiedMEP { try library.store.saveMEPRuns(activeMEPRuns, for: scanID) }
+            if modifiedOpenings { try document.store.saveOpenings(activeOpenings, for: scanID) }
+            if modifiedMEP { try document.store.saveMEPRuns(activeMEPRuns, for: scanID) }
             if modifiedPens {
-                try library.store.saveSuppressedPenetrations(suppressedPenetrationKeys, for: scanID)
-                try library.store.savePenetrationProfiles(activePenetrationProfiles, for: scanID)
+                try document.store.saveSuppressedPenetrations(suppressedPenetrationKeys, for: scanID)
+                try document.store.savePenetrationProfiles(activePenetrationProfiles, for: scanID)
             }
-            library.statusMessage = "Removed \(removedCount) IFC object\(removedCount == 1 ? "" : "s") — all \(library.hygiene.activePoints.count.formatted()) scan points kept"
+            document.publishStatus("Removed \(removedCount) IFC object\(removedCount == 1 ? "" : "s") — all \(document.hygiene.activePoints.count.formatted()) scan points kept")
         } catch {
-            library.errorMessage = error.localizedDescription
+            document.publishError(error.localizedDescription)
         }
     }
 
@@ -727,12 +730,12 @@ public final class BIMAuthoringSession {
     }
 
     public func reclassifyGroup(id groupID: UUID, to newClass: SemanticClass) {
-        guard let library,
-              let scanID = library.selectedScanID,
+        guard let document,
               let idx = activeGroups.firstIndex(where: { $0.id == groupID }) else {
             return
         }
-        let points = library.hygiene.activePoints
+        let scanID = document.id
+        let points = document.hygiene.activePoints
         var group = activeGroups[idx]
         group.semanticClass = newClass
         let encoded = UInt16(idx + 1)
@@ -744,8 +747,8 @@ public final class BIMAuthoringSession {
                 updatedLabels[i] = newClass.rawValue
             }
         }
-        let floorY = StructuralIntersectionEngine.finishedFloorElevation(from: activeGroups, fallbackMinY: library.selectedScan?.bounds.minY)
-        let jobsite = library.selectedScan?.jobsite ?? JobsiteMetadata()
+        let floorY = StructuralIntersectionEngine.finishedFloorElevation(from: activeGroups, fallbackMinY: document.metadata.bounds.minY)
+        let jobsite = document.metadata.jobsite
         if var profile = group.bimProfile {
             profile.reclassify(to: newClass, planeSummary: group.planeSummary, jobsite: jobsite, floorElevationY: floorY)
             group.bimProfile = profile
@@ -766,32 +769,33 @@ public final class BIMAuthoringSession {
         activeLabels = updatedLabels
         recomputeStructuralTopology()
         do {
-            try library.store.saveLabels(updatedLabels, for: scanID)
-            try library.store.saveGroups(activeGroups, for: scanID)
-            library.statusMessage = "Reclassified \(group.name) to \(newClass.ifcDisplayTitle)"
+            try document.store.saveLabels(updatedLabels, for: scanID)
+            try document.store.saveGroups(activeGroups, for: scanID)
+            document.publishStatus("Reclassified \(group.name) to \(newClass.ifcDisplayTitle)")
         } catch {
-            library.errorMessage = error.localizedDescription
+            document.publishError(error.localizedDescription)
         }
     }
 
     public func deleteMEPRun(id runID: UUID) {
-        guard let library, let scanID = library.selectedScanID else { return }
+        guard let document else { return }
         if case let .mepRun(selID) = selectedBIMTarget, selID == runID {
             selectedBIMTarget = nil
         }
         activeMEPRuns.removeAll { $0.id == runID }
         recomputeStructuralTopology()
         do {
-            try library.store.saveMEPRuns(activeMEPRuns, for: scanID)
+            try document.store.saveMEPRuns(activeMEPRuns, for: document.id)
         } catch {
-            library.errorMessage = error.localizedDescription
+            document.publishError(error.localizedDescription)
         }
     }
 
     public func runDemoMEPExtraction() {
-        guard let library, let id = library.selectedScanID else { return }
-        let points = library.hygiene.activePoints
-        let floorY = StructuralIntersectionEngine.finishedFloorElevation(from: activeGroups, fallbackMinY: library.selectedScan?.bounds.minY) ?? 0.0
+        guard let document else { return }
+        let id = document.id
+        let points = document.hygiene.activePoints
+        let floorY = StructuralIntersectionEngine.finishedFloorElevation(from: activeGroups, fallbackMinY: document.metadata.bounds.minY) ?? 0.0
         var newRuns: [MEPRunPrimitive3D] = []
 
         for (i, cx) in [Float(-0.36), Float(-0.24), Float(-0.12)].enumerated() {
@@ -843,7 +847,7 @@ public final class BIMAuthoringSession {
             newRuns.append(duct)
         }
 
-        let jobsite = library.selectedScan?.jobsite ?? JobsiteMetadata()
+        let jobsite = document.metadata.jobsite
         for idx in 0 ..< newRuns.count {
             let seq = newRuns[0 ... idx].filter { $0.semanticClass == newRuns[idx].semanticClass }.count
             newRuns[idx].bimProfile = IFCBIMProfile.makeForMEPRun(newRuns[idx], sequenceIndex: seq, jobsite: jobsite)
@@ -907,14 +911,14 @@ public final class BIMAuthoringSession {
         }
 
         do {
-            try library.store.saveGroups(updatedGroups, for: id)
-            try library.store.saveMEPRuns(newRuns, for: id)
+            try document.store.saveGroups(updatedGroups, for: id)
+            try document.store.saveMEPRuns(newRuns, for: id)
             activeGroups = updatedGroups
             activeMEPRuns = newRuns
             recomputeStructuralTopology()
-            library.statusMessage = "Extracted \(newRuns.count) MEP runs, \(activeBanks.count) bank(s), \(activePenetrations.count) penetration(s)"
+            document.publishStatus("Extracted \(newRuns.count) MEP runs, \(activeBanks.count) bank(s), \(activePenetrations.count) penetration(s)")
         } catch {
-            library.errorMessage = error.localizedDescription
+            document.publishError(error.localizedDescription)
         }
     }
 
@@ -924,23 +928,24 @@ public final class BIMAuthoringSession {
         wallName: String,
         wallGroupID: UUID? = nil
     ) -> [WallOpening3D] {
-        guard let library, let id = library.selectedScanID else { return [] }
-        let fallbackMinY = library.selectedScan?.bounds.minY
+        guard let document else { return [] }
+        let id = document.id
+        let fallbackMinY = document.metadata.bounds.minY
         let floorY = StructuralIntersectionEngine.finishedFloorElevation(from: activeGroups, fallbackMinY: fallbackMinY)
         let detected = WallOpeningDetector.detectOpenings(
             on: plane,
-            in: library.hygiene.activePoints,
+            in: document.hygiene.activePoints,
             wallName: wallName,
             wallGroupID: wallGroupID,
             floorElevationY: floorY
         )
         guard !detected.isEmpty else {
-            library.statusMessage = "No Door or Window openings detected on this wall."
+            document.publishStatus("No Door or Window openings detected on this wall.")
             return []
         }
 
         var merged = activeOpenings
-        let jobsite = library.selectedScan?.jobsite ?? JobsiteMetadata()
+        let jobsite = document.metadata.jobsite
         for var opening in detected {
             let newCenter = opening.corners.reduce(SIMD3<Float>.zero, +) / Float(max(opening.corners.count, 1))
             let exists = merged.contains { existing in
@@ -957,25 +962,25 @@ public final class BIMAuthoringSession {
         }
 
         do {
-            try library.store.saveOpenings(merged, for: id)
+            try document.store.saveOpenings(merged, for: id)
             activeOpenings = merged
-            library.statusMessage = "Detected \(detected.count) opening(s) on \(wallName)"
+            document.publishStatus("Detected \(detected.count) opening(s) on \(wallName)")
         } catch {
-            library.errorMessage = error.localizedDescription
+            document.publishError(error.localizedDescription)
         }
         return detected
     }
 
     public func deleteOpening(id openingID: UUID) {
-        guard let library, let scanID = library.selectedScanID else { return }
+        guard let document else { return }
         if case let .opening(selID) = selectedBIMTarget, selID == openingID {
             selectedBIMTarget = nil
         }
         activeOpenings.removeAll { $0.id == openingID }
         do {
-            try library.store.saveOpenings(activeOpenings, for: scanID)
+            try document.store.saveOpenings(activeOpenings, for: document.id)
         } catch {
-            library.errorMessage = error.localizedDescription
+            document.publishError(error.localizedDescription)
         }
     }
 
@@ -987,27 +992,27 @@ public final class BIMAuthoringSession {
     public func analyzeIFCConstraints(config: IFCConstraintConfig = IFCConstraintConfig()) -> IFCRegularizationReport {
         let report = IFCConstraintSolver.analyze(
             groups: activeGroups,
-            scanPoints: library?.hygiene.activePoints ?? [],
+            scanPoints: document?.hygiene.activePoints ?? [],
             config: config
         )
         activeRegularizationReport = report
-        library?.statusMessage = "Phase E: \(report.verifiedCount) verified snaps, \(report.varianceCount) variances, \(report.relationships.count) IFC links"
+        document?.publishStatus("Phase E: \(report.verifiedCount) verified snaps, \(report.varianceCount) variances, \(report.relationships.count) IFC links")
         return report
     }
 
     public func applyIFCConstraintProposals(acceptedIDs: Set<UUID>) {
-        guard let library, let scanID = library.selectedScanID, let report = activeRegularizationReport else { return }
+        guard let document, let report = activeRegularizationReport else { return }
         activeGroups = report.applyAccepted(to: activeGroups, acceptedIDs: acceptedIDs)
         recomputeStructuralTopology()
         activeRegularizationReport = IFCConstraintSolver.analyze(
             groups: activeGroups,
-            scanPoints: library.hygiene.activePoints
+            scanPoints: document.hygiene.activePoints
         )
         do {
-            try library.store.saveGroups(activeGroups, for: scanID)
-            library.statusMessage = "Applied \(acceptedIDs.count) verified IFC constraint snap(s)"
+            try document.store.saveGroups(activeGroups, for: document.id)
+            document.publishStatus("Applied \(acceptedIDs.count) verified IFC constraint snap(s)")
         } catch {
-            library.errorMessage = error.localizedDescription
+            document.publishError(error.localizedDescription)
         }
     }
 }

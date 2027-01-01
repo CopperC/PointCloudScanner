@@ -1,8 +1,8 @@
 import SwiftUI
 
 struct VerifyTabInspectorView: View {
-    @Bindable var viewModel: ScanLibraryViewModel
-    let scan: ScanMetadata
+    @Bindable var document: ScanDocumentSession
+    @Binding var unitSystem: MeasurementUnitSystem
     @Binding var state: VerifyTabState
     @Binding var modelState: ModelTabState
     let onSelectTool: (ViewerToolTab) -> Void
@@ -31,7 +31,10 @@ struct VerifyTabInspectorView: View {
     }
 
     private var previewControls: some View {
-        let summary = viewModel.bim.bimReadinessSummary
+        let hygiene = document.hygiene
+        let bim = document.bim
+        let scan = document.metadata
+        let summary = bim.bimReadinessSummary
         return VStack(alignment: .leading, spacing: 12) {
             Text("Export Preview Mode")
                 .font(.caption.bold())
@@ -44,8 +47,8 @@ struct VerifyTabInspectorView: View {
             .pickerStyle(.segmented)
             .onChange(of: state.inspectViewMode) { _, newMode in
                 if newMode == .mesh {
-                    viewModel.hygiene.ensureMeshAvailable()
-                    if viewModel.hygiene.activeMesh?.hasUVTexture == true, viewModel.hygiene.activeMeshTextureJPEG != nil {
+                    hygiene.ensureMeshAvailable()
+                    if hygiene.activeMesh?.hasUVTexture == true, hygiene.activeMeshTextureJPEG != nil {
                         state.meshDisplayMode = .textured
                     }
                 }
@@ -61,7 +64,7 @@ struct VerifyTabInspectorView: View {
                     .pickerStyle(.segmented)
 
                     HStack(spacing: 8) {
-                        if let mesh = viewModel.hygiene.activeMesh {
+                        if let mesh = hygiene.activeMesh {
                             Text("\(mesh.triangleCount.formatted()) triangles")
                                 .font(.caption2.monospacedDigit())
                                 .foregroundStyle(.secondary)
@@ -78,15 +81,15 @@ struct VerifyTabInspectorView: View {
                 .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
             }
 
-            if !viewModel.hygiene.activeRoomPlanPriors.isEmpty || (viewModel.hygiene.activeMesh?.classifiedTriangleCount ?? 0) > 0 {
+            if !hygiene.activeRoomPlanPriors.isEmpty || (hygiene.activeMesh?.classifiedTriangleCount ?? 0) > 0 {
                 HStack(spacing: 8) {
-                    if let meshCls = viewModel.hygiene.activeMesh?.classifiedTriangleCount, meshCls > 0 {
+                    if let meshCls = hygiene.activeMesh?.classifiedTriangleCount, meshCls > 0 {
                         Label("AR Mesh Labels", systemImage: "cube.fill")
                             .font(.caption2.bold())
                             .foregroundStyle(.cyan)
                     }
-                    if !viewModel.hygiene.activeRoomPlanPriors.isEmpty {
-                        Label("\(viewModel.hygiene.activeRoomPlanPriors.count) RoomPlan", systemImage: "cabinet.fill")
+                    if !hygiene.activeRoomPlanPriors.isEmpty {
+                        Label("\(hygiene.activeRoomPlanPriors.count) RoomPlan", systemImage: "cabinet.fill")
                             .font(.caption2.bold())
                             .foregroundStyle(.purple)
                     }
@@ -109,11 +112,12 @@ struct VerifyTabInspectorView: View {
             .padding(.vertical, 7)
             .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
 
-            if let target = viewModel.bim.selectedBIMTarget,
-               let element = ViewerBIMElementHelper.resolveSelectedElement(target, in: viewModel) {
+            if let target = bim.selectedBIMTarget,
+               let element = ViewerBIMElementHelper.resolveSelectedElement(target, in: bim) {
                 SelectedBIMElementCardView(
-                    viewModel: viewModel,
+                    bim: bim,
                     scan: scan,
+                    unitSystem: unitSystem,
                     element: element,
                     isReadOnly: true,
                     onInspect: onInspectElement,
@@ -126,7 +130,7 @@ struct VerifyTabInspectorView: View {
 
             if state.inspectViewMode != .pointCloudOnly {
                 UnifiedBIMObjectListView(
-                    viewModel: viewModel,
+                    bim: bim,
                     scan: scan,
                     isReadOnly: true,
                     modelState: $modelState,
@@ -178,14 +182,14 @@ struct VerifyTabInspectorView: View {
 
                         if state.showTopologyOverlay {
                             HStack(spacing: 8) {
-                                if let topo = viewModel.hygiene.activeTopology {
+                                if let topo = hygiene.activeTopology {
                                     Text("\(topo.patches.count) patches")
                                         .font(.caption2.bold().monospacedDigit())
                                         .foregroundStyle(.secondary)
                                     topologyLegendDot(color: Color(red: 0.25, green: 0.91, blue: 0.58), label: "Interior")
                                     topologyLegendDot(color: Color(red: 1.0, green: 0.66, blue: 0.19), label: "Exterior")
                                     topologyLegendDot(color: Color(red: 0.73, green: 0.53, blue: 1.0), label: "Free")
-                                } else if viewModel.hygiene.isBuildingTopology {
+                                } else if hygiene.isBuildingTopology {
                                     ProgressView()
                                         .scaleEffect(0.7)
                                     Text("Analyzing topology…")
@@ -194,13 +198,13 @@ struct VerifyTabInspectorView: View {
                                 }
                                 Spacer()
                                 Button {
-                                    viewModel.hygiene.rebuildActiveTopology(force: true)
+                                    hygiene.rebuildActiveTopology(force: true)
                                 } label: {
                                     Image(systemName: "arrow.clockwise")
                                         .font(.caption2)
                                 }
                                 .buttonStyle(.borderless)
-                                .disabled(viewModel.hygiene.isBuildingTopology)
+                                .disabled(hygiene.isBuildingTopology)
                             }
                         }
                     }
@@ -217,7 +221,7 @@ struct VerifyTabInspectorView: View {
 
     private var measureControls: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Picker("Units", selection: $viewModel.unitSystem) {
+            Picker("Units", selection: $unitSystem) {
                 ForEach(MeasurementUnitSystem.allCases) { unit in
                     Text(unit.title).tag(unit)
                 }
@@ -235,24 +239,24 @@ struct VerifyTabInspectorView: View {
                 .font(.caption.bold())
             }
 
-            if viewModel.activeMeasurements.isEmpty {
+            if document.activeMeasurements.isEmpty {
                 Text("No measurements recorded yet.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .padding(.top, 4)
             } else {
-                ForEach(viewModel.activeMeasurements) { m in
+                ForEach(document.activeMeasurements) { m in
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(m.label)
                                 .font(.subheadline.weight(.medium))
-                            Text(m.formattedDistance(unitSystem: viewModel.unitSystem))
+                            Text(m.formattedDistance(unitSystem: unitSystem))
                                 .font(.headline.monospacedDigit())
                                 .foregroundStyle(.tint)
                         }
                         Spacer()
                         Button(role: .destructive) {
-                            viewModel.deleteMeasurement(id: m.id)
+                            document.deleteMeasurement(id: m.id)
                         } label: {
                             Image(systemName: "trash")
                         }
@@ -266,11 +270,10 @@ struct VerifyTabInspectorView: View {
     }
 
     private var qaLOAControls: some View {
-        let summary = viewModel.bim.bimReadinessSummary
-        let groupCount = viewModel.bim.activeGroups.count
-        let openingCount = viewModel.bim.activeOpenings.count
-        let mepCount = viewModel.bim.activeMEPRuns.count
-        let penCount = viewModel.bim.activePenetrations.count
+        let bim = document.bim
+        let datum = document.datum
+        let hygiene = document.hygiene
+        let summary = bim.bimReadinessSummary
 
         return VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 6) {
@@ -282,16 +285,16 @@ struct VerifyTabInspectorView: View {
                 qaMetricRow(label: "APS / BIM Data Ready", value: "\(summary.apsReady)", accent: .green)
                 qaMetricRow(label: "Needs Office Infill", value: "\(summary.needsInfill)", accent: summary.needsInfill > 0 ? .orange : .secondary)
                 Divider()
-                qaMetricRow(label: "Planar / Architectural Groups", value: "\(groupCount)")
-                qaMetricRow(label: "Hosted Doors & Windows", value: "\(openingCount)")
-                qaMetricRow(label: "MEP Runs (Pipe / Conduit / Duct)", value: "\(mepCount)")
-                qaMetricRow(label: "Wall / Slab Penetrations", value: "\(penCount)")
-                qaMetricRow(label: "Active 3D Measurements", value: "\(viewModel.activeMeasurements.count)")
+                qaMetricRow(label: "Planar / Architectural Groups", value: "\(bim.activeGroups.count)")
+                qaMetricRow(label: "Hosted Doors & Windows", value: "\(bim.activeOpenings.count)")
+                qaMetricRow(label: "MEP Runs (Pipe / Conduit / Duct)", value: "\(bim.activeMEPRuns.count)")
+                qaMetricRow(label: "Wall / Slab Penetrations", value: "\(bim.activePenetrations.count)")
+                qaMetricRow(label: "Active 3D Measurements", value: "\(document.activeMeasurements.count)")
             }
             .padding(10)
             .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
 
-            if let quality = (viewModel.selectedScan ?? scan).captureQuality {
+            if let quality = document.metadata.captureQuality {
                 VStack(alignment: .leading, spacing: 6) {
                     Label("Capture Integrity Attestation", systemImage: "sensor.fill")
                         .font(.caption.bold())
@@ -311,7 +314,7 @@ struct VerifyTabInspectorView: View {
                         .font(.caption.bold())
                         .foregroundStyle(.tint)
                     Spacer()
-                    if let qa = viewModel.datum.activeQAReport {
+                    if let qa = datum.activeQAReport {
                         Text(qa.overallLOA.rawValue)
                             .font(.caption2.bold())
                             .padding(.horizontal, 7)
@@ -320,7 +323,7 @@ struct VerifyTabInspectorView: View {
                     }
                 }
 
-                if let ref = viewModel.datum.activeReferenceBIM, !ref.isEmpty {
+                if let ref = datum.activeReferenceBIM, !ref.isEmpty {
                     Picker("Trade Tolerance", selection: $state.customQAToleranceMM) {
                         Text("USIBD").tag(Float?.none)
                         Text("±5 mm").tag(Float?(5.0))
@@ -331,13 +334,13 @@ struct VerifyTabInspectorView: View {
 
                     Button {
                         let tolMeters = state.customQAToleranceMM.map { $0 / 1000.0 }
-                        if let report = viewModel.datum.runScanToBIMDeviationQA(customToleranceMeters: tolMeters) {
+                        if let report = datum.runScanToBIMDeviationQA(customToleranceMeters: tolMeters) {
                             let url = FileManager.default.temporaryDirectory
-                                .appendingPathComponent("LOA_Report_\(scan.id.uuidString.prefix(8)).csv")
+                                .appendingPathComponent("LOA_Report_\(document.id.uuidString.prefix(8)).csv")
                             try? Data(report.toCSV().utf8).write(to: url, options: .atomic)
                             state.exportedLOACSVURL = url
                             state.pointDeviations = DeviationLOAEngine.computePointDeviationBytes(
-                                scanPoints: viewModel.hygiene.activePoints,
+                                scanPoints: hygiene.activePoints,
                                 reference: ref
                             )
                             onPresentReport(ActivityReport(
@@ -367,9 +370,9 @@ struct VerifyTabInspectorView: View {
                     .controlSize(.small)
 
                     Button {
-                        if state.pointDeviations.count != viewModel.hygiene.activePoints.count {
+                        if state.pointDeviations.count != hygiene.activePoints.count {
                             state.pointDeviations = DeviationLOAEngine.computePointDeviationBytes(
-                                scanPoints: viewModel.hygiene.activePoints,
+                                scanPoints: hygiene.activePoints,
                                 reference: ref
                             )
                         }
@@ -394,7 +397,7 @@ struct VerifyTabInspectorView: View {
                         .font(.caption2.bold())
                     }
 
-                    if let qa = viewModel.datum.activeQAReport {
+                    if let qa = datum.activeQAReport {
                         Divider()
                         qaMetricRow(label: "Reference Model", value: qa.referenceFilename)
                         qaMetricRow(label: "Global RMS / P95", value: String(format: "%.1f / %.1f mm", qa.globalRMSMeters * 1000.0, qa.globalP95AbsMeters * 1000.0))
