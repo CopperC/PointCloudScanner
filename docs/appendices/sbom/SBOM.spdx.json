@@ -1,0 +1,502 @@
+{
+  "spdxVersion": "SPDX-2.3",
+  "dataLicense": "CC0-1.0",
+  "SPDXID": "SPDXRef-DOCUMENT",
+  "name": "PointCloudScanner-RealityGeometryKernel-1.0.0-SBOM",
+  "documentNamespace": "https://appdev.local/spdx/PointCloudScanner/caa2702f-1d78-4945-b3c6-93a177d9a1b7",
+  "creationInfo": {
+    "created": "2026-12-31T21:52:51Z",
+    "creators": [
+      "Tool: PointCloudScanner-generate_sbom.sh-1.2.0"
+    ]
+  },
+  "hasExtractedLicensingInfos": [
+    {
+      "licenseId": "LicenseRef-Apple-Xcode-SDK",
+      "name": "Apple Xcode and Apple SDKs Agreement",
+      "extractedText": "Governed by the Apple Xcode and Apple SDKs License Agreement."
+    }
+  ],
+  "packages": [
+    {
+      "SPDXID": "SPDXRef-Application-PointCloudScanner",
+      "name": "PointCloudScanner",
+      "versionInfo": "1.0.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "primaryPackagePurpose": "APPLICATION",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-InternalSwiftPM-RealityGeometryCore",
+      "name": "RealityGeometryCore",
+      "versionInfo": "1.0.0",
+      "supplier": "Organization: AppDev (First-Party Internal)",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "primaryPackagePurpose": "LIBRARY",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "comment": "Pure-Swift models, voxel hygiene, WKT2/Helmert datum, topology graph, planar/MEP/auto-classify engines, synthetic QA"
+    },
+    {
+      "SPDXID": "SPDXRef-InternalSwiftPM-RealityGeometryIFC",
+      "name": "RealityGeometryIFC",
+      "versionInfo": "1.0.0",
+      "supplier": "Organization: AppDev (First-Party Internal)",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "primaryPackagePurpose": "LIBRARY",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "comment": "Pure-Swift ISO 10303-21 IFC4 & STEP AP242 exporters plus LAS 1.4, E57, PLY, USDZ, OBJ, XYZ, CSV, PTS, and RCP I/O"
+    },
+    {
+      "SPDXID": "SPDXRef-InternalSwiftPM-RealityGeometryMedia",
+      "name": "RealityGeometryMedia",
+      "versionInfo": "1.0.0",
+      "supplier": "Organization: AppDev (First-Party Internal)",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "primaryPackagePurpose": "LIBRARY",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "comment": "Cross-Apple (CoreGraphics/ImageIO/Vision) UV mesh texture baker and on-device Vision prior analyzer"
+    },
+    {
+      "SPDXID": "SPDXRef-AppleSDK-SwiftUI",
+      "name": "SwiftUI",
+      "versionInfo": "iOS 18.0+ / SDK 27.3",
+      "supplier": "Organization: Apple Inc.",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "primaryPackagePurpose": "FRAMEWORK",
+      "licenseConcluded": "LicenseRef-Apple-Xcode-SDK",
+      "licenseDeclared": "LicenseRef-Apple-Xcode-SDK",
+      "copyrightText": "Copyright Apple Inc.",
+      "comment": "Apple UI framework for adaptive iOS and iPadOS interfaces"
+    },
+    {
+      "SPDXID": "SPDXRef-AppleSDK-UIKit",
+      "name": "UIKit",
+      "versionInfo": "iOS 18.0+ / SDK 27.3",
+      "supplier": "Organization: Apple Inc.",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "primaryPackagePurpose": "FRAMEWORK",
+      "licenseConcluded": "LicenseRef-Apple-Xcode-SDK",
+      "licenseDeclared": "LicenseRef-Apple-Xcode-SDK",
+      "copyrightText": "Copyright Apple Inc.",
+      "comment": "iOS/iPadOS view hosting, gesture recognizers, thumbnail rendering, and device idiom APIs"
+    },
+    {
+      "SPDXID": "SPDXRef-AppleSDK-Metal",
+      "name": "Metal",
+      "versionInfo": "iOS 18.0+ / SDK 27.3",
+      "supplier": "Organization: Apple Inc.",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "primaryPackagePurpose": "FRAMEWORK",
+      "licenseConcluded": "LicenseRef-Apple-Xcode-SDK",
+      "licenseDeclared": "LicenseRef-Apple-Xcode-SDK",
+      "copyrightText": "Copyright Apple Inc.",
+      "comment": "GPU point cloud, lit/textured mesh, translucent plane, and wireframe rendering pipeline"
+    },
+    {
+      "SPDXID": "SPDXRef-AppleSDK-MetalKit",
+      "name": "MetalKit",
+      "versionInfo": "iOS 18.0+ / SDK 27.3",
+      "supplier": "Organization: Apple Inc.",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "primaryPackagePurpose": "FRAMEWORK",
+      "licenseConcluded": "LicenseRef-Apple-Xcode-SDK",
+      "licenseDeclared": "LicenseRef-Apple-Xcode-SDK",
+      "copyrightText": "Copyright Apple Inc.",
+      "comment": "MTKView rendering surface and Metal lifecycle delegate"
+    },
+    {
+      "SPDXID": "SPDXRef-AppleSDK-ARKit",
+      "name": "ARKit",
+      "versionInfo": "iOS 18.0+ / SDK 27.3",
+      "supplier": "Organization: Apple Inc.",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "primaryPackagePurpose": "FRAMEWORK",
+      "licenseConcluded": "LicenseRef-Apple-Xcode-SDK",
+      "licenseDeclared": "LicenseRef-Apple-Xcode-SDK",
+      "copyrightText": "Copyright Apple Inc.",
+      "comment": "LiDAR sceneDepth/smoothedSceneDepth capture, .meshWithClassification, ARAnchor submaps, ARWorldMap resume, and keyframes"
+    },
+    {
+      "SPDXID": "SPDXRef-AppleSDK-RoomPlan",
+      "name": "RoomPlan",
+      "versionInfo": "iOS 18.0+ / SDK 27.3",
+      "supplier": "Organization: Apple Inc.",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "primaryPackagePurpose": "FRAMEWORK",
+      "licenseConcluded": "LicenseRef-Apple-Xcode-SDK",
+      "licenseDeclared": "LicenseRef-Apple-Xcode-SDK",
+      "copyrightText": "Copyright Apple Inc.",
+      "comment": "Optional hybrid CapturedRoom neural priors for cabinetry/casework, appliances, and fixtures on LiDAR Pro devices"
+    },
+    {
+      "SPDXID": "SPDXRef-AppleSDK-Vision",
+      "name": "Vision",
+      "versionInfo": "iOS 18.0+ / SDK 27.3",
+      "supplier": "Organization: Apple Inc.",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "primaryPackagePurpose": "FRAMEWORK",
+      "licenseConcluded": "LicenseRef-Apple-Xcode-SDK",
+      "licenseDeclared": "LicenseRef-Apple-Xcode-SDK",
+      "copyrightText": "Copyright Apple Inc.",
+      "comment": "On-device Neural Engine FeaturePrint clustering, image classification, and OCR nameplate tags"
+    },
+    {
+      "SPDXID": "SPDXRef-AppleSDK-AVFoundation",
+      "name": "AVFoundation",
+      "versionInfo": "iOS 18.0+ / SDK 27.3",
+      "supplier": "Organization: Apple Inc.",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "primaryPackagePurpose": "FRAMEWORK",
+      "licenseConcluded": "LicenseRef-Apple-Xcode-SDK",
+      "licenseDeclared": "LicenseRef-Apple-Xcode-SDK",
+      "copyrightText": "Copyright Apple Inc.",
+      "comment": "Rear LED torch control for dark mechanical rooms, closets, and plenums"
+    },
+    {
+      "SPDXID": "SPDXRef-AppleSDK-CoreGraphics",
+      "name": "CoreGraphics",
+      "versionInfo": "iOS 18.0+ / SDK 27.3",
+      "supplier": "Organization: Apple Inc.",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "primaryPackagePurpose": "FRAMEWORK",
+      "licenseConcluded": "LicenseRef-Apple-Xcode-SDK",
+      "licenseDeclared": "LicenseRef-Apple-Xcode-SDK",
+      "copyrightText": "Copyright Apple Inc.",
+      "comment": "UV atlas rasterization and thumbnail bitmap rendering"
+    },
+    {
+      "SPDXID": "SPDXRef-AppleSDK-ImageIO",
+      "name": "ImageIO",
+      "versionInfo": "iOS 18.0+ / SDK 27.3",
+      "supplier": "Organization: Apple Inc.",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "primaryPackagePurpose": "FRAMEWORK",
+      "licenseConcluded": "LicenseRef-Apple-Xcode-SDK",
+      "licenseDeclared": "LicenseRef-Apple-Xcode-SDK",
+      "copyrightText": "Copyright Apple Inc.",
+      "comment": "Lossless/JPEG decoding and upright EXIF orientation metadata preservation"
+    },
+    {
+      "SPDXID": "SPDXRef-AppleSDK-CoreImage",
+      "name": "CoreImage",
+      "versionInfo": "iOS 18.0+ / SDK 27.3",
+      "supplier": "Organization: Apple Inc.",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "primaryPackagePurpose": "FRAMEWORK",
+      "licenseConcluded": "LicenseRef-Apple-Xcode-SDK",
+      "licenseDeclared": "LicenseRef-Apple-Xcode-SDK",
+      "copyrightText": "Copyright Apple Inc.",
+      "comment": "JPEG encoding of posed high-resolution camera keyframes"
+    },
+    {
+      "SPDXID": "SPDXRef-AppleSDK-Accelerate",
+      "name": "Accelerate",
+      "versionInfo": "iOS 18.0+ / SDK 27.3",
+      "supplier": "Organization: Apple Inc.",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "primaryPackagePurpose": "FRAMEWORK",
+      "licenseConcluded": "LicenseRef-Apple-Xcode-SDK",
+      "licenseDeclared": "LicenseRef-Apple-Xcode-SDK",
+      "copyrightText": "Copyright Apple Inc.",
+      "comment": "Apple Silicon vector/linear algebra acceleration support"
+    },
+    {
+      "SPDXID": "SPDXRef-AppleSDK-CryptoKit",
+      "name": "CryptoKit",
+      "versionInfo": "iOS 18.0+ / SDK 27.3",
+      "supplier": "Organization: Apple Inc.",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "primaryPackagePurpose": "FRAMEWORK",
+      "licenseConcluded": "LicenseRef-Apple-Xcode-SDK",
+      "licenseDeclared": "LicenseRef-Apple-Xcode-SDK",
+      "copyrightText": "Copyright Apple Inc.",
+      "comment": "SHA-256 integrity hashing for exported assets and upload manifests"
+    },
+    {
+      "SPDXID": "SPDXRef-AppleSDK-UniformTypeIdentifiers",
+      "name": "UniformTypeIdentifiers",
+      "versionInfo": "iOS 18.0+ / SDK 27.3",
+      "supplier": "Organization: Apple Inc.",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "primaryPackagePurpose": "FRAMEWORK",
+      "licenseConcluded": "LicenseRef-Apple-Xcode-SDK",
+      "licenseDeclared": "LicenseRef-Apple-Xcode-SDK",
+      "copyrightText": "Copyright Apple Inc.",
+      "comment": "File type declarations for export and Files app import"
+    },
+    {
+      "SPDXID": "SPDXRef-AppleSDK-simd",
+      "name": "simd",
+      "versionInfo": "iOS 18.0+ / SDK 27.3",
+      "supplier": "Organization: Apple Inc.",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "primaryPackagePurpose": "FRAMEWORK",
+      "licenseConcluded": "LicenseRef-Apple-Xcode-SDK",
+      "licenseDeclared": "LicenseRef-Apple-Xcode-SDK",
+      "copyrightText": "Copyright Apple Inc.",
+      "comment": "Hardware-accelerated 3D vector, matrix, and PCA plane math"
+    },
+    {
+      "SPDXID": "SPDXRef-AppleSDK-Foundation",
+      "name": "Foundation",
+      "versionInfo": "iOS 18.0+ / SDK 27.3",
+      "supplier": "Organization: Apple Inc.",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "primaryPackagePurpose": "FRAMEWORK",
+      "licenseConcluded": "LicenseRef-Apple-Xcode-SDK",
+      "licenseDeclared": "LicenseRef-Apple-Xcode-SDK",
+      "copyrightText": "Copyright Apple Inc.",
+      "comment": "Binary I/O, JSON encoding, file management, and URLSession background uploads"
+    },
+    {
+      "SPDXID": "SPDXRef-AppleSDK-Observation",
+      "name": "Observation",
+      "versionInfo": "iOS 18.0+ / SDK 27.3",
+      "supplier": "Organization: Apple Inc.",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "primaryPackagePurpose": "FRAMEWORK",
+      "licenseConcluded": "LicenseRef-Apple-Xcode-SDK",
+      "licenseDeclared": "LicenseRef-Apple-Xcode-SDK",
+      "copyrightText": "Copyright Apple Inc.",
+      "comment": "Swift @Observable reactive state management"
+    },
+    {
+      "SPDXID": "SPDXRef-BuildTool-Xcode",
+      "name": "Xcode",
+      "versionInfo": "27.3 (27C47)",
+      "supplier": "Organization: Apple Inc.",
+      "downloadLocation": "https://developer.apple.com/xcode/",
+      "filesAnalyzed": false,
+      "primaryPackagePurpose": "APPLICATION",
+      "licenseConcluded": "LicenseRef-Apple-Xcode-SDK",
+      "licenseDeclared": "LicenseRef-Apple-Xcode-SDK",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-BuildTool-Swift",
+      "name": "Swift",
+      "versionInfo": "6.4.4",
+      "supplier": "Organization: Apple Inc. / Swift.org",
+      "downloadLocation": "https://swift.org",
+      "filesAnalyzed": false,
+      "primaryPackagePurpose": "APPLICATION",
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-BuildTool-XcodeGen",
+      "name": "XcodeGen",
+      "versionInfo": "2.49.1",
+      "supplier": "Organization: Yonas Kolb",
+      "downloadLocation": "https://github.com/yonaskolb/XcodeGen",
+      "filesAnalyzed": false,
+      "primaryPackagePurpose": "APPLICATION",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-BuildTool-xcbeautify",
+      "name": "xcbeautify",
+      "versionInfo": "3.2.1",
+      "supplier": "Organization: Charles Pisciotta",
+      "downloadLocation": "https://github.com/cpisciotta/xcbeautify",
+      "filesAnalyzed": false,
+      "primaryPackagePurpose": "APPLICATION",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-BuildTool-SwiftLint",
+      "name": "SwiftLint",
+      "versionInfo": "0.65.1",
+      "supplier": "Organization: Realm / SwiftLint Contributors",
+      "downloadLocation": "https://github.com/realm/SwiftLint",
+      "filesAnalyzed": false,
+      "primaryPackagePurpose": "APPLICATION",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-BuildTool-SwiftFormat",
+      "name": "SwiftFormat",
+      "versionInfo": "0.64.8",
+      "supplier": "Organization: Nick Lockwood",
+      "downloadLocation": "https://github.com/nicklockwood/SwiftFormat",
+      "filesAnalyzed": false,
+      "primaryPackagePurpose": "APPLICATION",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    }
+  ],
+  "relationships": [
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-Application-PointCloudScanner"
+    },
+    {
+      "spdxElementId": "SPDXRef-Application-PointCloudScanner",
+      "relationshipType": "STATIC_LINK",
+      "relatedSpdxElement": "SPDXRef-InternalSwiftPM-RealityGeometryCore"
+    },
+    {
+      "spdxElementId": "SPDXRef-Application-PointCloudScanner",
+      "relationshipType": "STATIC_LINK",
+      "relatedSpdxElement": "SPDXRef-InternalSwiftPM-RealityGeometryIFC"
+    },
+    {
+      "spdxElementId": "SPDXRef-Application-PointCloudScanner",
+      "relationshipType": "STATIC_LINK",
+      "relatedSpdxElement": "SPDXRef-InternalSwiftPM-RealityGeometryMedia"
+    },
+    {
+      "spdxElementId": "SPDXRef-Application-PointCloudScanner",
+      "relationshipType": "DYNAMIC_LINK",
+      "relatedSpdxElement": "SPDXRef-AppleSDK-SwiftUI"
+    },
+    {
+      "spdxElementId": "SPDXRef-Application-PointCloudScanner",
+      "relationshipType": "DYNAMIC_LINK",
+      "relatedSpdxElement": "SPDXRef-AppleSDK-UIKit"
+    },
+    {
+      "spdxElementId": "SPDXRef-Application-PointCloudScanner",
+      "relationshipType": "DYNAMIC_LINK",
+      "relatedSpdxElement": "SPDXRef-AppleSDK-Metal"
+    },
+    {
+      "spdxElementId": "SPDXRef-Application-PointCloudScanner",
+      "relationshipType": "DYNAMIC_LINK",
+      "relatedSpdxElement": "SPDXRef-AppleSDK-MetalKit"
+    },
+    {
+      "spdxElementId": "SPDXRef-Application-PointCloudScanner",
+      "relationshipType": "DYNAMIC_LINK",
+      "relatedSpdxElement": "SPDXRef-AppleSDK-ARKit"
+    },
+    {
+      "spdxElementId": "SPDXRef-Application-PointCloudScanner",
+      "relationshipType": "DYNAMIC_LINK",
+      "relatedSpdxElement": "SPDXRef-AppleSDK-RoomPlan"
+    },
+    {
+      "spdxElementId": "SPDXRef-Application-PointCloudScanner",
+      "relationshipType": "DYNAMIC_LINK",
+      "relatedSpdxElement": "SPDXRef-AppleSDK-Vision"
+    },
+    {
+      "spdxElementId": "SPDXRef-Application-PointCloudScanner",
+      "relationshipType": "DYNAMIC_LINK",
+      "relatedSpdxElement": "SPDXRef-AppleSDK-AVFoundation"
+    },
+    {
+      "spdxElementId": "SPDXRef-Application-PointCloudScanner",
+      "relationshipType": "DYNAMIC_LINK",
+      "relatedSpdxElement": "SPDXRef-AppleSDK-CoreGraphics"
+    },
+    {
+      "spdxElementId": "SPDXRef-Application-PointCloudScanner",
+      "relationshipType": "DYNAMIC_LINK",
+      "relatedSpdxElement": "SPDXRef-AppleSDK-ImageIO"
+    },
+    {
+      "spdxElementId": "SPDXRef-Application-PointCloudScanner",
+      "relationshipType": "DYNAMIC_LINK",
+      "relatedSpdxElement": "SPDXRef-AppleSDK-CoreImage"
+    },
+    {
+      "spdxElementId": "SPDXRef-Application-PointCloudScanner",
+      "relationshipType": "DYNAMIC_LINK",
+      "relatedSpdxElement": "SPDXRef-AppleSDK-Accelerate"
+    },
+    {
+      "spdxElementId": "SPDXRef-Application-PointCloudScanner",
+      "relationshipType": "DYNAMIC_LINK",
+      "relatedSpdxElement": "SPDXRef-AppleSDK-CryptoKit"
+    },
+    {
+      "spdxElementId": "SPDXRef-Application-PointCloudScanner",
+      "relationshipType": "DYNAMIC_LINK",
+      "relatedSpdxElement": "SPDXRef-AppleSDK-UniformTypeIdentifiers"
+    },
+    {
+      "spdxElementId": "SPDXRef-Application-PointCloudScanner",
+      "relationshipType": "DYNAMIC_LINK",
+      "relatedSpdxElement": "SPDXRef-AppleSDK-simd"
+    },
+    {
+      "spdxElementId": "SPDXRef-Application-PointCloudScanner",
+      "relationshipType": "DYNAMIC_LINK",
+      "relatedSpdxElement": "SPDXRef-AppleSDK-Foundation"
+    },
+    {
+      "spdxElementId": "SPDXRef-Application-PointCloudScanner",
+      "relationshipType": "DYNAMIC_LINK",
+      "relatedSpdxElement": "SPDXRef-AppleSDK-Observation"
+    },
+    {
+      "spdxElementId": "SPDXRef-Application-PointCloudScanner",
+      "relationshipType": "BUILD_TOOL_OF",
+      "relatedSpdxElement": "SPDXRef-BuildTool-Xcode"
+    },
+    {
+      "spdxElementId": "SPDXRef-Application-PointCloudScanner",
+      "relationshipType": "BUILD_TOOL_OF",
+      "relatedSpdxElement": "SPDXRef-BuildTool-Swift"
+    },
+    {
+      "spdxElementId": "SPDXRef-Application-PointCloudScanner",
+      "relationshipType": "BUILD_TOOL_OF",
+      "relatedSpdxElement": "SPDXRef-BuildTool-XcodeGen"
+    },
+    {
+      "spdxElementId": "SPDXRef-Application-PointCloudScanner",
+      "relationshipType": "BUILD_TOOL_OF",
+      "relatedSpdxElement": "SPDXRef-BuildTool-xcbeautify"
+    },
+    {
+      "spdxElementId": "SPDXRef-Application-PointCloudScanner",
+      "relationshipType": "BUILD_TOOL_OF",
+      "relatedSpdxElement": "SPDXRef-BuildTool-SwiftLint"
+    },
+    {
+      "spdxElementId": "SPDXRef-Application-PointCloudScanner",
+      "relationshipType": "BUILD_TOOL_OF",
+      "relatedSpdxElement": "SPDXRef-BuildTool-SwiftFormat"
+    }
+  ]
+}

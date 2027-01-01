@@ -1,0 +1,63 @@
+{
+  "bounds" : {
+    "maxX" : 1.7701854,
+    "maxY" : 0.9534172,
+    "maxZ" : 1.7075372,
+    "minX" : -2.2703786,
+    "minY" : -1.517169,
+    "minZ" : -5.4083195
+  },
+  "captureQuality" : {
+    "averageAmbientIntensityLumens" : 1003.1114910186976,
+    "captureProfileName" : "Standard Room (2 cm)",
+    "flyingPixelsRejectedCount" : 101099,
+    "isTexturedMeshEligible" : true,
+    "lightingQuality" : "Optimal RGB + LiDAR",
+    "lowLightFrameRatio" : 0,
+    "minAmbientIntensityLumens" : 528.6052823066711,
+    "peakThermalState" : "Nominal",
+    "poseDeltaFramesSkippedCount" : 8585,
+    "reachedPointBudgetLimit" : false,
+    "usedGravityAndHeading" : true,
+    "velocityFramesSkippedCount" : 42
+  },
+  "coordinateSystem" : "ARKit-Y-Up-RightHanded-Meters",
+  "createdAt" : "2026-12-30T21:38:18Z",
+  "deviceModel" : "iPhone",
+  "editedPointCount" : 318492,
+  "id" : "C2D90946-154B-467A-89D4-F7D12BFC7A14",
+  "isSimulated" : false,
+  "jobsite" : {
+    "buildingLevel" : "",
+    "fieldNotes" : "",
+    "projectName" : "",
+    "roomZone" : "",
+    "trade" : "General \/ Existing Conditions"
+  },
+  "name" : "Site Capture",
+  "rawPointCount" : 488249,
+  "spatialReference" : {
+    "bimAxisConvention" : "IFC-Z-Up-RightHanded",
+    "controlPoints" : [
+
+    ],
+    "linearUnit" : "metre",
+    "loGeoRefLevel" : "LoGeoRef20 (Approx. Site Anchor)",
+    "mapConversion" : {
+      "eastings" : 0,
+      "northings" : 0,
+      "orthogonalHeight" : 0,
+      "scale" : 1,
+      "xAxisAbscissa" : 1,
+      "xAxisOrdinate" : 0
+    },
+    "name" : "Site Capture Local Grid",
+    "notes" : "Initial True North from ARKit .gravityAndHeading (approx. ±5–15°).",
+    "preset" : "localEngineeringMeters",
+    "sourceAxisConvention" : "ARKit-Y-Up-RightHanded-Meters",
+    "verticalDatum" : "Local Datum (Z-Up)",
+    "wkt2" : "ENGCRS[\"Site Capture Local Grid\",EDATUM[\"Scan Anchor Origin\"],CS[Cartesian,3],AXIS[\"easting (X)\",east,ORDER[1],LENGTHUNIT[\"metre\",1]],AXIS[\"northing (Y)\",north,ORDER[2],LENGTHUNIT[\"metre\",1]],AXIS[\"up (Z)\",up,ORDER[3],LENGTHUNIT[\"metre\",1]]]"
+  },
+  "updatedAt" : "2026-12-30T21:42:08Z",
+  "voxelSizeMeters" : 0.02
+}

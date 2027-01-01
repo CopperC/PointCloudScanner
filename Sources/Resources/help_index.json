@@ -1,0 +1,1163 @@
+{
+  "schemaVersion": "1.0",
+  "appName": "Field Reality Capture",
+  "pages": [
+    {
+      "id": "getting-started",
+      "order": 0,
+      "title": "Getting Started & Device Tiers",
+      "screen": "Overview",
+      "tab": "overview",
+      "file": "00-getting-started.md",
+      "keywords": [
+        "hardware",
+        "lidar",
+        "iphone",
+        "ipad",
+        "ipad mini",
+        "gestures",
+        "shortcuts",
+        "workflow",
+        "overview"
+      ],
+      "summary": "Hardware tier support, 3D viewport gestures, iPad keyboard shortcuts, and the 6-stage Capture-to-Deliver workflow.",
+      "screenshots": [
+        "assets/ipad-pro-11-m5/library.png",
+        "assets/iphone-18-pro/library.png",
+        "assets/ipad-mini-a20-pro/library.png"
+      ],
+      "interactiveCount": 0,
+      "informativeCount": 0
+    },
+    {
+      "id": "scan-library",
+      "order": 1,
+      "title": "Screen 1 — Scan Library",
+      "screen": "Scan Library",
+      "tab": "library",
+      "file": "01-scan-library.md",
+      "keywords": [
+        "library",
+        "new scan",
+        "import",
+        "las",
+        "e57",
+        "rcp",
+        "ply",
+        "xyz",
+        "templates",
+        "upload queue",
+        "units",
+        "ft/in",
+        "metric",
+        "delete"
+      ],
+      "summary": "Manage saved .pcscan bundles, start live captures, import 3rd-party point clouds, switch global units, and open upload or IFC template sheets.",
+      "screenshots": [
+        "assets/ipad-pro-11-m5/library.png",
+        "assets/iphone-18-pro/library.png",
+        "assets/ipad-mini-a20-pro/library.png"
+      ],
+      "interactiveCount": 8,
+      "informativeCount": 6
+    },
+    {
+      "id": "live-capture",
+      "order": 2,
+      "title": "Screen 2 — Live Capture",
+      "screen": "Live Capture",
+      "tab": "capture",
+      "file": "02-live-capture.md",
+      "keywords": [
+        "capture",
+        "lidar",
+        "rgb",
+        "arkit",
+        "roomplan",
+        "sweet spot",
+        "range",
+        "hygiene overlay",
+        "profile",
+        "mep",
+        "room",
+        "large",
+        "low light",
+        "worldmap",
+        "keyframes"
+      ],
+      "summary": "Simultaneous Dual Camera + LiDAR scanning, Range Sweet-Spot coaching, Live Hygiene Overlay, and profile-tiered Phase B physics settings.",
+      "screenshots": [
+        "assets/ipad-pro-11-m5/capture.png",
+        "assets/iphone-18-pro/capture.png"
+      ],
+      "interactiveCount": 6,
+      "informativeCount": 5
+    },
+    {
+      "id": "viewer-hud",
+      "order": 3,
+      "title": "Screen 3 — 3D Viewport & HUD",
+      "screen": "3D Viewer",
+      "tab": "viewer",
+      "file": "03-viewer-hud.md",
+      "keywords": [
+        "hud",
+        "viewport",
+        "metal",
+        "ruler",
+        "measure",
+        "fit",
+        "shading",
+        "color",
+        "height",
+        "confidence",
+        "class",
+        "deviation",
+        "heatmap",
+        "sidebar",
+        "shortcuts"
+      ],
+      "summary": "Interactive 60 FPS Metal 3D viewport, top HUD status pills, 1-Tap Quick 3D Ruler, Fit button, and 5 shading modes including Deviation Heatmap.",
+      "screenshots": [
+        "assets/ipad-pro-11-m5/verify_preview.png",
+        "assets/iphone-18-pro/hygiene.png"
+      ],
+      "interactiveCount": 5,
+      "informativeCount": 5
+    },
+    {
+      "id": "tab-hygiene",
+      "order": 4,
+      "title": "Tab 1 — Hygiene (⌘1)",
+      "screen": "3D Viewer",
+      "tab": "hygiene",
+      "file": "04-tab-hygiene.md",
+      "keywords": [
+        "hygiene",
+        "stitch",
+        "submap",
+        "loop closure",
+        "icp",
+        "cleanup",
+        "ghosts",
+        "crop",
+        "confidence",
+        "outlier",
+        "reset raw",
+        "mesh",
+        "bake uv",
+        "vision tags",
+        "resume"
+      ],
+      "summary": "Condition raw captures before modeling: Capture Quality Scorecard, Submap Loop-Closure ICP Stitch, Mesh/UV/Vision tools, Survey-Fidelity Auto-Cleanup, Crop, and Reset Raw.",
+      "screenshots": [
+        "assets/ipad-pro-11-m5/hygiene.png",
+        "assets/iphone-18-pro/hygiene.png",
+        "assets/ipad-mini-a20-pro/hygiene.png"
+      ],
+      "interactiveCount": 10,
+      "informativeCount": 4
+    },
+    {
+      "id": "tab-datum",
+      "order": 5,
+      "title": "Tab 2 — Datum (⌘2)",
+      "screen": "3D Viewer",
+      "tab": "datum",
+      "file": "05-tab-datum.md",
+      "keywords": [
+        "datum",
+        "crs",
+        "wkt2",
+        "epsg",
+        "true north",
+        "ifcmapconversion",
+        "control points",
+        "helmert",
+        "reference ifc",
+        "icp",
+        "alignment",
+        "templates"
+      ],
+      "summary": "Anchor scans in OGC WKT2 (ISO 19162:2019), pick survey control points for Helmert registration, and import/align 3D Reference IFC geometry via ICP.",
+      "screenshots": [
+        "assets/ipad-pro-11-m5/datum.png",
+        "assets/iphone-18-pro/datum.png",
+        "assets/ipad-mini-a20-pro/datum.png"
+      ],
+      "interactiveCount": 5,
+      "informativeCount": 5
+    },
+    {
+      "id": "tab-model",
+      "order": 6,
+      "title": "Tab 3 — Model (⌘3)",
+      "screen": "3D Viewer",
+      "tab": "model",
+      "file": "06-tab-model.md",
+      "keywords": [
+        "model",
+        "ifc",
+        "classify",
+        "autoclassify",
+        "planar",
+        "3-point",
+        "5-point",
+        "7-point",
+        "pipe",
+        "conduit",
+        "duct",
+        "opening",
+        "snaps",
+        "plumb",
+        "parallel",
+        "rms",
+        "corner",
+        "seam",
+        "bulk edit",
+        "filter",
+        "varies",
+        "building smart",
+        "column",
+        "beam"
+      ],
+      "summary": "Author buildingSMART IFC4 elements (26 classes), run 3/5/7-pt planar & MEP selection, 6-stage Auto-Classify, Phase E Plumb/Parallel/Seam RMS snaps, and Revit-style Bulk Editing.",
+      "screenshots": [
+        "assets/ipad-pro-11-m5/model.png",
+        "assets/ipad-pro-11-m5/model_create.png",
+        "assets/ipad-pro-11-m5/model_auto.png",
+        "assets/iphone-18-pro/model.png",
+        "assets/ipad-mini-a20-pro/model.png"
+      ],
+      "interactiveCount": 12,
+      "informativeCount": 3
+    },
+    {
+      "id": "tab-verify",
+      "order": 7,
+      "title": "Tab 4 — Verify (⌘4)",
+      "screen": "3D Viewer",
+      "tab": "verify",
+      "file": "07-tab-verify.md",
+      "keywords": [
+        "verify",
+        "preview",
+        "measure",
+        "qa",
+        "loa",
+        "usibd",
+        "poc",
+        "coverage",
+        "occlusion",
+        "deviation",
+        "heatmap",
+        "csv",
+        "aps readiness",
+        "pset_scantobimaccuracy"
+      ],
+      "summary": "Preview exportable IFC geometry, manage 3D measurements, run exact point-to-triangle USIBD LOA 10-50 & Occlusion-Aware PoC QA, and inspect the 3D Deviation Heatmap.",
+      "screenshots": [
+        "assets/ipad-pro-11-m5/verify_preview.png",
+        "assets/ipad-pro-11-m5/verify_measure.png",
+        "assets/ipad-pro-11-m5/verify_qa.png",
+        "assets/iphone-18-pro/verify_preview.png",
+        "assets/iphone-18-pro/verify_qa.png"
+      ],
+      "interactiveCount": 10,
+      "informativeCount": 3
+    },
+    {
+      "id": "tab-deliver",
+      "order": 8,
+      "title": "Tab 5 — Deliver (⌘5)",
+      "screen": "3D Viewer",
+      "tab": "deliver",
+      "file": "08-tab-deliver.md",
+      "keywords": [
+        "deliver",
+        "export",
+        "ifc4",
+        "step",
+        "ap242",
+        "e57",
+        "las",
+        "ply",
+        "usdz",
+        "obj",
+        "xyz",
+        "csv",
+        "orthophoto",
+        "pgw",
+        "tfw",
+        "wkt2",
+        "sha-256",
+        "upload",
+        "forma",
+        "revit",
+        "fusion"
+      ],
+      "summary": "Export 10 pure-Swift CAD/BIM/GIS formats with SHA-256 checksums, generate true-scale 2D metric orthophotos (.png/.pgw/.wkt2), and package uploads for Forma / next-stage pipelines.",
+      "screenshots": [
+        "assets/ipad-pro-11-m5/deliver.png",
+        "assets/iphone-18-pro/deliver.png",
+        "assets/ipad-mini-a20-pro/deliver.png"
+      ],
+      "interactiveCount": 6,
+      "informativeCount": 2
+    },
+    {
+      "id": "supporting-sheets",
+      "order": 9,
+      "title": "Screen 4 — Supporting Modal Sheets",
+      "screen": "Supporting Sheets",
+      "tab": "sheets",
+      "file": "09-supporting-sheets.md",
+      "keywords": [
+        "sheets",
+        "inspector",
+        "bulk edit",
+        "varies",
+        "crs",
+        "coordinate system",
+        "wkt2",
+        "templates",
+        "schema",
+        "keyframes",
+        "photos",
+        "upload queue"
+      ],
+      "summary": "Deep dive into the 6 modal sheets: Single & Bulk BIM Element Inspectors, Coordinate System (WKT2/Helmert), IFC Schema Templates, Keyframe Gallery, and Upload Queue.",
+      "screenshots": [
+        "assets/ipad-pro-11-m5/sheet_crs.png",
+        "assets/ipad-pro-11-m5/sheet_templates.png",
+        "assets/ipad-pro-11-m5/sheet_upload.png"
+      ],
+      "interactiveCount": 0,
+      "informativeCount": 0
+    },
+    {
+      "id": "glossary-and-standards",
+      "order": 10,
+      "title": "Glossary & Engineering Standards",
+      "screen": "Reference",
+      "tab": "glossary",
+      "file": "10-glossary-and-standards.md",
+      "keywords": [
+        "glossary",
+        "rms",
+        "sigma",
+        "corner",
+        "loa",
+        "usibd",
+        "poc",
+        "wkt2",
+        "ifc4",
+        "step",
+        "ap242",
+        "iso 10303",
+        "buildingsmart",
+        "forma",
+        "revit",
+        "surfel",
+        "huber",
+        "icp"
+      ],
+      "summary": "Reference definitions for RMS, σ_corner / σ_seam, USIBD LOA 10-50, Occlusion-Aware PoC, OGC WKT2, ISO 10303-21 (IFC4 + STEP AP242), and Survey-Fidelity invariants.",
+      "screenshots": [],
+      "interactiveCount": 0,
+      "informativeCount": 0
+    },
+    {
+      "id": "faq",
+      "order": 11,
+      "title": "Frequently Asked Questions (FAQ)",
+      "screen": "FAQ",
+      "tab": "faq",
+      "file": "11-faq.md",
+      "keywords": [
+        "faq",
+        "questions",
+        "troubleshooting",
+        "lidar",
+        "ipad mini",
+        "drift",
+        "rms",
+        "double wall",
+        "revit",
+        "forma",
+        "loa",
+        "missing",
+        "occluded",
+        "offline",
+        "orthophoto",
+        "cad"
+      ],
+      "summary": "Answers to the most common field capture, scan hygiene, RMS/corner snap, CRS/WKT2, Revit/Forma IFC4, USIBD LOA, and offline workflow questions.",
+      "screenshots": [],
+      "interactiveCount": 0,
+      "informativeCount": 0
+    }
+  ],
+  "elements": [
+    {
+      "id": "scan-library:interactive:0",
+      "pageId": "scan-library",
+      "tab": "library",
+      "kind": "interactive",
+      "name": "New Field Capture",
+      "detail": "Primary Card Button · All (LiDAR or Demo) · Opens `LiveCaptureView` full-screen for simultaneous Dual Camera + LiDAR capture (or Simulator/Demo fallback on non-LiDAR devices). · Creates a new immutable `.pcscan` bundle on finish."
+    },
+    {
+      "id": "scan-library:interactive:1",
+      "pageId": "scan-library",
+      "tab": "library",
+      "kind": "interactive",
+      "name": "Import Cloud",
+      "detail": "Button · All (highlighted for iPad mini) · Opens iOS Files picker for `.las`, `.e57`, `.pts`, `.rcp`, `.rcs`, `.ply`, `.xyz`, `.csv`. · Imports external reality capture into a `.pcscan` bundle with WKT2 CRS preserved."
+    },
+    {
+      "id": "scan-library:interactive:2",
+      "pageId": "scan-library",
+      "tab": "library",
+      "kind": "interactive",
+      "name": "IFC Templates",
+      "detail": "Button / Toolbar Icon · All · Opens `IFCSchemaTemplateSheet` to load or activate a contracted Revit/BIM `.ifc` schema template. · Normalizes parameter containers and naming rules for all authored elements."
+    },
+    {
+      "id": "scan-library:interactive:3",
+      "pageId": "scan-library",
+      "tab": "library",
+      "kind": "interactive",
+      "name": "Upload Queue (Cloud Icon)",
+      "detail": "Toolbar Button · All · Opens `UploadQueueSheetView` showing queued/completed SHA-256 upload packages. · Tracks background transfers to Forma / next-stage storage."
+    },
+    {
+      "id": "scan-library:interactive:4",
+      "pageId": "scan-library",
+      "tab": "library",
+      "kind": "interactive",
+      "name": "Units Toggle (`ft/in` / `m`)",
+      "detail": "Toolbar Button · All · Switches global AEC measurement & dimension display between US Imperial (`ft/in`) and Metric (`m`/`mm`). · Updates all HUD callouts, dimensions, and measurement lists immediately (internal storage stays metric)."
+    },
+    {
+      "id": "scan-library:interactive:5",
+      "pageId": "scan-library",
+      "tab": "library",
+      "kind": "interactive",
+      "name": "`+` Menu",
+      "detail": "Toolbar Menu · All · Quick access to Import Cloud, Manage IFC Templates, or Generate Synthetic Room / QA/QC Commercial Floorplate demo scans. · Populates test or field bundles without leaving the library."
+    },
+    {
+      "id": "scan-library:interactive:6",
+      "pageId": "scan-library",
+      "tab": "library",
+      "kind": "interactive",
+      "name": "Scan Row",
+      "detail": "List Selection · All · Opens the scan in `ScanViewerView` (lands on `Hygiene` if 0 IFC objects, or `Verify` if `≥ 1` IFC object exists). · Loads `edited_points.bin`, IFC elements, CRS, and mesh."
+    },
+    {
+      "id": "scan-library:interactive:7",
+      "pageId": "scan-library",
+      "tab": "library",
+      "kind": "interactive",
+      "name": "Swipe Left → Delete",
+      "detail": "Swipe Action · All · Permanently deletes the `.pcscan` bundle directory from Documents storage. · Frees device storage immediately."
+    },
+    {
+      "id": "scan-library:informative:8",
+      "pageId": "scan-library",
+      "tab": "library",
+      "kind": "informative",
+      "name": "Jobsite Captures Count",
+      "detail": "Integer `(N)` · Total `.pcscan` bundles stored locally on device. · Always reflects on-device Documents container."
+    },
+    {
+      "id": "scan-library:informative:9",
+      "pageId": "scan-library",
+      "tab": "library",
+      "kind": "informative",
+      "name": "Scan Thumbnail",
+      "detail": "PNG preview · Auto-rendered 3D isometric preview of the point cloud. · Regenerated when edits or hygiene filters are applied."
+    },
+    {
+      "id": "scan-library:informative:10",
+      "pageId": "scan-library",
+      "tab": "library",
+      "kind": "informative",
+      "name": "Point Count & Bounds",
+      "detail": "`N pts · W × D × H` · Active edited point count and 3D bounding box in active units (`ft` or `m`). · Confirms physical scale at a glance."
+    },
+    {
+      "id": "scan-library:informative:11",
+      "pageId": "scan-library",
+      "tab": "library",
+      "kind": "informative",
+      "name": "Capture Source Badges",
+      "detail": "`LiDAR` / `DEMO` / `AEC` · Identifies whether capture came from physical LiDAR sensor, 3rd-party import, or synthetic QA preset. · Green `LiDAR` = physical sensor capture; Blue `DEMO` = synthetic QA fixture."
+    },
+    {
+      "id": "scan-library:informative:12",
+      "pageId": "scan-library",
+      "tab": "library",
+      "kind": "informative",
+      "name": "Upload Queue Badge",
+      "detail": "Integer · Count of active/queued upload jobs on the cloud toolbar button. · Hidden when queue is empty."
+    },
+    {
+      "id": "scan-library:informative:13",
+      "pageId": "scan-library",
+      "tab": "library",
+      "kind": "informative",
+      "name": "Active Template Tint",
+      "detail": "Green highlight · Turns the IFC Templates button green (`Template On`) when a contracted schema is active. · Signals that authored elements inherit the contracted schema."
+    },
+    {
+      "id": "live-capture:interactive:0",
+      "pageId": "live-capture",
+      "tab": "capture",
+      "kind": "interactive",
+      "name": "Start / Pause / Resume",
+      "detail": "Primary Capture Button · LiDAR Pro (or Demo) · Starts or pauses live voxel accumulation and keyframe capture. · Accumulates into `SpatialVoxelGrid` with `cos²θ / d²` Huber surfel weighting."
+    },
+    {
+      "id": "live-capture:interactive:1",
+      "pageId": "live-capture",
+      "tab": "capture",
+      "kind": "interactive",
+      "name": "Finish & Save",
+      "detail": "Action Button · All · Finalizes `raw_points.bin`, `edited_points.bin`, `mesh.bin`, `keyframes/`, `worldmap.arworldmap`, and optional auto-stitch. · Returns to Library and opens the new `.pcscan` bundle."
+    },
+    {
+      "id": "live-capture:interactive:2",
+      "pageId": "live-capture",
+      "tab": "capture",
+      "kind": "interactive",
+      "name": "Cancel / Close",
+      "detail": "Toolbar Button · All · Aborts the current capture session without writing a bundle. · Discards temporary buffers cleanly."
+    },
+    {
+      "id": "live-capture:interactive:3",
+      "pageId": "live-capture",
+      "tab": "capture",
+      "kind": "interactive",
+      "name": "Live Hygiene Overlay Toggle",
+      "detail": "HUD Pill Toggle · LiDAR Pro · Switches live 3D overlay between True RGB (default) and Convergence Heatmap (Red = Tentative, Amber = Confirmed, Green = Converged). · Helps field techs visually spot under-scanned walls before leaving the room."
+    },
+    {
+      "id": "live-capture:interactive:4",
+      "pageId": "live-capture",
+      "tab": "capture",
+      "kind": "interactive",
+      "name": "Capture Settings (Gear)",
+      "detail": "Sheet Button · All · Opens Capture Profile (`MEP 1cm`, `Room 2cm`, `Large 4cm`) and individual Phase B physics overrides (grazing angle, sensor rim mask, raw-vs-smoothed lag gate, auto-stitch on finish). · Controls live filtering density and noise rejection thresholds."
+    },
+    {
+      "id": "live-capture:interactive:5",
+      "pageId": "live-capture",
+      "tab": "capture",
+      "kind": "interactive",
+      "name": "Capture Keyframe (Camera)",
+      "detail": "HUD Button · LiDAR Pro · Manually snaps an additional upright EXIF posed `2016×1512` keyframe at the current AR pose. · Used for UV texture baking, Vision neural priors, and occlusion-aware PoC QA."
+    },
+    {
+      "id": "live-capture:informative:6",
+      "pageId": "live-capture",
+      "tab": "capture",
+      "kind": "informative",
+      "name": "Range Sweet-Spot Pill",
+      "detail": "`0.8–3.0 m` badge · Real-time median target distance to the surface in front of the LiDAR sensor. · Green (`0.8–3.0 m`) = optimal accuracy; Amber (`<0.8 m` or `>3.5 m`) = move back or step closer."
+    },
+    {
+      "id": "live-capture:informative:7",
+      "pageId": "live-capture",
+      "tab": "capture",
+      "kind": "informative",
+      "name": "Live Point & Voxel Counter",
+      "detail": "`N pts` · Active fused voxel count in the current session. · Monitors room coverage and memory budget (16 bytes/point)."
+    },
+    {
+      "id": "live-capture:informative:8",
+      "pageId": "live-capture",
+      "tab": "capture",
+      "kind": "informative",
+      "name": "Lighting / Ambient Lumens Guard",
+      "detail": "`RGB Optimal` / `Low Light` · Evaluates ambient lighting for photogrammetry / UV texture baking. · Warns when too dark for textured mesh export while allowing unstructured LiDAR to continue."
+    },
+    {
+      "id": "live-capture:informative:9",
+      "pageId": "live-capture",
+      "tab": "capture",
+      "kind": "informative",
+      "name": "Thermal & Motion Gate Status",
+      "detail": "Badge / Banner · Alerts if walking too fast (velocity gate) or if device enters `.serious`/`.critical` thermal throttling. · Automatically relaxes depth stride under thermal load to prevent crash."
+    },
+    {
+      "id": "live-capture:informative:10",
+      "pageId": "live-capture",
+      "tab": "capture",
+      "kind": "informative",
+      "name": "Profile-Tiered Physics Defaults",
+      "detail": "Readout · `MEP 1cm`: `72°` grazing / `6%` rim / `3 cm` lag · `Room 2cm`: `75°` / `6%` / `4 cm` · `Large 4cm`: `77°` / `4%` / `6 cm`. · Directly suppresses grazing-angle smear and rim double-walls at capture time."
+    },
+    {
+      "id": "viewer-hud:interactive:0",
+      "pageId": "viewer-hud",
+      "tab": "viewer",
+      "kind": "interactive",
+      "name": "1-Tap Quick 3D Ruler (Yellow/Gray Ruler)",
+      "detail": "HUD Button · All Tabs · Toggles point-to-point 3D raycast measurement directly from any workflow tab without losing authoring context. · Tapping two 3D points creates a persistent `Measurement3D` callout saved to `measurements.json`."
+    },
+    {
+      "id": "viewer-hud:interactive:1",
+      "pageId": "viewer-hud",
+      "tab": "viewer",
+      "kind": "interactive",
+      "name": "Fit to Screen (Magnifying Glass / `⌘F`)",
+      "detail": "HUD Button / Shortcut · All · Smoothly resets orbit camera bounds to frame the entire active point cloud. · Non-destructive viewport reset."
+    },
+    {
+      "id": "viewer-hud:interactive:2",
+      "pageId": "viewer-hud",
+      "tab": "viewer",
+      "kind": "interactive",
+      "name": "Inspector Sidebar Toggle (Top-Right / `⌘I`)",
+      "detail": "Toolbar Button · iPad / Regular Width · Shows or hides the right-hand workflow Inspector panel for full-screen 3D inspection. · Maximizes canvas area on iPad Pro & iPad mini."
+    },
+    {
+      "id": "viewer-hud:interactive:3",
+      "pageId": "viewer-hud",
+      "tab": "viewer",
+      "kind": "interactive",
+      "name": "Workflow Tab Bar (`⌘1`–`⌘5`)",
+      "detail": "Segmented Tab Bar · All · Switches linearly across `Hygiene` → `Datum` → `Model` → `Verify` → `Deliver`. · Context-aware landing: opens `Hygiene` for raw scans (`0` IFC elements) and `Verify` for authored scans (`≥ 1` element)."
+    },
+    {
+      "id": "viewer-hud:interactive:4",
+      "pageId": "viewer-hud",
+      "tab": "viewer",
+      "kind": "interactive",
+      "name": "3D Point / Object Tap",
+      "detail": "Canvas Gesture · All · In `Select / Edit`, taps select an IFC element; in `Create New`, taps place 3/5/7-pt planar seeds; in `Datum`, taps pick survey control points. · Highlights core (cyan) / fringe (magenta) points in Metal `flagsBuffer`."
+    },
+    {
+      "id": "viewer-hud:informative:5",
+      "pageId": "viewer-hud",
+      "tab": "viewer",
+      "kind": "informative",
+      "name": "Point Count & Bounds Pill",
+      "detail": "`N pts · W × D × H` · Live count of displayed points and 3D bounding dimensions in active units. · Reflects active crop/cleanup edits."
+    },
+    {
+      "id": "viewer-hud:informative:6",
+      "pageId": "viewer-hud",
+      "tab": "viewer",
+      "kind": "informative",
+      "name": "CRS / Datum Pill",
+      "detail": "`ENGCRS · Aligned` / `EPSG:XXXX` · Active OGC WKT2 Coordinate Reference System badge. · Green = WKT2 valid & aligned; Amber = local unaligned origin."
+    },
+    {
+      "id": "viewer-hud:informative:7",
+      "pageId": "viewer-hud",
+      "tab": "viewer",
+      "kind": "informative",
+      "name": "Keyframes Pill",
+      "detail": "Camera icon + `N` · Number of posed `2016×1512` field photos attached to this scan (tap to open gallery). · Required for UV texture baking, Vision priors, and occlusion-aware PoC QA."
+    },
+    {
+      "id": "viewer-hud:informative:8",
+      "pageId": "viewer-hud",
+      "tab": "viewer",
+      "kind": "informative",
+      "name": "3D Measurement Callouts",
+      "detail": "Yellow floating pills · Projected screen-space distance labels (`ft/in` or `m`) pinned to 3D measurement midpoints. · Updates live as you orbit/zoom."
+    },
+    {
+      "id": "viewer-hud:informative:9",
+      "pageId": "viewer-hud",
+      "tab": "viewer",
+      "kind": "informative",
+      "name": "Point Shading Modes (5)",
+      "detail": "`Color`, `Height`, `Confidence`, `Class`, `Deviation` · GPU vertex-shader color modes. `Class` supports 64 buildingSMART classes (6-bit); `Deviation` colors points against Reference IFC (`≤15 mm` green, `15–50` yellow, `50–100` amber, `>100 mm` red). · Instant visual verification without re-uploading vertex coordinates."
+    },
+    {
+      "id": "tab-hygiene:interactive:0",
+      "pageId": "tab-hygiene",
+      "tab": "hygiene",
+      "kind": "interactive",
+      "name": "Run Submap Loop-Closure Stitch",
+      "detail": "Button · All · Runs Point-to-Plane ICP + eigen-quaternion pose averaging across `ARAnchor` submaps to collapse double-wall drift. · Updates `edited_points.bin` with Before/After wall RMS readout; `raw_points.bin` stays untouched."
+    },
+    {
+      "id": "tab-hygiene:interactive:1",
+      "pageId": "tab-hygiene",
+      "tab": "hygiene",
+      "kind": "interactive",
+      "name": "Resume Scan (`ARWorldMap`)",
+      "detail": "Button · LiDAR Pro (when WorldMap saved) · Relocalizes into the saved `ARWorldMap` to continue scanning missed alcoves or rooms in the same coordinate frame. · Appends new voxels directly into the existing bundle."
+    },
+    {
+      "id": "tab-hygiene:interactive:2",
+      "pageId": "tab-hygiene",
+      "tab": "hygiene",
+      "kind": "interactive",
+      "name": "View Mesh",
+      "detail": "Button · Scans with `.meshWithClassification` · Jumps to `Verify → Preview` in Mesh display mode. · Lets you inspect reconstructed triangle surfaces immediately."
+    },
+    {
+      "id": "tab-hygiene:interactive:3",
+      "pageId": "tab-hygiene",
+      "tab": "hygiene",
+      "kind": "interactive",
+      "name": "Bake UV",
+      "detail": "Button · Scans with Mesh + Keyframes · Projects upright posed keyframes onto mesh triangles via `MeshTextureBaker`. · Writes `mesh_texture.jpg` for textured OBJ/USDZ export."
+    },
+    {
+      "id": "tab-hygiene:interactive:4",
+      "pageId": "tab-hygiene",
+      "tab": "hygiene",
+      "kind": "interactive",
+      "name": "Vision Tags",
+      "detail": "Button · Scans with Keyframes · Runs `VisionPriorAnalyzer` (fast scene classification + strict OCR `confidence ≥ 0.80`) on keyframes. · Feeds semantic hints (casework, fixtures, doors) into `Auto-Classify`."
+    },
+    {
+      "id": "tab-hygiene:interactive:5",
+      "pageId": "tab-hygiene",
+      "tab": "hygiene",
+      "kind": "interactive",
+      "name": "Integrity Auto-Cleanup Toggles",
+      "detail": "3 Toggles · All · `Strip Low-Confidence Ghosts`, `Preserve Thin Pipes / Conduits / Edges`, `Protect Classified Groups`. · Configures non-mutating noise removal rules."
+    },
+    {
+      "id": "tab-hygiene:interactive:6",
+      "pageId": "tab-hygiene",
+      "tab": "hygiene",
+      "kind": "interactive",
+      "name": "Run Integrity Auto-Cleanup",
+      "detail": "Button · All · Removes stray ghosts and isolated speckle without smoothing or moving surviving raw XYZ points. · Updates `edited_points.bin` with removed/protected counts."
+    },
+    {
+      "id": "tab-hygiene:interactive:7",
+      "pageId": "tab-hygiene",
+      "tab": "hygiene",
+      "kind": "interactive",
+      "name": "3D Crop Box Sliders",
+      "detail": "Range Sliders · All · Interactive X/Y/Z min/max bounds rendered live as a 3D wireframe box in Metal. · Clips points outside the box on Apply Edits."
+    },
+    {
+      "id": "tab-hygiene:interactive:8",
+      "pageId": "tab-hygiene",
+      "tab": "hygiene",
+      "kind": "interactive",
+      "name": "Confidence Filter & Outlier Removal",
+      "detail": "Picker + Toggle · All · Filters points by LiDAR confidence (`Low`/`Medium`/`High`) and voxel statistical outlier pass. · Cleans residual halo noise before export/modeling."
+    },
+    {
+      "id": "tab-hygiene:interactive:9",
+      "pageId": "tab-hygiene",
+      "tab": "hygiene",
+      "kind": "interactive",
+      "name": "Apply Edits / Reset Raw",
+      "detail": "Action Buttons · All · Apply Edits commits current filters to `edited_points.bin`; Reset Raw restores immutable `raw_points.bin`. · Guarantees full non-destructive reversibility at any point."
+    },
+    {
+      "id": "tab-hygiene:informative:10",
+      "pageId": "tab-hygiene",
+      "tab": "hygiene",
+      "kind": "informative",
+      "name": "Capture Profile Pill",
+      "detail": "`MEP 1cm` / `Room 2cm` / `Large 4cm` · Active capture profile used during scanning. · Explains expected point density and physics gates."
+    },
+    {
+      "id": "tab-hygiene:informative:11",
+      "pageId": "tab-hygiene",
+      "tab": "hygiene",
+      "kind": "informative",
+      "name": "RGB / Mesh Eligibility Badge",
+      "detail": "`RGB Optimal` / `Low Light (Untextured)` · Ambient lighting verdict recorded during capture. · Green = safe for UV texture baking; Amber = unstructured LiDAR only."
+    },
+    {
+      "id": "tab-hygiene:informative:12",
+      "pageId": "tab-hygiene",
+      "tab": "hygiene",
+      "kind": "informative",
+      "name": "Edge / Flying-Pixel Count",
+      "detail": "`N edge filtered` · Count of 4-neighbor depth-discontinuity silhouettes stripped live. · Confirms foreground pipe/doorframe silhouettes were cleaned."
+    },
+    {
+      "id": "tab-hygiene:informative:13",
+      "pageId": "tab-hygiene",
+      "tab": "hygiene",
+      "kind": "informative",
+      "name": "Before / After Stitch RMS",
+      "detail": "`XX.X → YY.Y mm` · Wall plane RMS before and after Submap Loop-Closure Stitch. · Confirms measurable drift reduction (e.g. `11.6 → 9.4 mm`)."
+    },
+    {
+      "id": "tab-datum:interactive:0",
+      "pageId": "tab-datum",
+      "tab": "datum",
+      "kind": "interactive",
+      "name": "Configure CRS & Datum",
+      "detail": "Button · All · Opens `CoordinateSystemSheet` to pick `ENGCRS` or EPSG `PROJCRS` presets, edit True North azimuth, `IfcMapConversion` Eastings/Northings/OrthogonalHeight/Scale, and inspect WKT2 text. · Embedded in IFC4 (`IfcMapConversion` + `Pset_GeoreferencingWKT2`), LAS VLR 2112, and `.wkt2` orthophoto sidecars."
+    },
+    {
+      "id": "tab-datum:interactive:1",
+      "pageId": "tab-datum",
+      "tab": "datum",
+      "kind": "interactive",
+      "name": "Pick Control Point in 3D",
+      "detail": "Toggle Button · All · Arms 3D viewport tap-to-pick mode so you can tap surveyed benchmarks or grid intersections directly on the cloud. · Appends a `SurveyControlPoint` for closed-form 2D+Z Helmert registration."
+    },
+    {
+      "id": "tab-datum:interactive:2",
+      "pageId": "tab-datum",
+      "tab": "datum",
+      "kind": "interactive",
+      "name": "Attach Reference IFC",
+      "detail": "Button · All · Opens Files picker for a `.ifc` model; runs unified pure-Swift parsing (`ReferenceIFCGeometryParser.importUnified`) extracting both the contracted `IFCSchemaTemplate` and world-space 3D geometry (`IfcLocalPlacement`, `IfcExtrudedAreaSolid`, `IfcFacetedBrep`, `IfcTriangulatedFaceSet`). · Saves `reference_bim.json` and unlocks Scan-to-BIM ICP Auto-Alignment and Tab 4 LOA QA."
+    },
+    {
+      "id": "tab-datum:interactive:3",
+      "pageId": "tab-datum",
+      "tab": "datum",
+      "kind": "interactive",
+      "name": "Auto-Align Scan to Reference IFC",
+      "detail": "Button · When Ref IFC attached · Runs coarse PCA / footprint alignment + fine Point-to-Plane ICP (`ScanToBIMAlignmentEngine`) snapping the scan onto the reference BIM coordinate frame. · Transforms `edited_points.bin` (with Before/After RMS & shift readout; `raw_points.bin` stays untouched)."
+    },
+    {
+      "id": "tab-datum:interactive:4",
+      "pageId": "tab-datum",
+      "tab": "datum",
+      "kind": "interactive",
+      "name": "Templates Shortcut",
+      "detail": "Button · All · Opens `IFCSchemaTemplateSheet` to manage or switch active contracted IFC schemas. · Synchronizes required Revit parameter containers."
+    },
+    {
+      "id": "tab-datum:informative:5",
+      "pageId": "tab-datum",
+      "tab": "datum",
+      "kind": "informative",
+      "name": "CRS Preset & `LoGeoRef` Badge",
+      "detail": "`ENGCRS` / `EPSG:XXXX`, `LoGeoRef20`–`50` · Active georeferencing fidelity level per buildingSMART `LoGeoRef`. · `LoGeoRef20` = local/origin; `LoGeoRef40/50` = full projected CRS + `IfcMapConversion`."
+    },
+    {
+      "id": "tab-datum:informative:6",
+      "pageId": "tab-datum",
+      "tab": "datum",
+      "kind": "informative",
+      "name": "WKT2 Valid Indicator",
+      "detail": "Green checkmark / Red alert · Live validation of OGC ISO 19162:2019 WKT2 syntax (`WKT2Validator`). · Guarantees downstream Civil 3D / Forma parsers won't reject CRS metadata."
+    },
+    {
+      "id": "tab-datum:informative:7",
+      "pageId": "tab-datum",
+      "tab": "datum",
+      "kind": "informative",
+      "name": "Map Conversion Readout",
+      "detail": "Azimuth `°`, Eastings, Northings, Orthogonal Height, Scale · Exact `IfcMapConversion` parameters written to IFC4 exports. · Displayed in active CRS linear unit (`m` or `ftUS`)."
+    },
+    {
+      "id": "tab-datum:informative:8",
+      "pageId": "tab-datum",
+      "tab": "datum",
+      "kind": "informative",
+      "name": "Control Points & Helmert RMS",
+      "detail": "`N pts`, `RMS X.X mm` · Number of picked survey benchmarks and 3D Helmert fit residual. · Lower RMS (`< 10 mm`) confirms tight survey tie-in."
+    },
+    {
+      "id": "tab-datum:informative:9",
+      "pageId": "tab-datum",
+      "tab": "datum",
+      "kind": "informative",
+      "name": "Reference IFC Summary",
+      "detail": "Filename, `N` elements, `M` triangles, ICP Before/After RMS · Confirms loaded 3D reference geometry and alignment improvement. · Green `Improved` badge when ICP reduced scan-to-BIM RMS."
+    },
+    {
+      "id": "tab-model:interactive:0",
+      "pageId": "tab-model",
+      "tab": "model",
+      "kind": "interactive",
+      "name": "IFC Template Banner",
+      "detail": "Button · All · Shows active contracted schema (`IFC Template: <Name>`) or opens `IFCSchemaTemplateSheet`. · Normalizes parameter containers and naming rules for new/edited objects."
+    },
+    {
+      "id": "tab-model:interactive:1",
+      "pageId": "tab-model",
+      "tab": "model",
+      "kind": "interactive",
+      "name": "Analyze Plumb / Parallel Snaps & Links (Phase E)",
+      "detail": "Button · When `≥ 1` group exists · Runs `IFCConstraintSolver` to compute the dominant Manhattan building frame (`4θ` circular mean), propose Plumb (`≤1.5°`), Level (`≤1.5°`), Parallel/Orthogonal (`≤2.5°`), Coplanar (`≤25 mm`), and Base/Top Datum (`≤40 mm`) snaps, and evaluate RMS-qualified Corners & Seams (`σ`). · Generates reviewable snap proposals without modifying geometry until you approve."
+    },
+    {
+      "id": "tab-model:interactive:2",
+      "pageId": "tab-model",
+      "tab": "model",
+      "kind": "interactive",
+      "name": "Proposal Checkboxes & Apply Accepted Snaps",
+      "detail": "Checkboxes + Primary Button · After Analysis · Toggle individual snaps on/off (defaulting ON for `Verified Regularized` and OFF for `Preserved As-Built Variance`), then tap Apply Accepted Snaps. · Updates element planes non-destructively and writes `ConstraintStatus`, `MeasuredSkewDeg`, `AsIsRMS_mm`, and `RegularizedRMS_mm` into `Pset_ScanToBIMAccuracy`."
+    },
+    {
+      "id": "tab-model:interactive:3",
+      "pageId": "tab-model",
+      "tab": "model",
+      "kind": "interactive",
+      "name": "Multi-Select & Bulk Edit (`<Varies>`)",
+      "detail": "Toggle + Button · All · Select multiple IFC objects in 3D or the list and open `BulkBIMElementInspectorSheet`. · Applies shared Revit types, fire ratings, materials, or `BIM Data Ready` sign-off in one batch."
+    },
+    {
+      "id": "tab-model:interactive:4",
+      "pageId": "tab-model",
+      "tab": "model",
+      "kind": "interactive",
+      "name": "Multi-Facet Filter & Select All / Delete",
+      "detail": "Filter Bar + Actions · All · Filter by IFC class, discipline, readiness status, or infill state; delete unwanted IFC elements while keeping 100% of raw scan points intact. · Rapid curation prior to Revit/Forma export."
+    },
+    {
+      "id": "tab-model:interactive:5",
+      "pageId": "tab-model",
+      "tab": "model",
+      "kind": "interactive",
+      "name": "Selected Element Card → Edit",
+      "detail": "Card Button · All · Opens `BIMElementInspectorSheet` for full IFC4 / Revit / APS parameter editing and class reassignment across all 26 buildingSMART classes (`IfcWall`, `IfcColumn`, `IfcBeam`, `IfcSlab`, `IfcCovering`, `IfcStairFlight`, `IfcCurtainWall`, `IfcPipeSegment`, `IfcDuctSegment`, `IfcFlowTerminal`, `IfcSpace`, etc.). · Persists directly to `groups.json` and emits into `.ifc` / `.stp`."
+    },
+    {
+      "id": "tab-model:informative:6",
+      "pageId": "tab-model",
+      "tab": "model",
+      "kind": "informative",
+      "name": "Snap Verification Badge",
+      "detail": "`Verified` (Green) / `Variance` (Amber) · Result of cross-checking proposed snap against raw-cloud wall-face inliers (`ΔRMS ≤ 12 mm`). · Green = scan noise safely regularized; Amber = real structural lean/bow or wall jog preserved."
+    },
+    {
+      "id": "tab-model:informative:7",
+      "pageId": "tab-model",
+      "tab": "model",
+      "kind": "informative",
+      "name": "RMS-Qualified Corners & Seams",
+      "detail": "`A ∩ B · σ XXmm · Badge` · Analytical intersection uncertainty $\\sigma = \\sqrt{\\text{RMS}_1^2 + \\text{RMS}_2^2} / \\sin\\theta$ across Wall↔Wall corners and Wall/Column↔Floor/Ceiling/Beam seams. · Observed Tight (Green), Anticipated (Occluded) (Cyan), Soft / Drifted (Orange)."
+    },
+    {
+      "id": "tab-model:informative:8",
+      "pageId": "tab-model",
+      "tab": "model",
+      "kind": "informative",
+      "name": "Missing-Data Hints",
+      "detail": "Amber tags · Lists required Revit/IFC fields still empty (e.g., `Fire Rating`, `Structural Material`). · Clears automatically when filled or bulk-edited."
+    },
+    {
+      "id": "tab-model:interactive:9",
+      "pageId": "tab-model",
+      "tab": "model",
+      "kind": "interactive",
+      "name": "Primitive Picker",
+      "detail": "Segmented (`Plane` / `Pipe / Conduit` / `Duct`) · All · Switches between planar surfaces, cylindrical MEP runs (Kåsa circle fit), and rectangular ducts. · Sets the geometric solver for 3D seed picks."
+    },
+    {
+      "id": "tab-model:interactive:10",
+      "pageId": "tab-model",
+      "tab": "model",
+      "kind": "interactive",
+      "name": "Planar Pick Mode (`3-Pt` / `5-Pt` / `7-Pt`)",
+      "detail": "Segmented · `Plane` mode · 3-Pt = zero-depth plane; 5-Pt = 3 inner coplanar points define Central Plane (`CP`) + 2 outer points define parallel Auxiliary Planes (`AP1`/`AP2`); 7-Pt = +2 confidence planes confirming slab depth. · Captures wall/slab depth with manual override slider, Inner/Outer/Invert selection, and open-edge limits."
+    },
+    {
+      "id": "tab-model:interactive:11",
+      "pageId": "tab-model",
+      "tab": "model",
+      "kind": "interactive",
+      "name": "Class Picker (26 IFC4 Classes) & Wall Preset",
+      "detail": "Picker · All · Choose any buildingSMART IFC4 factory container; Walls include Revit presets (`Generic - 6\"`, `8\" CMU`, `4 7/8\" Partition`, etc.) with `+Normal` extrusion away from the scanned face. · Creates a standardized IFC4 element on Classify & Group."
+    },
+    {
+      "id": "tab-model:interactive:12",
+      "pageId": "tab-model",
+      "tab": "model",
+      "kind": "interactive",
+      "name": "Detect Wall Openings",
+      "detail": "Action Button · When wall selected · Automatically finds rectangular voids inside the wall plane and classifies them as `IfcDoor` or `IfcWindow` with `IfcRelVoidsElement` + `IfcRelFillsElement`. · Cuts true openings in IFC4/STEP exports."
+    },
+    {
+      "id": "tab-model:interactive:13",
+      "pageId": "tab-model",
+      "tab": "model",
+      "kind": "interactive",
+      "name": "Run Auto-Classify",
+      "detail": "Primary Button · All · Fuses holistic `SceneTopologyGraph` (bulk Voxel-PCA patches, dihedral edges, concave contours) + `RoomPlan` / `Vision` neural priors to propose walls, floors, ceilings, casework (`IfcFurniture [USERDEFINED]`), openings, and MEP runs. · Stages reviewable candidates with point coverage readout."
+    },
+    {
+      "id": "tab-model:interactive:14",
+      "pageId": "tab-model",
+      "tab": "model",
+      "kind": "interactive",
+      "name": "Preview / Accept / Delete Candidates",
+      "detail": "List Controls · After Run · Highlight any candidate in 3D, delete false positives, and commit accepted candidates into standardized IFC4 groups. · Rapidly populates an entire room in seconds."
+    },
+    {
+      "id": "tab-verify:interactive:0",
+      "pageId": "tab-verify",
+      "tab": "verify",
+      "kind": "interactive",
+      "name": "Display Mode Picker",
+      "detail": "Segmented (`IFC + Cloud` / `IFC Preview` / `Mesh` / `Cloud`) · All · Switches between combined overlay, BIM-only export preview, reconstructed triangle mesh, or raw cloud. · Lets you audit spatial alignment between points and IFC solids."
+    },
+    {
+      "id": "tab-verify:interactive:1",
+      "pageId": "tab-verify",
+      "tab": "verify",
+      "kind": "interactive",
+      "name": "Mesh Shading Picker",
+      "detail": "Segmented (`Shaded` / `Textured` / `Wireframe`) · `Mesh` mode · Toggles untextured shaded mesh, baked UV `mesh_texture.jpg`, or wireframe triangles. · Verifies UV texture quality before OBJ/USDZ export."
+    },
+    {
+      "id": "tab-verify:interactive:2",
+      "pageId": "tab-verify",
+      "tab": "verify",
+      "kind": "interactive",
+      "name": "Point Cloud Display Drawer",
+      "detail": "Collapsible Controls · All · Adjust Point Shading (`Color`, `Height`, `Confidence`, `Class`, `Deviation`), Point Size slider, Min Confidence, Floor Grid, and Holistic Topology Edges overlay. · Customizes 3D visual clarity without altering data."
+    },
+    {
+      "id": "tab-verify:interactive:3",
+      "pageId": "tab-verify",
+      "tab": "verify",
+      "kind": "interactive",
+      "name": "Read-Only Element Card → Edit",
+      "detail": "Button · When element selected · Inspects IFC parameters safely in read-only mode; tapping Edit jumps directly to Tab 3 (`Model`). · Prevents accidental edits during QA sign-off."
+    },
+    {
+      "id": "tab-verify:interactive:4",
+      "pageId": "tab-verify",
+      "tab": "verify",
+      "kind": "interactive",
+      "name": "Pick 3D Points",
+      "detail": "Viewport Tap · `Measure` or Quick Ruler · Tap two 3D points to record exact Euclidean distance in `ft/in` or `m`. · Saved in `measurements.json` and included in upload manifests."
+    },
+    {
+      "id": "tab-verify:interactive:5",
+      "pageId": "tab-verify",
+      "tab": "verify",
+      "kind": "interactive",
+      "name": "Cancel Pending / Delete Row",
+      "detail": "Buttons · All · Cancels a half-placed measurement or deletes a saved measurement. · Keeps callouts tidy for field screenshots."
+    },
+    {
+      "id": "tab-verify:interactive:6",
+      "pageId": "tab-verify",
+      "tab": "verify",
+      "kind": "interactive",
+      "name": "Trade Tolerance Picker",
+      "detail": "Segmented (`USIBD` / `±5 mm` / `±1/2\"` / `±15 mm`) · When Ref IFC attached · Uses official USIBD LOA 10–50 brackets at 95% confidence or applies a custom trade punch-list tolerance. · Controls element pass/fail grading (`Verified` vs. `Out-of-Tolerance`)."
+    },
+    {
+      "id": "tab-verify:interactive:7",
+      "pageId": "tab-verify",
+      "tab": "verify",
+      "kind": "interactive",
+      "name": "Run Scan-vs-BIM LOA & PoC QA",
+      "detail": "Primary Button · When Ref IFC attached · Runs `DeviationLOAEngine.evaluate` using exact analytical point-to-triangle distance (Ericson §5.1.5) and Möller–Trumbore camera-ray occlusion testing against posed keyframes. · Saves `qa_report.json`, embeds `Pset_ScanToBIMAccuracy` into IFC4 exports, and generates a shareable CSV report."
+    },
+    {
+      "id": "tab-verify:interactive:8",
+      "pageId": "tab-verify",
+      "tab": "verify",
+      "kind": "interactive",
+      "name": "Show / Exit Deviation Heatmap",
+      "detail": "Button · When Ref IFC attached · Computes compact 1-byte/point exact deviations and activates Metal's 5th `Deviation` shading mode. · Colors every point live in 3D: Green `≤15 mm`, Yellow `15–50 mm`, Amber `50–100 mm`, Red `>100 mm`, Slate = unmatched."
+    },
+    {
+      "id": "tab-verify:interactive:9",
+      "pageId": "tab-verify",
+      "tab": "verify",
+      "kind": "interactive",
+      "name": "Share LOA CSV Report",
+      "detail": "`ShareLink` · After QA Run · Exports per-element `GlobalId`, `RMS`, `P95`, `LOA`, `PoC%`, and `Status` as CSV. · Ready for Excel, BIM 360, or QA submittals."
+    },
+    {
+      "id": "tab-verify:informative:10",
+      "pageId": "tab-verify",
+      "tab": "verify",
+      "kind": "informative",
+      "name": "APS Automation Readiness",
+      "detail": "`IFC` / `Ready` / `Infill` counts · Breakdown of elements ready for automated Revit/APS authoring vs. needing office infill. · Tracks pre-upload data completeness."
+    },
+    {
+      "id": "tab-verify:informative:11",
+      "pageId": "tab-verify",
+      "tab": "verify",
+      "kind": "informative",
+      "name": "Overall LOA Pill",
+      "detail": "`LOA 50` .. `LOA 10` / `Below LOA 10` · Achieved USIBD accuracy grade at 95% confidence (`LOA 50 ≤ 1 mm`, `LOA 40 ≤ 5 mm`, `LOA 30 ≤ 15 mm`, `LOA 20 ≤ 50 mm`, `LOA 10 ≤ 100 mm`). · Honest full-face metric with zero sample-gap optimism."
+    },
+    {
+      "id": "tab-verify:informative:12",
+      "pageId": "tab-verify",
+      "tab": "verify",
+      "kind": "informative",
+      "name": "Global RMS / P95 & PoC%",
+      "detail": "`XX.X / YY.Y mm`, `ZZ%` · Root-mean-square error, 95th-percentile error, and Percentage of Coverage. · Separates Verified (Green), Out-of-Tolerance (Orange), Occluded (Purple — blocked from camera), and Truly Missing (Red)."
+    },
+    {
+      "id": "tab-deliver:interactive:0",
+      "pageId": "tab-deliver",
+      "tab": "deliver",
+      "kind": "interactive",
+      "name": "Format Checkboxes & Export Buttons (10 Formats)",
+      "detail": "Checkboxes + `Export` · All · Select formats for upload packaging or tap `Export` for immediate single-file export: PLY (Binary/ASCII), LAS 1.4 (VLR 2112 WKT2), E57 (ASTM E2807 CRC32), USDZ, OBJ + MTL, XYZ, CSV, IFC4 (`.ifc`), and STEP AP242 (`.stp`). · Streams pure-Swift files to disk with SHA-256 verification. `IFC4` and `STEP AP242` share one `BIMAssemblyTree`, emit `+Normal` extrusions, `IfcMapConversion`, `Pset_ScanToBIMAccuracy`, and explicit `IfcRelConnectsPathElements` / `IfcRelConnectsElements` / `IfcRelSpaceBoundary`."
+    },
+    {
+      "id": "tab-deliver:interactive:1",
+      "pageId": "tab-deliver",
+      "tab": "deliver",
+      "kind": "interactive",
+      "name": "Share / Save to Files",
+      "detail": "`ShareLink` · After Single Export · Opens native iOS/iPadOS Share Sheet (AirDrop, Files, iCloud Drive, email, Autodesk Docs). · Delivers verified artifact immediately."
+    },
+    {
+      "id": "tab-deliver:interactive:2",
+      "pageId": "tab-deliver",
+      "tab": "deliver",
+      "kind": "interactive",
+      "name": "Orthophoto GSD Picker",
+      "detail": "Segmented (`5 mm/px` / `10 mm/px` / `20 mm/px`) · All · Sets Ground Sampling Distance for true-scale 2D metric orthophotos. · Controls pixel resolution vs. file size (capped safely at `2048 px` per axis)."
+    },
+    {
+      "id": "tab-deliver:interactive:3",
+      "pageId": "tab-deliver",
+      "tab": "deliver",
+      "kind": "interactive",
+      "name": "Project IFC Wall Linework",
+      "detail": "Toggle · All · Overlays crisp cyan projected `IfcWall` vector lines onto the rasterized RGB orthophoto. · Ideal for tracing and verifying wall alignment in Revit/AutoCAD/Civil 3D."
+    },
+    {
+      "id": "tab-deliver:interactive:4",
+      "pageId": "tab-deliver",
+      "tab": "deliver",
+      "kind": "interactive",
+      "name": "Floor Plan / Wall Elev. Buttons",
+      "detail": "Buttons · All (`Wall Elev.` enabled when a planar wall is selected) · Runs `MetricOrthophotoEngine` to render top-down floor-plan cut slices or wall-local `(U, V)` elevations. · Writes `.png`, 6-line Esri/CAD world file (`.pgw`), and `.wkt2` CRS sidecar with Share PNG & Share .pgw buttons."
+    },
+    {
+      "id": "tab-deliver:interactive:5",
+      "pageId": "tab-deliver",
+      "tab": "deliver",
+      "kind": "interactive",
+      "name": "Package & Upload to Next Stage (`N`)",
+      "detail": "Primary Button · All · Bundles all checked formats + `manifest.json` (`v1.6`, SHA-256 checksums, WKT2 CRS, measurements, keyframes) into `BackgroundUploadManager` and opens `UploadQueueSheetView`. · Resumable background transfer that survives app backgrounding."
+    },
+    {
+      "id": "tab-deliver:informative:6",
+      "pageId": "tab-deliver",
+      "tab": "deliver",
+      "kind": "informative",
+      "name": "Exported File Card & SHA-256",
+      "detail": "Filename, size, 16-char SHA-256 prefix · Confirms export integrity and byte size. · Verifiable chain-of-custody for governance and Forma ingestion."
+    },
+    {
+      "id": "tab-deliver:informative:7",
+      "pageId": "tab-deliver",
+      "tab": "deliver",
+      "kind": "informative",
+      "name": "Orthophoto Summary Readout",
+      "detail": "`W×H px · XX mm/px · N pts` · Effective GSD, image dimensions, and plotted point count. · Confirms true-scale world-file calibration before importing into CAD."
+    }
+  ]
+}

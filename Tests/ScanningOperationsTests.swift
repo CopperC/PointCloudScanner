@@ -1,0 +1,211 @@
+import Foundation
+@testable import PointCloudScanner
+import simd
+import XCTest
+
+final class ScanningOperationsTests: XCTestCase {
+    func testCaptureProfilesTuneVoxelStrideAndRange() {
+        let mep = CaptureProfile.detailMEP.makeConfiguration(pointBudgetLimit: 1_200_000)
+        XCTAssertEqual(mep.voxelSizeMeters, 0.01)
+        XCTAssertEqual(mep.pixelStride, 1)
+        XCTAssertEqual(mep.maxDepthMeters, 3.0)
+        XCTAssertEqual(mep.pointBudgetLimit, 1_200_000)
+
+        let room = CaptureProfile.standardRoom.makeConfiguration(pointBudgetLimit: 600_000)
+        XCTAssertEqual(room.voxelSizeMeters, 0.02)
+        XCTAssertEqual(room.pixelStride, 2)
+        XCTAssertEqual(room.maxDepthMeters, 4.5)
+
+        let large = CaptureProfile.largeSpace.makeConfiguration(pointBudgetLimit: 600_000)
+        XCTAssertEqual(large.voxelSizeMeters, 0.04)
+        XCTAssertEqual(large.maxDepthMeters, 5.0)
+    }
+
+    func testVelocityAndPoseDeltaGates() {
+        let config = CaptureConfiguration()
+        var t0 = matrix_identity_float4x4
+        t0.columns.3 = SIMD4<Float>(0, 0, 0, 1)
+
+        // Normal walking pace (~0.4 m/s) -> ingest
+        var tWalk = t0
+        tWalk.columns.3 = SIMD4<Float>(0.10, 0, 0, 1)
+        let normalDecision = CaptureFrameFilters.evaluatePoseMotion(
+            sample: PoseMotionSample(previousTransform: t0, lastIngestedTransform: t0, currentTransform: tWalk, dtFrame: 0.25, timeSinceLastIngest: 0.25),
+            config: config
+        )
+        XCTAssertEqual(normalDecision, .ingest)
+
+        // Fast linear whip (3.0 m/s) -> skipVelocityTooFast
+        var tFast = t0
+        tFast.columns.3 = SIMD4<Float>(0.15, 0, 0, 1)
+        let fastDecision = CaptureFrameFilters.evaluatePoseMotion(
+            sample: PoseMotionSample(previousTransform: t0, lastIngestedTransform: t0, currentTransform: tFast, dtFrame: 0.05, timeSinceLastIngest: 0.05),
+            config: config
+        )
+        if case .skipVelocityTooFast = fastDecision {
+            // expected
+        } else {
+            XCTFail("Expected skipVelocityTooFast, got \(fastDecision)")
+        }
+
+        // Fast yaw whip (~180 deg/s) -> skipVelocityTooFast
+        let rad = Float(9.0 * .pi / 180.0)
+        var tRot = matrix_identity_float4x4
+        tRot.columns.0 = SIMD4<Float>(cos(rad), 0, sin(rad), 0)
+        tRot.columns.2 = SIMD4<Float>(-sin(rad), 0, cos(rad), 0)
+        let rotDecision = CaptureFrameFilters.evaluatePoseMotion(
+            sample: PoseMotionSample(previousTransform: t0, lastIngestedTransform: t0, currentTransform: tRot, dtFrame: 0.05, timeSinceLastIngest: 0.05),
+            config: config
+        )
+        if case .skipVelocityTooFast = rotDecision {
+            // expected
+        } else {
+            XCTFail("Expected angular skipVelocityTooFast, got \(rotDecision)")
+        }
+
+        // Stationary < heartbeat -> skipPoseUnchanged
+        let stillDecision = CaptureFrameFilters.evaluatePoseMotion(
+            sample: PoseMotionSample(previousTransform: t0, lastIngestedTransform: t0, currentTransform: t0, dtFrame: 0.033, timeSinceLastIngest: 0.2),
+            config: config
+        )
+        XCTAssertEqual(stillDecision, .skipPoseUnchanged)
+
+        // Stationary >= heartbeat -> ingest (fill-in)
+        let heartbeatDecision = CaptureFrameFilters.evaluatePoseMotion(
+            sample: PoseMotionSample(previousTransform: t0, lastIngestedTransform: t0, currentTransform: t0, dtFrame: 0.033, timeSinceLastIngest: 0.85),
+            config: config
+        )
+        XCTAssertEqual(heartbeatDecision, .ingest)
+    }
+
+    func testFlyingPixelLowLightAndThermalFilters() {
+        let config = CaptureConfiguration()
+        // Flat wall (tiny jitter) passes
+        XCTAssertFalse(CaptureFrameFilters.isFlyingPixel(centerDepth: 2.0, neighbors: [1.99, 2.01, 2.0, 2.02], config: config))
+        // Pipe-to-wall silhouette jump (1.2 m pipe next to 2.5 m wall) rejected
+        XCTAssertTrue(CaptureFrameFilters.isFlyingPixel(centerDepth: 1.8, neighbors: [1.2, 2.5, 1.8, 1.81], config: config))
+
+        // Low-light check
+        XCTAssertTrue(CaptureFrameFilters.isLowLight(ambientIntensityLumens: 120.0, config: config))
+        XCTAssertFalse(CaptureFrameFilters.isLowLight(ambientIntensityLumens: 650.0, config: config))
+
+        // Thermal pacing
+        XCTAssertEqual(CaptureFrameFilters.thermalAdjustedStride(baseStride: 1, thermalState: .nominal), 1)
+        XCTAssertEqual(CaptureFrameFilters.thermalAdjustedStride(baseStride: 1, thermalState: .serious), 3)
+        XCTAssertEqual(CaptureFrameFilters.thermalAdjustedStride(baseStride: 2, thermalState: .critical), 4)
+    }
+
+    func testVoxelGridDepthWeightingBudgetCapAndIncrementalPatches() {
+        var grid = SpatialVoxelGrid(voxelSize: 0.10)
+
+        // Far low-confidence reading at x=0.09 (depth 4.0m)
+        grid.insert(PointVertex(x: 0.09, y: 0.0, z: 0.0, r: 255, g: 0, b: 0, confidence: 0), sensorDepthMeters: 4.0)
+        // Close high-confidence reading at x=0.01 (depth 0.8m) in the same voxel
+        grid.insert(PointVertex(x: 0.01, y: 0.0, z: 0.0, r: 0, g: 255, b: 0, confidence: 2), sensorDepthMeters: 0.8)
+
+        let pts = grid.extractPoints()
+        XCTAssertEqual(pts.count, 1)
+        // Close high-confidence reading (weight ~4.69) must dominate far low-confidence reading (weight ~0.0625)
+        XCTAssertLessThan(pts[0].x, 0.015)
+        XCTAssertGreaterThan(pts[0].g, 240)
+        XCTAssertEqual(pts[0].confidence, 2)
+
+        // Verify incremental patch batch matches extractPoints()
+        let batch = grid.consumePendingPatchBatch()
+        XCTAssertEqual(batch?.totalCount, 1)
+        XCTAssertEqual(batch?.patches.count, 1)
+        XCTAssertEqual(batch?.patches.first?.vertex, pts[0])
+        XCTAssertNil(grid.consumePendingPatchBatch())
+
+        // Verify hard slot cap
+        var capped = SpatialVoxelGrid(voxelSize: 0.05)
+        XCTAssertNotNil(capped.insert(PointVertex(x: 0.0, y: 0, z: 0, r: 255, g: 255, b: 255), sensorDepthMeters: 1.0, maxSlots: 2))
+        XCTAssertNotNil(capped.insert(PointVertex(x: 0.2, y: 0, z: 0, r: 255, g: 255, b: 255), sensorDepthMeters: 1.0, maxSlots: 2))
+        XCTAssertNil(capped.insert(PointVertex(x: 0.4, y: 0, z: 0, r: 255, g: 255, b: 255), sensorDepthMeters: 1.0, maxSlots: 2))
+        XCTAssertEqual(capped.count, 2)
+    }
+
+    func testCaptureQualitySummaryLegacyDecodeAndManifest() throws {
+        let quality = CaptureQualitySummary(
+            lightingQuality: .lowLightUntextured,
+            minAmbientIntensityLumens: 85.0,
+            averageAmbientIntensityLumens: 140.0,
+            lowLightFrameRatio: 0.82,
+            captureProfileName: CaptureProfile.detailMEP.rawValue,
+            usedGravityAndHeading: true,
+            flyingPixelsRejectedCount: 1240,
+            velocityFramesSkippedCount: 14,
+            poseDeltaFramesSkippedCount: 62,
+            reachedPointBudgetLimit: false,
+            peakThermalState: "Fair"
+        )
+        XCTAssertFalse(quality.isTexturedMeshEligible)
+
+        let pts = [PointVertex(x: 0, y: 1, z: 0, r: 100, g: 100, b: 100, confidence: 2)]
+        let meta = ScanMetadata(
+            name: "Dark Plenum",
+            voxelSizeMeters: 0.01,
+            rawPointCount: 1,
+            bounds: BoundingBox3D.compute(from: pts),
+            captureQuality: quality
+        )
+
+        let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent("ScanOps-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+        let pkg = try ScanUploadPackage.build(
+            input: ScanUploadPackage.PackageInput(scanMetadata: meta, points: pts, formats: [.plyBinary], stagingRoot: tempDir)
+        )
+        XCTAssertEqual(pkg.manifest.captureQuality?.lightingQuality, .lowLightUntextured)
+        XCTAssertEqual(pkg.manifest.captureQuality?.isTexturedMeshEligible, false)
+        XCTAssertEqual(pkg.manifest.captureQuality?.flyingPixelsRejectedCount, 1240)
+    }
+
+    func testPhaseBPhysicsGatesAndRangeCoaching() {
+        let roomCfg = CaptureProfile.standardRoom.makeConfiguration()
+
+        // 1. Sensor rim mask rejects outer 6% border, accepts center
+        XCTAssertFalse(CaptureFrameFilters.isInsideSensorRim(col: 2, row: 96, size: (256, 192), borderFraction: roomCfg.sensorRimBorderFraction))
+        XCTAssertTrue(CaptureFrameFilters.isInsideSensorRim(col: 128, row: 96, size: (256, 192), borderFraction: roomCfg.sensorRimBorderFraction))
+
+        // 2. Raw-vs-smooth temporal lag / glass multipath guard
+        XCTAssertTrue(CaptureFrameFilters.isRawSmoothDisagreement(
+            RawSmoothComparison(rawDepth: 1.80, smoothedDepth: 1.50, rawConfidence: 2),
+            config: roomCfg
+        ))
+        XCTAssertTrue(CaptureFrameFilters.isRawSmoothDisagreement(
+            RawSmoothComparison(rawDepth: 1.50, smoothedDepth: 1.50, rawConfidence: 0),
+            config: roomCfg
+        ))
+        XCTAssertFalse(CaptureFrameFilters.isRawSmoothDisagreement(
+            RawSmoothComparison(rawDepth: 1.51, smoothedDepth: 1.50, rawConfidence: 2),
+            config: roomCfg
+        ))
+
+        // 3. Grazing-angle cos(incidence): head-on wall ≈ 1.0, oblique ramp < minCosIncidence
+        let headOn = DepthNormalSample(
+            centerCam: SIMD3(0, 0, 2.0),
+            leftCam: SIMD3(-0.02, 0, 2.0),
+            rightCam: SIMD3(0.02, 0, 2.0),
+            upCam: SIMD3(0, -0.02, 2.0),
+            downCam: SIMD3(0, 0.02, 2.0)
+        )
+        let headEst = CaptureFrameFilters.computeLocalCosIncidence(headOn)
+        XCTAssertGreaterThan(headEst?.cosIncidence ?? 0, 0.99)
+
+        let grazing = DepthNormalSample(
+            centerCam: SIMD3(0, 0, 2.0),
+            leftCam: SIMD3(-0.02, 0, 1.85),
+            rightCam: SIMD3(0.02, 0, 2.15),
+            upCam: SIMD3(0, -0.02, 2.0),
+            downCam: SIMD3(0, 0.02, 2.0)
+        )
+        let grazEst = CaptureFrameFilters.computeLocalCosIncidence(grazing)
+        XCTAssertLessThan(grazEst?.cosIncidence ?? 1, roomCfg.minCosIncidence)
+
+        // 4. Range coaching zones
+        XCTAssertEqual(CaptureFrameFilters.evaluateRangeZone(medianDepthMeters: 0.5), .tooClose)
+        XCTAssertEqual(CaptureFrameFilters.evaluateRangeZone(medianDepthMeters: 1.8), .optimal)
+        XCTAssertEqual(CaptureFrameFilters.evaluateRangeZone(medianDepthMeters: 3.9), .far)
+        XCTAssertEqual(CaptureFrameFilters.evaluateRangeZone(medianDepthMeters: nil), .unknown)
+    }
+}

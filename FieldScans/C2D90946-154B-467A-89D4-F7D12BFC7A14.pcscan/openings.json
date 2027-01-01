@@ -1,0 +1,78 @@
+[
+  {
+    "bimProfile" : {
+      "apsReadiness" : {
+        "authoringIntent" : "Create Revit Element",
+        "automationNotes" : "",
+        "fieldsNeedingInfill" : [
+
+        ],
+        "infillStatus" : "Needs Office Infill"
+      },
+      "childComponents" : [
+
+      ],
+      "customParameters" : [
+
+      ],
+      "globalId" : "1rYS_xe4z0$vutfVglA5Rr",
+      "ifc2x3FallbackEntity" : "IfcWindow",
+      "ifcEntity" : "IfcWindow",
+      "objectType" : "Fixed:120×112 cm",
+      "opening" : {
+        "familyName" : "Fixed",
+        "fireRating" : "",
+        "headerHeightAFFMeters" : 1.9175217,
+        "heightMeters" : 1.12,
+        "hostWallName" : "IfcWall [STANDARD] - W-08",
+        "isPenetration" : false,
+        "nearestCornerOffsetMeters" : 0.16000009,
+        "sillHeightAFFMeters" : 0.7975217,
+        "sleeveSpec" : "",
+        "specNotes" : "",
+        "status" : "EXISTING",
+        "typeName" : "120×112 cm",
+        "widthMeters" : 1.1999999
+      },
+      "predefinedType" : "WINDOW",
+      "schemaTarget" : "IFC4",
+      "spatialContainerBuilding" : "Building 1",
+      "spatialContainerStorey" : "Level 1",
+      "spatialContainerZone" : "",
+      "tag" : "WIN-01"
+    },
+    "corners" : [
+      [
+        1.3067162,
+        -0.6189587,
+        -0.74105215
+      ],
+      [
+        1.2577155,
+        -0.6189587,
+        -1.9400513
+      ],
+      [
+        1.2577155,
+        0.5010413,
+        -1.9400513
+      ],
+      [
+        1.3067162,
+        0.5010413,
+        -0.74105215
+      ]
+    ],
+    "distanceFromLeftCornerMeters" : 0.16000009,
+    "distanceFromRightCornerMeters" : 3.3758836,
+    "headerHeightAFFMeters" : 1.9175217,
+    "heightMeters" : 1.12,
+    "id" : "7589CFBB-A04F-40FF-9E37-A5FAAF2856F5",
+    "name" : "Window — IfcWall [STANDARD] - W-08",
+    "openingClass" : 5,
+    "parentWallGroupID" : "109586A2-8E4F-4F4E-AC7F-19A773839409",
+    "parentWallName" : "IfcWall [STANDARD] - W-08",
+    "sillHeightAFFMeters" : 0.7975217,
+    "widthMeters" : 1.1999999
+  }
+]

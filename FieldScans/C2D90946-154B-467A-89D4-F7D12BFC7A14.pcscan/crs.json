@@ -1,0 +1,22 @@
+{
+  "bimAxisConvention" : "IFC-Z-Up-RightHanded",
+  "controlPoints" : [
+
+  ],
+  "linearUnit" : "metre",
+  "loGeoRefLevel" : "LoGeoRef20 (Approx. Site Anchor)",
+  "mapConversion" : {
+    "eastings" : 0,
+    "northings" : 0,
+    "orthogonalHeight" : 0,
+    "scale" : 1,
+    "xAxisAbscissa" : 1,
+    "xAxisOrdinate" : 0
+  },
+  "name" : "Site Capture Local Grid",
+  "notes" : "Initial True North from ARKit .gravityAndHeading (approx. ±5–15°).",
+  "preset" : "localEngineeringMeters",
+  "sourceAxisConvention" : "ARKit-Y-Up-RightHanded-Meters",
+  "verticalDatum" : "Local Datum (Z-Up)",
+  "wkt2" : "ENGCRS[\"Site Capture Local Grid\",EDATUM[\"Scan Anchor Origin\"],CS[Cartesian,3],AXIS[\"easting (X)\",east,ORDER[1],LENGTHUNIT[\"metre\",1]],AXIS[\"northing (Y)\",north,ORDER[2],LENGTHUNIT[\"metre\",1]],AXIS[\"up (Z)\",up,ORDER[3],LENGTHUNIT[\"metre\",1]]]"
+}

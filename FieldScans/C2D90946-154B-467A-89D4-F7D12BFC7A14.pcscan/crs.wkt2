@@ -1,0 +1,1 @@
+ENGCRS["Site Capture Local Grid",EDATUM["Scan Anchor Origin"],CS[Cartesian,3],AXIS["easting (X)",east,ORDER[1],LENGTHUNIT["metre",1]],AXIS["northing (Y)",north,ORDER[2],LENGTHUNIT["metre",1]],AXIS["up (Z)",up,ORDER[3],LENGTHUNIT["metre",1]]]

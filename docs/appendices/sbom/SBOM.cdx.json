@@ -1,0 +1,828 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:caa2702f-1d78-4945-b3c6-93a177d9a1b7",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-31T21:52:51Z",
+    "tools": [
+      {
+        "vendor": "PointCloudScanner",
+        "name": "generate_sbom.sh",
+        "version": "1.2.0"
+      }
+    ],
+    "component": {
+      "type": "application",
+      "bom-ref": "pkg:ios/com.appdev.PointCloudScanner@1.0.0",
+      "name": "PointCloudScanner",
+      "version": "1.0.0",
+      "description": "Universal iOS & iPadOS AEC Field Reality Capture app shell powered by first-party RealityGeometryKernel.",
+      "properties": [
+        {
+          "name": "ios:bundle-identifier",
+          "value": "com.appdev.PointCloudScanner"
+        },
+        {
+          "name": "ios:deployment-target",
+          "value": "18.0"
+        },
+        {
+          "name": "ios:device-families",
+          "value": "iPhone,iPad"
+        },
+        {
+          "name": "governance:third-party-runtime-dependencies",
+          "value": "0"
+        },
+        {
+          "name": "governance:internal-kernel-package",
+          "value": "RealityGeometryKernel (Core, IFC, Media)"
+        },
+        {
+          "name": "governance:exporters-implementation",
+          "value": "pure-swift-in-house (PLY Binary/ASCII, LAS 1.4, E57, USDZ, OBJ, XYZ, CSV, IFC4, STEP AP242)"
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "pkg:swift/internal/RealityGeometryCore@1.0.0",
+      "name": "RealityGeometryCore",
+      "version": "1.0.0",
+      "scope": "required",
+      "supplier": {
+        "name": "First-Party Internal (AppDev)"
+      },
+      "description": "Pure-Swift models, voxel hygiene, WKT2/Helmert datum, topology graph, planar/MEP/auto-classify engines, synthetic QA",
+      "properties": [
+        {
+          "name": "governance:category",
+          "value": "first-party-internal-swiftpm"
+        },
+        {
+          "name": "governance:package",
+          "value": "RealityGeometryKernel"
+        },
+        {
+          "name": "governance:bundled-in-ipa",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:swift/internal/RealityGeometryIFC@1.0.0",
+      "name": "RealityGeometryIFC",
+      "version": "1.0.0",
+      "scope": "required",
+      "supplier": {
+        "name": "First-Party Internal (AppDev)"
+      },
+      "description": "Pure-Swift ISO 10303-21 IFC4 & STEP AP242 exporters plus LAS 1.4, E57, PLY, USDZ, OBJ, XYZ, CSV, PTS, and RCP I/O",
+      "properties": [
+        {
+          "name": "governance:category",
+          "value": "first-party-internal-swiftpm"
+        },
+        {
+          "name": "governance:package",
+          "value": "RealityGeometryKernel"
+        },
+        {
+          "name": "governance:bundled-in-ipa",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:swift/internal/RealityGeometryMedia@1.0.0",
+      "name": "RealityGeometryMedia",
+      "version": "1.0.0",
+      "scope": "required",
+      "supplier": {
+        "name": "First-Party Internal (AppDev)"
+      },
+      "description": "Cross-Apple (CoreGraphics/ImageIO/Vision) UV mesh texture baker and on-device Vision prior analyzer",
+      "properties": [
+        {
+          "name": "governance:category",
+          "value": "first-party-internal-swiftpm"
+        },
+        {
+          "name": "governance:package",
+          "value": "RealityGeometryKernel"
+        },
+        {
+          "name": "governance:bundled-in-ipa",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "framework",
+      "bom-ref": "pkg:apple-sdk/swiftui@ios-27.3",
+      "name": "SwiftUI",
+      "version": "iOS 18.0+ / SDK 27.3",
+      "scope": "required",
+      "supplier": {
+        "name": "Apple Inc."
+      },
+      "description": "Apple UI framework for adaptive iOS and iPadOS interfaces",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apple SDK License Agreement"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "governance:category",
+          "value": "first-party-os-framework"
+        },
+        {
+          "name": "governance:bundled-in-ipa",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "framework",
+      "bom-ref": "pkg:apple-sdk/uikit@ios-27.3",
+      "name": "UIKit",
+      "version": "iOS 18.0+ / SDK 27.3",
+      "scope": "required",
+      "supplier": {
+        "name": "Apple Inc."
+      },
+      "description": "iOS/iPadOS view hosting, gesture recognizers, thumbnail rendering, and device idiom APIs",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apple SDK License Agreement"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "governance:category",
+          "value": "first-party-os-framework"
+        },
+        {
+          "name": "governance:bundled-in-ipa",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "framework",
+      "bom-ref": "pkg:apple-sdk/metal@ios-27.3",
+      "name": "Metal",
+      "version": "iOS 18.0+ / SDK 27.3",
+      "scope": "required",
+      "supplier": {
+        "name": "Apple Inc."
+      },
+      "description": "GPU point cloud, lit/textured mesh, translucent plane, and wireframe rendering pipeline",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apple SDK License Agreement"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "governance:category",
+          "value": "first-party-os-framework"
+        },
+        {
+          "name": "governance:bundled-in-ipa",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "framework",
+      "bom-ref": "pkg:apple-sdk/metalkit@ios-27.3",
+      "name": "MetalKit",
+      "version": "iOS 18.0+ / SDK 27.3",
+      "scope": "required",
+      "supplier": {
+        "name": "Apple Inc."
+      },
+      "description": "MTKView rendering surface and Metal lifecycle delegate",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apple SDK License Agreement"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "governance:category",
+          "value": "first-party-os-framework"
+        },
+        {
+          "name": "governance:bundled-in-ipa",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "framework",
+      "bom-ref": "pkg:apple-sdk/arkit@ios-27.3",
+      "name": "ARKit",
+      "version": "iOS 18.0+ / SDK 27.3",
+      "scope": "required",
+      "supplier": {
+        "name": "Apple Inc."
+      },
+      "description": "LiDAR sceneDepth/smoothedSceneDepth capture, .meshWithClassification, ARAnchor submaps, ARWorldMap resume, and keyframes",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apple SDK License Agreement"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "governance:category",
+          "value": "first-party-os-framework"
+        },
+        {
+          "name": "governance:bundled-in-ipa",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "framework",
+      "bom-ref": "pkg:apple-sdk/roomplan@ios-27.3",
+      "name": "RoomPlan",
+      "version": "iOS 18.0+ / SDK 27.3",
+      "scope": "required",
+      "supplier": {
+        "name": "Apple Inc."
+      },
+      "description": "Optional hybrid CapturedRoom neural priors for cabinetry/casework, appliances, and fixtures on LiDAR Pro devices",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apple SDK License Agreement"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "governance:category",
+          "value": "first-party-os-framework"
+        },
+        {
+          "name": "governance:bundled-in-ipa",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "framework",
+      "bom-ref": "pkg:apple-sdk/vision@ios-27.3",
+      "name": "Vision",
+      "version": "iOS 18.0+ / SDK 27.3",
+      "scope": "required",
+      "supplier": {
+        "name": "Apple Inc."
+      },
+      "description": "On-device Neural Engine FeaturePrint clustering, image classification, and OCR nameplate tags",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apple SDK License Agreement"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "governance:category",
+          "value": "first-party-os-framework"
+        },
+        {
+          "name": "governance:bundled-in-ipa",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "framework",
+      "bom-ref": "pkg:apple-sdk/avfoundation@ios-27.3",
+      "name": "AVFoundation",
+      "version": "iOS 18.0+ / SDK 27.3",
+      "scope": "required",
+      "supplier": {
+        "name": "Apple Inc."
+      },
+      "description": "Rear LED torch control for dark mechanical rooms, closets, and plenums",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apple SDK License Agreement"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "governance:category",
+          "value": "first-party-os-framework"
+        },
+        {
+          "name": "governance:bundled-in-ipa",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "framework",
+      "bom-ref": "pkg:apple-sdk/coregraphics@ios-27.3",
+      "name": "CoreGraphics",
+      "version": "iOS 18.0+ / SDK 27.3",
+      "scope": "required",
+      "supplier": {
+        "name": "Apple Inc."
+      },
+      "description": "UV atlas rasterization and thumbnail bitmap rendering",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apple SDK License Agreement"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "governance:category",
+          "value": "first-party-os-framework"
+        },
+        {
+          "name": "governance:bundled-in-ipa",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "framework",
+      "bom-ref": "pkg:apple-sdk/imageio@ios-27.3",
+      "name": "ImageIO",
+      "version": "iOS 18.0+ / SDK 27.3",
+      "scope": "required",
+      "supplier": {
+        "name": "Apple Inc."
+      },
+      "description": "Lossless/JPEG decoding and upright EXIF orientation metadata preservation",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apple SDK License Agreement"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "governance:category",
+          "value": "first-party-os-framework"
+        },
+        {
+          "name": "governance:bundled-in-ipa",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "framework",
+      "bom-ref": "pkg:apple-sdk/coreimage@ios-27.3",
+      "name": "CoreImage",
+      "version": "iOS 18.0+ / SDK 27.3",
+      "scope": "required",
+      "supplier": {
+        "name": "Apple Inc."
+      },
+      "description": "JPEG encoding of posed high-resolution camera keyframes",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apple SDK License Agreement"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "governance:category",
+          "value": "first-party-os-framework"
+        },
+        {
+          "name": "governance:bundled-in-ipa",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "framework",
+      "bom-ref": "pkg:apple-sdk/accelerate@ios-27.3",
+      "name": "Accelerate",
+      "version": "iOS 18.0+ / SDK 27.3",
+      "scope": "required",
+      "supplier": {
+        "name": "Apple Inc."
+      },
+      "description": "Apple Silicon vector/linear algebra acceleration support",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apple SDK License Agreement"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "governance:category",
+          "value": "first-party-os-framework"
+        },
+        {
+          "name": "governance:bundled-in-ipa",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "framework",
+      "bom-ref": "pkg:apple-sdk/cryptokit@ios-27.3",
+      "name": "CryptoKit",
+      "version": "iOS 18.0+ / SDK 27.3",
+      "scope": "required",
+      "supplier": {
+        "name": "Apple Inc."
+      },
+      "description": "SHA-256 integrity hashing for exported assets and upload manifests",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apple SDK License Agreement"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "governance:category",
+          "value": "first-party-os-framework"
+        },
+        {
+          "name": "governance:bundled-in-ipa",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "framework",
+      "bom-ref": "pkg:apple-sdk/uniformtypeidentifiers@ios-27.3",
+      "name": "UniformTypeIdentifiers",
+      "version": "iOS 18.0+ / SDK 27.3",
+      "scope": "required",
+      "supplier": {
+        "name": "Apple Inc."
+      },
+      "description": "File type declarations for export and Files app import",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apple SDK License Agreement"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "governance:category",
+          "value": "first-party-os-framework"
+        },
+        {
+          "name": "governance:bundled-in-ipa",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "framework",
+      "bom-ref": "pkg:apple-sdk/simd@ios-27.3",
+      "name": "simd",
+      "version": "iOS 18.0+ / SDK 27.3",
+      "scope": "required",
+      "supplier": {
+        "name": "Apple Inc."
+      },
+      "description": "Hardware-accelerated 3D vector, matrix, and PCA plane math",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apple SDK License Agreement"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "governance:category",
+          "value": "first-party-os-framework"
+        },
+        {
+          "name": "governance:bundled-in-ipa",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "framework",
+      "bom-ref": "pkg:apple-sdk/foundation@ios-27.3",
+      "name": "Foundation",
+      "version": "iOS 18.0+ / SDK 27.3",
+      "scope": "required",
+      "supplier": {
+        "name": "Apple Inc."
+      },
+      "description": "Binary I/O, JSON encoding, file management, and URLSession background uploads",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apple SDK License Agreement"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "governance:category",
+          "value": "first-party-os-framework"
+        },
+        {
+          "name": "governance:bundled-in-ipa",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "framework",
+      "bom-ref": "pkg:apple-sdk/observation@ios-27.3",
+      "name": "Observation",
+      "version": "iOS 18.0+ / SDK 27.3",
+      "scope": "required",
+      "supplier": {
+        "name": "Apple Inc."
+      },
+      "description": "Swift @Observable reactive state management",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apple SDK License Agreement"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "governance:category",
+          "value": "first-party-os-framework"
+        },
+        {
+          "name": "governance:bundled-in-ipa",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "pkg:generic/xcode@27.3",
+      "name": "Xcode",
+      "version": "27.3 (27C47)",
+      "scope": "excluded",
+      "supplier": {
+        "name": "Apple Inc."
+      },
+      "licenses": [
+        {
+          "license": {
+            "name": "Apple Xcode and Apple SDKs Agreement"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://developer.apple.com/xcode/"
+        }
+      ],
+      "properties": [
+        {
+          "name": "governance:category",
+          "value": "build-and-dev-toolchain"
+        },
+        {
+          "name": "governance:bundled-in-ipa",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "pkg:generic/swift@6.4.4",
+      "name": "Swift",
+      "version": "6.4.4",
+      "scope": "excluded",
+      "supplier": {
+        "name": "Apple Inc. / Swift.org"
+      },
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://swift.org"
+        }
+      ],
+      "properties": [
+        {
+          "name": "governance:category",
+          "value": "build-and-dev-toolchain"
+        },
+        {
+          "name": "governance:bundled-in-ipa",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "pkg:generic/xcodegen@2.49.1",
+      "name": "XcodeGen",
+      "version": "2.49.1",
+      "scope": "excluded",
+      "supplier": {
+        "name": "Yonas Kolb"
+      },
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/yonaskolb/XcodeGen"
+        }
+      ],
+      "properties": [
+        {
+          "name": "governance:category",
+          "value": "build-and-dev-toolchain"
+        },
+        {
+          "name": "governance:bundled-in-ipa",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "pkg:generic/xcbeautify@3.2.1",
+      "name": "xcbeautify",
+      "version": "3.2.1",
+      "scope": "excluded",
+      "supplier": {
+        "name": "Charles Pisciotta"
+      },
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/cpisciotta/xcbeautify"
+        }
+      ],
+      "properties": [
+        {
+          "name": "governance:category",
+          "value": "build-and-dev-toolchain"
+        },
+        {
+          "name": "governance:bundled-in-ipa",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "pkg:generic/swiftlint@0.65.1",
+      "name": "SwiftLint",
+      "version": "0.65.1",
+      "scope": "excluded",
+      "supplier": {
+        "name": "Realm / SwiftLint Contributors"
+      },
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/realm/SwiftLint"
+        }
+      ],
+      "properties": [
+        {
+          "name": "governance:category",
+          "value": "build-and-dev-toolchain"
+        },
+        {
+          "name": "governance:bundled-in-ipa",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "pkg:generic/swiftformat@0.64.8",
+      "name": "SwiftFormat",
+      "version": "0.64.8",
+      "scope": "excluded",
+      "supplier": {
+        "name": "Nick Lockwood"
+      },
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/nicklockwood/SwiftFormat"
+        }
+      ],
+      "properties": [
+        {
+          "name": "governance:category",
+          "value": "build-and-dev-toolchain"
+        },
+        {
+          "name": "governance:bundled-in-ipa",
+          "value": "false"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "pkg:ios/com.appdev.PointCloudScanner@1.0.0",
+      "dependsOn": [
+        "pkg:swift/internal/RealityGeometryCore@1.0.0",
+        "pkg:swift/internal/RealityGeometryIFC@1.0.0",
+        "pkg:swift/internal/RealityGeometryMedia@1.0.0",
+        "pkg:apple-sdk/swiftui@ios-27.3",
+        "pkg:apple-sdk/uikit@ios-27.3",
+        "pkg:apple-sdk/metal@ios-27.3",
+        "pkg:apple-sdk/metalkit@ios-27.3",
+        "pkg:apple-sdk/arkit@ios-27.3",
+        "pkg:apple-sdk/roomplan@ios-27.3",
+        "pkg:apple-sdk/vision@ios-27.3",
+        "pkg:apple-sdk/avfoundation@ios-27.3",
+        "pkg:apple-sdk/coregraphics@ios-27.3",
+        "pkg:apple-sdk/imageio@ios-27.3",
+        "pkg:apple-sdk/coreimage@ios-27.3",
+        "pkg:apple-sdk/accelerate@ios-27.3",
+        "pkg:apple-sdk/cryptokit@ios-27.3",
+        "pkg:apple-sdk/uniformtypeidentifiers@ios-27.3",
+        "pkg:apple-sdk/simd@ios-27.3",
+        "pkg:apple-sdk/foundation@ios-27.3",
+        "pkg:apple-sdk/observation@ios-27.3"
+      ]
+    }
+  ]
+}

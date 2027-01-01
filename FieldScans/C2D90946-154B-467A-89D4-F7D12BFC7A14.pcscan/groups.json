@@ -1,0 +1,748 @@
+[
+  {
+    "bimProfile" : {
+      "apsReadiness" : {
+        "authoringIntent" : "Create Revit Element",
+        "automationNotes" : "",
+        "fieldsNeedingInfill" : [
+
+        ],
+        "infillStatus" : "Needs Office Infill"
+      },
+      "childComponents" : [
+
+      ],
+      "customParameters" : [
+
+      ],
+      "globalId" : "21o$FZH$rFSOkjnf6MxC6_",
+      "ifc2x3FallbackEntity" : "IfcSlab",
+      "ifcEntity" : "IfcSlab",
+      "objectType" : "Floor:Generic 6\" Concrete",
+      "predefinedType" : "FLOOR",
+      "scanFlatnessRMSMeters" : 0.032500323,
+      "schemaTarget" : "IFC4",
+      "slabCovering" : {
+        "areaSquareMeters" : 23.775152,
+        "elevationAFFMeters" : 0,
+        "familyName" : "Floor",
+        "finishMaterial" : "Concrete",
+        "isExternal" : false,
+        "loadBearing" : true,
+        "nominalThicknessMeters" : 0.1524,
+        "status" : "EXISTING",
+        "typeName" : "Generic 6\" Concrete"
+      },
+      "spatialContainerBuilding" : "Building 1",
+      "spatialContainerStorey" : "Level 1",
+      "spatialContainerZone" : "",
+      "tag" : "FL-01"
+    },
+    "bounds" : {
+      "maxX" : 1.6705955,
+      "maxY" : -1.2752233,
+      "maxZ" : 1.3482956,
+      "minX" : -2.270355,
+      "minY" : -1.517169,
+      "minZ" : -4.750765
+    },
+    "createdAt" : "2026-12-30T21:42:43Z",
+    "id" : "81CBF3E3-47FD-4F71-8BAD-C69196ECC1BE",
+    "name" : "IfcSlab [FLOOR] - FL-01",
+    "planeSummary" : {
+      "areaSquareMeters" : 23.775152,
+      "axisUX" : 0.9999998,
+      "axisUY" : 0.0005348684,
+      "axisUZ" : 2.0959126e-07,
+      "axisVX" : -6.8729676e-15,
+      "axisVY" : -0.0003918557,
+      "axisVZ" : 0.9999999,
+      "depthThicknessMeters" : 0.065000646,
+      "heightMeters" : 6.0515313,
+      "maxU" : 1.2916596,
+      "maxV" : 3.6366549,
+      "minU" : -2.6371233,
+      "minV" : -2.4148765,
+      "normalX" : 0.00053486845,
+      "normalY" : -0.99999976,
+      "normalZ" : -0.00039185566,
+      "originX" : 0.37145185,
+      "originY" : -1.4164804,
+      "originZ" : -2.3262799,
+      "widthMeters" : 3.928783
+    },
+    "pointCount" : 31630,
+    "primitiveKind" : "plane",
+    "semanticClass" : 1
+  },
+  {
+    "bimProfile" : {
+      "apsReadiness" : {
+        "authoringIntent" : "Create Revit Element",
+        "automationNotes" : "",
+        "fieldsNeedingInfill" : [
+
+        ],
+        "infillStatus" : "Needs Office Infill"
+      },
+      "childComponents" : [
+
+      ],
+      "customParameters" : [
+
+      ],
+      "globalId" : "1Iv2nISiz67QW3Ix3XR9Rw",
+      "ifc2x3FallbackEntity" : "IfcWallStandardCase",
+      "ifcEntity" : "IfcWall",
+      "objectType" : "Basic Wall:Generic - 6\"",
+      "predefinedType" : "STANDARD",
+      "revitWall" : {
+        "baseConstraintLevel" : "Level 1",
+        "baseOffsetMeters" : 0.053991914,
+        "comments" : "",
+        "familyName" : "Basic Wall",
+        "locationLine" : "Finish Face: Interior",
+        "mark" : "W-06",
+        "nominalThicknessMeters" : 0.1524,
+        "phaseCreated" : "Existing",
+        "roomBounding" : true,
+        "structuralMaterial" : "Default Wall",
+        "topConstraint" : "Unconnected",
+        "typeName" : "Generic - 6\"",
+        "unconnectedHeightMeters" : 2.2914805
+      },
+      "scanFlatnessRMSMeters" : 0.024425372,
+      "scanPlumbDeviationDegrees" : 0,
+      "schemaTarget" : "IFC4",
+      "spatialContainerBuilding" : "Building 1",
+      "spatialContainerStorey" : "Level 1",
+      "spatialContainerZone" : "",
+      "tag" : "W-06",
+      "wallCommon" : {
+        "acousticRating" : "",
+        "compartmentation" : false,
+        "extendToStructure" : false,
+        "fireRating" : "",
+        "isExternal" : false,
+        "loadBearing" : false,
+        "reference" : "Basic Wall:Generic - 6\"",
+        "status" : "EXISTING"
+      },
+      "wallQuantities" : {
+        "grossFootprintAreaSqM" : 0.34509057,
+        "grossSideAreaSqM" : 5.1887684,
+        "grossVolumeCubicM" : 0.7907683,
+        "heightMeters" : 2.2914805,
+        "lengthMeters" : 2.2643738,
+        "netSideAreaSqM" : 5.1887684,
+        "netVolumeCubicM" : 0.7907683,
+        "scannedSlabDepthMeters" : 0.048850745,
+        "widthMeters" : 0.1524
+      }
+    },
+    "bounds" : {
+      "maxX" : 1.7392728,
+      "maxY" : 0.8932632,
+      "maxZ" : 1.6810462,
+      "minX" : 1.5012026,
+      "minY" : -1.4892781,
+      "minZ" : -0.5999866
+    },
+    "createdAt" : "2026-12-30T21:42:43Z",
+    "id" : "52E42C52-72CF-461D-A803-4BB0E16C96FA",
+    "name" : "IfcWall [STANDARD] - W-06",
+    "planeSummary" : {
+      "areaSquareMeters" : 5.1887684,
+      "axisUX" : 0.005361728,
+      "axisUY" : 0,
+      "axisUZ" : -0.99998564,
+      "axisVX" : 0,
+      "axisVY" : 1,
+      "axisVZ" : 0,
+      "depthThicknessMeters" : 0.048850745,
+      "heightMeters" : 2.2914805,
+      "maxU" : 0.8544244,
+      "maxV" : 1.0917482,
+      "minU" : -1.4099494,
+      "minV" : -1.1997322,
+      "normalX" : 0.99998564,
+      "normalY" : 0,
+      "normalZ" : 0.005361728,
+      "originX" : 1.6491302,
+      "originY" : -0.2167482,
+      "originZ" : 0.2566564,
+      "widthMeters" : 2.2643738
+    },
+    "pointCount" : 23738,
+    "primitiveKind" : "plane",
+    "semanticClass" : 2
+  },
+  {
+    "bimProfile" : {
+      "apsReadiness" : {
+        "authoringIntent" : "Create Revit Element",
+        "automationNotes" : "",
+        "fieldsNeedingInfill" : [
+
+        ],
+        "infillStatus" : "Needs Office Infill"
+      },
+      "childComponents" : [
+
+      ],
+      "customParameters" : [
+
+      ],
+      "globalId" : "2M8WPyxxbC_hBCyvAwqL12",
+      "ifc2x3FallbackEntity" : "IfcWallStandardCase",
+      "ifcEntity" : "IfcWall",
+      "objectType" : "Basic Wall:Generic - 6\"",
+      "predefinedType" : "STANDARD",
+      "revitWall" : {
+        "baseConstraintLevel" : "Level 1",
+        "baseOffsetMeters" : 0.75643975,
+        "comments" : "",
+        "familyName" : "Basic Wall",
+        "locationLine" : "Finish Face: Interior",
+        "mark" : "W-02",
+        "nominalThicknessMeters" : 0.1524,
+        "phaseCreated" : "Existing",
+        "roomBounding" : true,
+        "structuralMaterial" : "Default Wall",
+        "topConstraint" : "Unconnected",
+        "typeName" : "Generic - 6\"",
+        "unconnectedHeightMeters" : 1.5428762
+      },
+      "scanFlatnessRMSMeters" : 0.05327469,
+      "scanPlumbDeviationDegrees" : 0,
+      "schemaTarget" : "IFC4",
+      "spatialContainerBuilding" : "Building 1",
+      "spatialContainerStorey" : "Level 1",
+      "spatialContainerZone" : "",
+      "tag" : "W-02",
+      "wallCommon" : {
+        "acousticRating" : "",
+        "compartmentation" : false,
+        "extendToStructure" : false,
+        "fireRating" : "",
+        "isExternal" : false,
+        "loadBearing" : false,
+        "reference" : "Basic Wall:Generic - 6\"",
+        "status" : "EXISTING"
+      },
+      "wallQuantities" : {
+        "grossFootprintAreaSqM" : 0.47326455,
+        "grossSideAreaSqM" : 4.791264,
+        "grossVolumeCubicM" : 0.73018867,
+        "heightMeters" : 1.5428762,
+        "lengthMeters" : 3.1054103,
+        "netSideAreaSqM" : 4.791264,
+        "netVolumeCubicM" : 0.73018867,
+        "scannedSlabDepthMeters" : 0.10654938,
+        "widthMeters" : 0.1524
+      }
+    },
+    "bounds" : {
+      "maxX" : 1.5063959,
+      "maxY" : 0.94544226,
+      "maxZ" : -4.9500337,
+      "minX" : -1.6484848,
+      "minY" : -0.669033,
+      "minZ" : -5.3053484
+    },
+    "createdAt" : "2026-12-30T21:42:43Z",
+    "id" : "9622067C-EFB9-4CFA-B2CC-F392BAD15042",
+    "name" : "IfcWall [STANDARD] - W-02",
+    "planeSummary" : {
+      "areaSquareMeters" : 4.791264,
+      "axisUX" : -0.998104,
+      "axisUY" : 0,
+      "axisUZ" : 0.061550222,
+      "axisVX" : 0,
+      "axisVY" : 1,
+      "axisVZ" : 0,
+      "depthThicknessMeters" : 0.10654938,
+      "heightMeters" : 1.5428762,
+      "maxU" : 1.7496362,
+      "maxV" : 0.76360255,
+      "minU" : -1.3557742,
+      "minV" : -0.7792737,
+      "normalX" : -0.061550226,
+      "normalY" : 0,
+      "normalZ" : -0.99810404,
+      "originX" : 0.14437108,
+      "originY" : 0.11139745,
+      "originZ" : -5.148754,
+      "widthMeters" : 3.1054103
+    },
+    "pointCount" : 20102,
+    "primitiveKind" : "plane",
+    "semanticClass" : 2
+  },
+  {
+    "bimProfile" : {
+      "apsReadiness" : {
+        "authoringIntent" : "Create Revit Element",
+        "automationNotes" : "",
+        "fieldsNeedingInfill" : [
+
+        ],
+        "infillStatus" : "Needs Office Infill"
+      },
+      "childComponents" : [
+
+      ],
+      "customParameters" : [
+
+      ],
+      "globalId" : "2Liq1gZ6r8MhlFhd4o11AT",
+      "ifc2x3FallbackEntity" : "IfcCovering",
+      "ifcEntity" : "IfcCovering",
+      "objectType" : "Compound Ceiling:2'×4' ACT System",
+      "predefinedType" : "CEILING",
+      "scanFlatnessRMSMeters" : 0.014545189,
+      "schemaTarget" : "IFC4",
+      "slabCovering" : {
+        "areaSquareMeters" : 27.001814,
+        "elevationAFFMeters" : 2.3091872,
+        "familyName" : "Compound Ceiling",
+        "finishMaterial" : "Acoustic Tile",
+        "isExternal" : false,
+        "loadBearing" : false,
+        "nominalThicknessMeters" : 0.038,
+        "status" : "EXISTING",
+        "typeName" : "2'×4' ACT System"
+      },
+      "spatialContainerBuilding" : "Building 1",
+      "spatialContainerStorey" : "Level 1",
+      "spatialContainerZone" : "",
+      "tag" : "CLG-01"
+    },
+    "bounds" : {
+      "maxX" : 1.7183633,
+      "maxY" : 0.9513414,
+      "maxZ" : 1.5738028,
+      "minX" : -2.2703202,
+      "minY" : 0.75007695,
+      "minZ" : -5.2686515
+    },
+    "createdAt" : "2026-12-30T21:42:43Z",
+    "id" : "95B3406A-8C6D-485A-BBCF-AE713204129D",
+    "name" : "IfcCovering [CEILING] - CLG-01",
+    "planeSummary" : {
+      "areaSquareMeters" : 27.001814,
+      "axisUX" : 0.9999347,
+      "axisUY" : -0.011436363,
+      "axisUZ" : -1.8744237e-05,
+      "axisVX" : 5.498222e-13,
+      "axisVY" : 0.0016390012,
+      "axisVZ" : -0.9999986,
+      "depthThicknessMeters" : 0.029090378,
+      "heightMeters" : 6.80324,
+      "maxU" : 1.1132466,
+      "maxV" : 2.377899,
+      "minU" : -2.8557177,
+      "minV" : -4.425341,
+      "normalX" : 0.011436377,
+      "normalY" : 0.9999333,
+      "normalZ" : 0.0016388941,
+      "originX" : 0.5869672,
+      "originY" : 0.8927067,
+      "originZ" : -2.8882074,
+      "widthMeters" : 3.968964
+    },
+    "pointCount" : 35879,
+    "primitiveKind" : "plane",
+    "semanticClass" : 3
+  },
+  {
+    "bimProfile" : {
+      "apsReadiness" : {
+        "authoringIntent" : "Create Revit Element",
+        "automationNotes" : "",
+        "fieldsNeedingInfill" : [
+
+        ],
+        "infillStatus" : "Needs Office Infill"
+      },
+      "childComponents" : [
+
+      ],
+      "customParameters" : [
+
+      ],
+      "globalId" : "161OmISlDEDgJ084zWnKH7",
+      "ifc2x3FallbackEntity" : "IfcMember",
+      "ifcEntity" : "IfcMember",
+      "objectType" : "IfcMember:Generic",
+      "predefinedType" : "NOTDEFINED",
+      "scanFlatnessRMSMeters" : 0.015,
+      "schemaTarget" : "IFC4",
+      "spatialContainerBuilding" : "Building 1",
+      "spatialContainerStorey" : "Level 1",
+      "spatialContainerZone" : "",
+      "tag" : "TRM-01"
+    },
+    "bounds" : {
+      "maxX" : 1.270491,
+      "maxY" : 0.81109524,
+      "maxZ" : -4.427047,
+      "minX" : 1.2129533,
+      "minY" : 0.09580793,
+      "minZ" : -4.494983
+    },
+    "createdAt" : "2026-12-30T21:42:44Z",
+    "id" : "46058C12-72F3-4E36-A4C0-204F60C54447",
+    "name" : "IfcMember - TRM-01",
+    "planeSummary" : {
+      "areaSquareMeters" : 0.008949479,
+      "axisUX" : -0.99786556,
+      "axisUY" : 0,
+      "axisUZ" : 0.06530207,
+      "axisVX" : 0,
+      "axisVY" : 1,
+      "axisVZ" : 0,
+      "depthThicknessMeters" : 0.04,
+      "heightMeters" : 0.6655467,
+      "maxU" : -1.8734874,
+      "maxV" : 1.1842618,
+      "minU" : -1.8869342,
+      "minV" : 0.5187151,
+      "normalX" : -0.06530207,
+      "normalY" : 0,
+      "normalZ" : -0.99786556,
+      "originX" : -0.6391978,
+      "originY" : -0.39752686,
+      "originZ" : -4.49477,
+      "widthMeters" : 0.013446808
+    },
+    "pointCount" : 480,
+    "primitiveKind" : "plane",
+    "semanticClass" : 8
+  },
+  {
+    "bimProfile" : {
+      "apsReadiness" : {
+        "authoringIntent" : "Create Revit Element",
+        "automationNotes" : "",
+        "fieldsNeedingInfill" : [
+
+        ],
+        "infillStatus" : "Needs Office Infill"
+      },
+      "childComponents" : [
+
+      ],
+      "customParameters" : [
+
+      ],
+      "globalId" : "27OO$GB9fEygsRJCMpPrTV",
+      "ifc2x3FallbackEntity" : "IfcMember",
+      "ifcEntity" : "IfcMember",
+      "objectType" : "IfcMember:Generic",
+      "predefinedType" : "NOTDEFINED",
+      "scanFlatnessRMSMeters" : 0.015,
+      "schemaTarget" : "IFC4",
+      "spatialContainerBuilding" : "Building 1",
+      "spatialContainerStorey" : "Level 1",
+      "spatialContainerZone" : "",
+      "tag" : "TRM-02"
+    },
+    "bounds" : {
+      "maxX" : 0.89051723,
+      "maxY" : 0.8112435,
+      "maxZ" : -4.4253826,
+      "minX" : 0.8295941,
+      "minY" : 0.072585635,
+      "minZ" : -4.493476
+    },
+    "createdAt" : "2026-12-30T21:42:44Z",
+    "id" : "87618FD0-2C9A-4EF2-AD9B-4CC5B367575F",
+    "name" : "IfcMember - TRM-02",
+    "planeSummary" : {
+      "areaSquareMeters" : 0.023421116,
+      "axisUX" : -0.99786556,
+      "axisUY" : 0,
+      "axisUZ" : 0.06530207,
+      "axisVX" : 0,
+      "axisVY" : 1,
+      "axisVZ" : 0,
+      "depthThicknessMeters" : 0.04,
+      "heightMeters" : 0.7127641,
+      "maxU" : -1.4873844,
+      "maxV" : 1.1828766,
+      "minU" : -1.520244,
+      "minV" : 0.4701125,
+      "normalX" : -0.06530207,
+      "normalY" : 0,
+      "normalZ" : -0.99786556,
+      "originX" : -0.6391978,
+      "originY" : -0.39752686,
+      "originZ" : -4.49477,
+      "widthMeters" : 0.032859564
+    },
+    "pointCount" : 504,
+    "primitiveKind" : "plane",
+    "semanticClass" : 8
+  },
+  {
+    "bimProfile" : {
+      "apsReadiness" : {
+        "authoringIntent" : "Create Revit Element",
+        "automationNotes" : "",
+        "fieldsNeedingInfill" : [
+
+        ],
+        "infillStatus" : "Needs Office Infill"
+      },
+      "childComponents" : [
+
+      ],
+      "customParameters" : [
+
+      ],
+      "globalId" : "2k3yKsFzX7JvOMO8O3JrDn",
+      "ifc2x3FallbackEntity" : "IfcMember",
+      "ifcEntity" : "IfcMember",
+      "objectType" : "IfcMember:Generic",
+      "predefinedType" : "NOTDEFINED",
+      "scanFlatnessRMSMeters" : 0.015,
+      "schemaTarget" : "IFC4",
+      "spatialContainerBuilding" : "Building 1",
+      "spatialContainerStorey" : "Level 1",
+      "spatialContainerZone" : "",
+      "tag" : "TRM-03"
+    },
+    "bounds" : {
+      "maxX" : -0.6152697,
+      "maxY" : 0.89594626,
+      "maxZ" : -4.9500346,
+      "minX" : -0.7103413,
+      "minY" : 0.11319688,
+      "minZ" : -5.012124
+    },
+    "createdAt" : "2026-12-30T21:42:44Z",
+    "id" : "AE0FC536-3FD8-474F-9616-6086034F5371",
+    "name" : "IfcMember - TRM-03",
+    "planeSummary" : {
+      "areaSquareMeters" : 0.029142372,
+      "axisUX" : -0.998104,
+      "axisUY" : 0,
+      "axisUZ" : 0.061550222,
+      "axisVX" : 0,
+      "axisVY" : 1,
+      "axisVZ" : 0,
+      "depthThicknessMeters" : 0.04,
+      "heightMeters" : 0.746701,
+      "maxU" : 0.84427994,
+      "maxV" : 0.7636248,
+      "minU" : 0.8052518,
+      "minV" : 0.016923763,
+      "normalX" : -0.061550226,
+      "normalY" : 0,
+      "normalZ" : -0.99810404,
+      "originX" : 0.14437108,
+      "originY" : 0.11139745,
+      "originZ" : -5.148754,
+      "widthMeters" : 0.039028168
+    },
+    "pointCount" : 232,
+    "primitiveKind" : "plane",
+    "semanticClass" : 8
+  },
+  {
+    "bimProfile" : {
+      "apsReadiness" : {
+        "authoringIntent" : "Create Revit Element",
+        "automationNotes" : "",
+        "fieldsNeedingInfill" : [
+
+        ],
+        "infillStatus" : "Needs Office Infill"
+      },
+      "childComponents" : [
+
+      ],
+      "customParameters" : [
+
+      ],
+      "globalId" : "1siQ54$a59zwz88_8Qphxs",
+      "ifc2x3FallbackEntity" : "IfcMember",
+      "ifcEntity" : "IfcMember",
+      "objectType" : "IfcMember:Generic",
+      "predefinedType" : "NOTDEFINED",
+      "scanFlatnessRMSMeters" : 0.015,
+      "schemaTarget" : "IFC4",
+      "spatialContainerBuilding" : "Building 1",
+      "spatialContainerStorey" : "Level 1",
+      "spatialContainerZone" : "",
+      "tag" : "TRM-04"
+    },
+    "bounds" : {
+      "maxX" : 1.2502354,
+      "maxY" : 0.8864223,
+      "maxZ" : -4.7257447,
+      "minX" : 1.2042195,
+      "minY" : 0.15001698,
+      "minZ" : -4.794211
+    },
+    "createdAt" : "2026-12-30T21:42:44Z",
+    "id" : "76B1A144-FE41-49F7-AF48-23E21ACEBEF6",
+    "name" : "IfcMember - TRM-04",
+    "planeSummary" : {
+      "areaSquareMeters" : 0.009389744,
+      "axisUX" : -0.9979843,
+      "axisUY" : 0,
+      "axisUZ" : 0.063462086,
+      "axisVX" : 0,
+      "axisVY" : 1,
+      "axisVZ" : 0,
+      "depthThicknessMeters" : 0.04,
+      "heightMeters" : 0.6658795,
+      "maxU" : -1.4643958,
+      "maxV" : 0.7986626,
+      "minU" : -1.478497,
+      "minV" : 0.13278313,
+      "normalX" : -0.063462086,
+      "normalY" : 0,
+      "normalZ" : -0.9979843,
+      "originX" : -0.24837333,
+      "originY" : 0.052918103,
+      "originZ" : -4.8175435,
+      "widthMeters" : 0.014101267
+    },
+    "pointCount" : 391,
+    "primitiveKind" : "plane",
+    "semanticClass" : 8
+  },
+  {
+    "bimProfile" : {
+      "apsReadiness" : {
+        "authoringIntent" : "Create Revit Element",
+        "automationNotes" : "",
+        "fieldsNeedingInfill" : [
+
+        ],
+        "infillStatus" : "Needs Office Infill"
+      },
+      "childComponents" : [
+
+      ],
+      "customParameters" : [
+
+      ],
+      "globalId" : "1aOtw1F8n1LeCJ_HTYcn8y",
+      "ifc2x3FallbackEntity" : "IfcMember",
+      "ifcEntity" : "IfcMember",
+      "objectType" : "IfcMember:Generic",
+      "predefinedType" : "NOTDEFINED",
+      "scanFlatnessRMSMeters" : 0.015,
+      "schemaTarget" : "IFC4",
+      "spatialContainerBuilding" : "Building 1",
+      "spatialContainerStorey" : "Level 1",
+      "spatialContainerZone" : "",
+      "tag" : "TRM-05"
+    },
+    "bounds" : {
+      "maxX" : 0.8721919,
+      "maxY" : 0.8108324,
+      "maxZ" : -4.726264,
+      "minX" : 0.77851737,
+      "minY" : 0.08828918,
+      "minZ" : -4.792251
+    },
+    "createdAt" : "2026-12-30T21:42:44Z",
+    "id" : "64637E81-3C8C-4156-8313-F917629B123C",
+    "name" : "IfcMember - TRM-05",
+    "planeSummary" : {
+      "areaSquareMeters" : 0.029345086,
+      "axisUX" : -0.9979843,
+      "axisUY" : 0,
+      "axisUZ" : 0.063462086,
+      "axisVX" : 0,
+      "axisVY" : 1,
+      "axisVZ" : 0,
+      "depthThicknessMeters" : 0.04,
+      "heightMeters" : 0.67184246,
+      "maxU" : -1.0422733,
+      "maxV" : 0.7329218,
+      "minU" : -1.0859518,
+      "minV" : 0.06107932,
+      "normalX" : -0.063462086,
+      "normalY" : 0,
+      "normalZ" : -0.9979843,
+      "originX" : -0.24837333,
+      "originY" : 0.052918103,
+      "originZ" : -4.8175435,
+      "widthMeters" : 0.043678522
+    },
+    "pointCount" : 451,
+    "primitiveKind" : "plane",
+    "semanticClass" : 8
+  },
+  {
+    "bimProfile" : {
+      "apsReadiness" : {
+        "authoringIntent" : "Create Revit Element",
+        "automationNotes" : "",
+        "fieldsNeedingInfill" : [
+
+        ],
+        "infillStatus" : "Needs Office Infill"
+      },
+      "childComponents" : [
+
+      ],
+      "customParameters" : [
+
+      ],
+      "globalId" : "14TmgbmajFMe6GcUgzICo7",
+      "ifc2x3FallbackEntity" : "IfcMember",
+      "ifcEntity" : "IfcMember",
+      "objectType" : "IfcMember:Generic",
+      "predefinedType" : "NOTDEFINED",
+      "scanFlatnessRMSMeters" : 0.015,
+      "schemaTarget" : "IFC4",
+      "spatialContainerBuilding" : "Building 1",
+      "spatialContainerStorey" : "Level 1",
+      "spatialContainerZone" : "",
+      "tag" : "TRM-06"
+    },
+    "bounds" : {
+      "maxX" : 1.1487176,
+      "maxY" : -0.37893844,
+      "maxZ" : -1.726012,
+      "minX" : 0.9357593,
+      "minY" : -1.41787,
+      "minZ" : -1.871263
+    },
+    "createdAt" : "2026-12-30T21:42:44Z",
+    "id" : "44770AA5-C24B-4F5A-8190-99EABD48CC87",
+    "name" : "IfcMember - TRM-06",
+    "planeSummary" : {
+      "areaSquareMeters" : 0.19421446,
+      "axisUX" : 0.9830666,
+      "axisUY" : 0,
+      "axisUZ" : -0.18324836,
+      "axisVX" : 0,
+      "axisVY" : 1,
+      "axisVZ" : 0,
+      "depthThicknessMeters" : 0.04,
+      "heightMeters" : 1.013215,
+      "maxU" : 0.08986013,
+      "maxV" : -0.20724156,
+      "minU" : -0.10182127,
+      "minV" : -1.2204565,
+      "normalX" : 0.18324837,
+      "normalY" : 0,
+      "normalZ" : 0.9830667,
+      "originX" : 1.0770301,
+      "originY" : -0.19381812,
+      "originZ" : -1.6643484,
+      "widthMeters" : 0.1916814
+    },
+    "pointCount" : 642,
+    "primitiveKind" : "plane",
+    "semanticClass" : 8
+  }
+]

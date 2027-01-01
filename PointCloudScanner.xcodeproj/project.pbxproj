@@ -1,0 +1,797 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		02829160FEEF8AB99F3F1D09 /* QAQCPressureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E37DF09F38C902F93BC769C9 /* QAQCPressureTests.swift */; };
+		1017B20453762BC32ABDE2D9 /* RealityGeometryIFC in Frameworks */ = {isa = PBXBuildFile; productRef = 201202868CDBFE15E91DF12F /* RealityGeometryIFC */; };
+		1213F09E2E0A1CA91F2C0D4E /* PhaseCMEPAndFieldCaptureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 458649CBA59D8F011B58059A /* PhaseCMEPAndFieldCaptureTests.swift */; };
+		1D2DE9C8CDD115433EAF9889 /* ScanViewerView+VerifyTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5455BC7CE7AAB13048DC1FC3 /* ScanViewerView+VerifyTab.swift */; };
+		208A70860C451D54898A4D25 /* ARCameraBackgroundView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25F6CE891E1FE882CA509149 /* ARCameraBackgroundView.swift */; };
+		2164F550F7AFA43FBC022F8B /* BIMFilterAndCurationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 843355E99D081BED7FC85EE9 /* BIMFilterAndCurationTests.swift */; };
+		2171139B9C426919E31AC256 /* RealityGeometryCore in Frameworks */ = {isa = PBXBuildFile; productRef = 496D08369675CBB38A502654 /* RealityGeometryCore */; };
+		2569FCFF03AE23F700658ED9 /* ScanBundleStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D018A39D0268E806D4AB54D7 /* ScanBundleStore.swift */; };
+		25CB94D98FD0BB8760AB7905 /* IFCBIMWallSelectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77131FDCEC86AC59D2186366 /* IFCBIMWallSelectionTests.swift */; };
+		25D8EB7D52F80DCDA9154E0D /* BulkBIMElementInspectorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29BE14B04F2901DF58BBF390 /* BulkBIMElementInspectorSheet.swift */; };
+		298B03349F5B053CE4FA3840 /* PointCloudScannerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE2BCED9C1E45FF1EA10BC89 /* PointCloudScannerApp.swift */; };
+		29DDF629D480795391359675 /* Phase1CoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A791504E8D1916ACFCA055C /* Phase1CoreTests.swift */; };
+		2BD54FED7878EB3DE9EB73B5 /* Shaders.metal in Sources */ = {isa = PBXBuildFile; fileRef = 2F5A65B2FD924B979AEF9360 /* Shaders.metal */; };
+		3120CCB03E2C8822EF563666 /* LiveCaptureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0204EBC65C1B2B90A67FDA9D /* LiveCaptureView.swift */; };
+		3B9EFB31485C6971B0A565C4 /* ScanViewerView+HygieneTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB0AEE29C56D06B6D85FED7E /* ScanViewerView+HygieneTab.swift */; };
+		3DD6DDF1163C2B91BE748D08 /* RoomPlanHybridBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79E9161BB60C6C3263C089E3 /* RoomPlanHybridBridge.swift */; };
+		46D226F5E5320251EF995F87 /* IFCTemplateAndIndustrialImportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D245CABBFD70B33ADB36ADCA /* IFCTemplateAndIndustrialImportTests.swift */; };
+		49215A49C02A595D2C1FEE10 /* LiDARCaptureManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = E868F50F766DC7DD9B258DA3 /* LiDARCaptureManager.swift */; };
+		4B620CE5B409D0A6C097A286 /* CoordinateSystemSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 359365555D1FFFC777607F13 /* CoordinateSystemSheet.swift */; };
+		590F7728D60912FB9A2EC948 /* ScanLibraryViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F608481BAFF4CBCBCBC73E62 /* ScanLibraryViewModel.swift */; };
+		66C01828B6FB55D7CAAC0BF7 /* PointCloudRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67E79648FBE4CAAD1C8A0281 /* PointCloudRenderer.swift */; };
+		87C79E1E2EFCE1FFAD16F56D /* ScanViewerView+DeliverTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A2BAA7D94B28F5B2014531B /* ScanViewerView+DeliverTab.swift */; };
+		88C1871001B90098D053F023 /* ScanViewerView+ModelTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77D5C3F08C84E471428D27D4 /* ScanViewerView+ModelTab.swift */; };
+		8C7A688FDE767F342203645F /* UploadQueueSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 816CB57DF95DD2647CF7B60D /* UploadQueueSheetView.swift */; };
+		8E3958303D07424CDC7E859C /* CaptureFrameFilters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BFD50E750AB125A40F90F7 /* CaptureFrameFilters.swift */; };
+		8F0F050390CFE965B5591D77 /* ScanningOperationsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D36C873259E2D2DDE4EA079E /* ScanningOperationsTests.swift */; };
+		8F86E894A241AB779D2F0B2B /* MetalPointCloudView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B7F318A7201611ED5A59A27 /* MetalPointCloudView.swift */; };
+		973DD62B1DD6FC26494B9290 /* ScanViewerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9BC6D79FB48D0E60627E3F6 /* ScanViewerView.swift */; };
+		97B55B3D01DA3ACF4E4715E0 /* PosedKeyframeGallerySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C879EC916B070F4FB9D6F7C1 /* PosedKeyframeGallerySheet.swift */; };
+		9B71D7750B1C435691E31D24 /* FieldHelpSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 897A37AFB6FEAB2F4B85E2C8 /* FieldHelpSheetView.swift */; };
+		9D1DEEFE6203D5249B953F44 /* UnifiedRealityCaptureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFA8A404D4D28CCC2CF0D581 /* UnifiedRealityCaptureTests.swift */; };
+		9D839AC99ABAFCD8B12C9072 /* Phase2And3Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 512A7718394A985729AC91F8 /* Phase2And3Tests.swift */; };
+		9E272724369F19C337A6DE92 /* BIMElementInspectorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1278DAB7734931F264145A26 /* BIMElementInspectorSheet.swift */; };
+		A91DE189E09FC911ABCF153D /* ScanViewerView+DatumTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC163D3BFD657A2365FB13E2 /* ScanViewerView+DatumTab.swift */; };
+		AF06AF6D909C8E7CFABB119C /* OrbitCameraController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42507615312873F4678257AE /* OrbitCameraController.swift */; };
+		B766B21440C4D3F83F2E1DD2 /* KernelExports.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B45F065974F9EAC26165944 /* KernelExports.swift */; };
+		B8645D53AE235A3EC7CECCCF /* help_index.json in Resources */ = {isa = PBXBuildFile; fileRef = 25A11F25927506FEDF4F4E20 /* help_index.json */; };
+		B8DFFA4239ED6EAB0447476B /* ScanUploadPipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E2E89DE70AE26C2AAA6E7DC /* ScanUploadPipeline.swift */; };
+		BF65378A1C6303C24E06EA67 /* IFCSchemaTemplateSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 355CA43F2BF9C7C592F80E66 /* IFCSchemaTemplateSheet.swift */; };
+		BF98CEADB4DA05D5EBC6E924 /* PhaseBStructuralAndOpeningsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B88F1EA10F7888A07A6C218 /* PhaseBStructuralAndOpeningsTests.swift */; };
+		C66D7AA9D2F22FC0AE172291 /* ActivityReportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CC599C6A04EFEAD80E7B99C /* ActivityReportSheet.swift */; };
+		C80ACE3446B63DE602D9C71D /* SceneTopologyGraphTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EA96C6E7A43DE48B18467E6 /* SceneTopologyGraphTests.swift */; };
+		CBAB76F926D30A07FD2301E0 /* ScanThumbnailRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F8215C5163F6997AF08D02E /* ScanThumbnailRenderer.swift */; };
+		D5D373F34050CDCE61D8B4C5 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 5F3397D091BFA5997B6D2DA7 /* Assets.xcassets */; };
+		DAF8DD76404D039188120990 /* RootNavigationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD09C946C673F14CFAEB8384 /* RootNavigationView.swift */; };
+		DDC2B1AE2D093687FB3F559E /* RealityGeometryMedia in Frameworks */ = {isa = PBXBuildFile; productRef = E4043FF6FBDF072E5472898D /* RealityGeometryMedia */; };
+		E5A38C25B3A2CC8F01BEE333 /* PointClassification+SwiftUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DF4F95DEE9F268CC970448D /* PointClassification+SwiftUI.swift */; };
+		E6B7BB8BC2FD09D91357DB84 /* SpatialRelationshipEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 917A0ECF434C2A5121B5E57D /* SpatialRelationshipEngineTests.swift */; };
+		F510AA36D5F511C2656A0006 /* IFCandSTEPExporterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 918348A236FD47BCF6084A10 /* IFCandSTEPExporterTests.swift */; };
+		F802BCE55A6A84BCE1C4CA40 /* WKT2SpatialReferenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2322B4BB1F1E4A73E1BBA433 /* WKT2SpatialReferenceTests.swift */; };
+		F9B2DF9CF5D2C939083A43EC /* SpatialAutoClassifierTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CC082F4FF3880A72080DB4F /* SpatialAutoClassifierTests.swift */; };
+		FAC4625A711B1F44667E08F0 /* Phase5And6Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30E4383A58B691819D809A13 /* Phase5And6Tests.swift */; };
+		FE3553B3C3A6E121EFF5795B /* Phase4ExporterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7896F067293032302CAD636 /* Phase4ExporterTests.swift */; };
+		FEB60977E3B22C8CDEAC9988 /* BIMBulkEditAndReadinessTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BDB7A01243A7D0E3FE0B836 /* BIMBulkEditAndReadinessTests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		5DBE3F9B46836568102B2FAD /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 07C5E6EAF79059C96CF85466 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B0D5006F4687A7BB4BA322C5;
+			remoteInfo = PointCloudScanner;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		0204EBC65C1B2B90A67FDA9D /* LiveCaptureView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveCaptureView.swift; sourceTree = "<group>"; };
+		1278DAB7734931F264145A26 /* BIMElementInspectorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BIMElementInspectorSheet.swift; sourceTree = "<group>"; };
+		1BDB7A01243A7D0E3FE0B836 /* BIMBulkEditAndReadinessTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BIMBulkEditAndReadinessTests.swift; sourceTree = "<group>"; };
+		2322B4BB1F1E4A73E1BBA433 /* WKT2SpatialReferenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WKT2SpatialReferenceTests.swift; sourceTree = "<group>"; };
+		25A11F25927506FEDF4F4E20 /* help_index.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = help_index.json; sourceTree = "<group>"; };
+		25F6CE891E1FE882CA509149 /* ARCameraBackgroundView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ARCameraBackgroundView.swift; sourceTree = "<group>"; };
+		29BE14B04F2901DF58BBF390 /* BulkBIMElementInspectorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BulkBIMElementInspectorSheet.swift; sourceTree = "<group>"; };
+		2A791504E8D1916ACFCA055C /* Phase1CoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Phase1CoreTests.swift; sourceTree = "<group>"; };
+		2DF4F95DEE9F268CC970448D /* PointClassification+SwiftUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PointClassification+SwiftUI.swift"; sourceTree = "<group>"; };
+		2F5A65B2FD924B979AEF9360 /* Shaders.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = Shaders.metal; sourceTree = "<group>"; };
+		30E4383A58B691819D809A13 /* Phase5And6Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Phase5And6Tests.swift; sourceTree = "<group>"; };
+		347C9C73E7487A887D5FE0D2 /* PointCloudScanner.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = PointCloudScanner.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		355CA43F2BF9C7C592F80E66 /* IFCSchemaTemplateSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IFCSchemaTemplateSheet.swift; sourceTree = "<group>"; };
+		359365555D1FFFC777607F13 /* CoordinateSystemSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoordinateSystemSheet.swift; sourceTree = "<group>"; };
+		3CC599C6A04EFEAD80E7B99C /* ActivityReportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityReportSheet.swift; sourceTree = "<group>"; };
+		42507615312873F4678257AE /* OrbitCameraController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbitCameraController.swift; sourceTree = "<group>"; };
+		458649CBA59D8F011B58059A /* PhaseCMEPAndFieldCaptureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhaseCMEPAndFieldCaptureTests.swift; sourceTree = "<group>"; };
+		4B88F1EA10F7888A07A6C218 /* PhaseBStructuralAndOpeningsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhaseBStructuralAndOpeningsTests.swift; sourceTree = "<group>"; };
+		512A7718394A985729AC91F8 /* Phase2And3Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Phase2And3Tests.swift; sourceTree = "<group>"; };
+		5455BC7CE7AAB13048DC1FC3 /* ScanViewerView+VerifyTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ScanViewerView+VerifyTab.swift"; sourceTree = "<group>"; };
+		5C81B178374AC1C0C7ACE955 /* PointCloudScannerTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = PointCloudScannerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		5E2E89DE70AE26C2AAA6E7DC /* ScanUploadPipeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanUploadPipeline.swift; sourceTree = "<group>"; };
+		5F3397D091BFA5997B6D2DA7 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		67E79648FBE4CAAD1C8A0281 /* PointCloudRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PointCloudRenderer.swift; sourceTree = "<group>"; };
+		6B45F065974F9EAC26165944 /* KernelExports.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KernelExports.swift; sourceTree = "<group>"; };
+		75BFD50E750AB125A40F90F7 /* CaptureFrameFilters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureFrameFilters.swift; sourceTree = "<group>"; };
+		77131FDCEC86AC59D2186366 /* IFCBIMWallSelectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IFCBIMWallSelectionTests.swift; sourceTree = "<group>"; };
+		77D5C3F08C84E471428D27D4 /* ScanViewerView+ModelTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ScanViewerView+ModelTab.swift"; sourceTree = "<group>"; };
+		79E9161BB60C6C3263C089E3 /* RoomPlanHybridBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomPlanHybridBridge.swift; sourceTree = "<group>"; };
+		7A2BAA7D94B28F5B2014531B /* ScanViewerView+DeliverTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ScanViewerView+DeliverTab.swift"; sourceTree = "<group>"; };
+		7F8215C5163F6997AF08D02E /* ScanThumbnailRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanThumbnailRenderer.swift; sourceTree = "<group>"; };
+		816CB57DF95DD2647CF7B60D /* UploadQueueSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UploadQueueSheetView.swift; sourceTree = "<group>"; };
+		843355E99D081BED7FC85EE9 /* BIMFilterAndCurationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BIMFilterAndCurationTests.swift; sourceTree = "<group>"; };
+		897A37AFB6FEAB2F4B85E2C8 /* FieldHelpSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldHelpSheetView.swift; sourceTree = "<group>"; };
+		8EA96C6E7A43DE48B18467E6 /* SceneTopologyGraphTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneTopologyGraphTests.swift; sourceTree = "<group>"; };
+		917A0ECF434C2A5121B5E57D /* SpatialRelationshipEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpatialRelationshipEngineTests.swift; sourceTree = "<group>"; };
+		918348A236FD47BCF6084A10 /* IFCandSTEPExporterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IFCandSTEPExporterTests.swift; sourceTree = "<group>"; };
+		9B7F318A7201611ED5A59A27 /* MetalPointCloudView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalPointCloudView.swift; sourceTree = "<group>"; };
+		9CC082F4FF3880A72080DB4F /* SpatialAutoClassifierTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpatialAutoClassifierTests.swift; sourceTree = "<group>"; };
+		9EC7052E0E0F2BDEB1AA965D /* RealityGeometryKernel */ = {isa = PBXFileReference; lastKnownFileType = folder; name = RealityGeometryKernel; path = ../RealityGeometryKernel; sourceTree = SOURCE_ROOT; };
+		AD09C946C673F14CFAEB8384 /* RootNavigationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootNavigationView.swift; sourceTree = "<group>"; };
+		AE2BCED9C1E45FF1EA10BC89 /* PointCloudScannerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PointCloudScannerApp.swift; sourceTree = "<group>"; };
+		BFA8A404D4D28CCC2CF0D581 /* UnifiedRealityCaptureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnifiedRealityCaptureTests.swift; sourceTree = "<group>"; };
+		C879EC916B070F4FB9D6F7C1 /* PosedKeyframeGallerySheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PosedKeyframeGallerySheet.swift; sourceTree = "<group>"; };
+		D018A39D0268E806D4AB54D7 /* ScanBundleStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanBundleStore.swift; sourceTree = "<group>"; };
+		D245CABBFD70B33ADB36ADCA /* IFCTemplateAndIndustrialImportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IFCTemplateAndIndustrialImportTests.swift; sourceTree = "<group>"; };
+		D36C873259E2D2DDE4EA079E /* ScanningOperationsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanningOperationsTests.swift; sourceTree = "<group>"; };
+		DB0AEE29C56D06B6D85FED7E /* ScanViewerView+HygieneTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ScanViewerView+HygieneTab.swift"; sourceTree = "<group>"; };
+		DC163D3BFD657A2365FB13E2 /* ScanViewerView+DatumTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ScanViewerView+DatumTab.swift"; sourceTree = "<group>"; };
+		E37DF09F38C902F93BC769C9 /* QAQCPressureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QAQCPressureTests.swift; sourceTree = "<group>"; };
+		E868F50F766DC7DD9B258DA3 /* LiDARCaptureManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiDARCaptureManager.swift; sourceTree = "<group>"; };
+		E9BC6D79FB48D0E60627E3F6 /* ScanViewerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanViewerView.swift; sourceTree = "<group>"; };
+		F608481BAFF4CBCBCBC73E62 /* ScanLibraryViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanLibraryViewModel.swift; sourceTree = "<group>"; };
+		F7896F067293032302CAD636 /* Phase4ExporterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Phase4ExporterTests.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		963EE4FEB023BA9F8146F63C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2171139B9C426919E31AC256 /* RealityGeometryCore in Frameworks */,
+				1017B20453762BC32ABDE2D9 /* RealityGeometryIFC in Frameworks */,
+				DDC2B1AE2D093687FB3F559E /* RealityGeometryMedia in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		044A00103FB9DE003389DB20 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				7E2703CDD773ECD46C3B7951 /* Storage */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		08B07AD249E15DDB1D84A9C7 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				25A11F25927506FEDF4F4E20 /* help_index.json */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		27B7D2009E9707964AD76BB0 /* Help */ = {
+			isa = PBXGroup;
+			children = (
+				897A37AFB6FEAB2F4B85E2C8 /* FieldHelpSheetView.swift */,
+			);
+			path = Help;
+			sourceTree = "<group>";
+		};
+		54A3A9110B235C7454C68A3D /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				347C9C73E7487A887D5FE0D2 /* PointCloudScanner.app */,
+				5C81B178374AC1C0C7ACE955 /* PointCloudScannerTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		5A0D5FBBC977DAB445E31D13 /* Capture */ = {
+			isa = PBXGroup;
+			children = (
+				25F6CE891E1FE882CA509149 /* ARCameraBackgroundView.swift */,
+				75BFD50E750AB125A40F90F7 /* CaptureFrameFilters.swift */,
+				E868F50F766DC7DD9B258DA3 /* LiDARCaptureManager.swift */,
+				79E9161BB60C6C3263C089E3 /* RoomPlanHybridBridge.swift */,
+			);
+			path = Capture;
+			sourceTree = "<group>";
+		};
+		6699D586313E9E83BC07A103 /* Capture */ = {
+			isa = PBXGroup;
+			children = (
+				0204EBC65C1B2B90A67FDA9D /* LiveCaptureView.swift */,
+			);
+			path = Capture;
+			sourceTree = "<group>";
+		};
+		6BB9C175ED7B787B816BEBE0 /* UI */ = {
+			isa = PBXGroup;
+			children = (
+				77AD4B7983FCEABD8A166E25 /* BIM */,
+				6699D586313E9E83BC07A103 /* Capture */,
+				C5D88A5B7478ACA4BB817F42 /* Export */,
+				27B7D2009E9707964AD76BB0 /* Help */,
+				D35A70A8D8EA725EC54E93F3 /* Library */,
+				EA6E852C5A1CFEFDE515C628 /* Viewer */,
+			);
+			path = UI;
+			sourceTree = "<group>";
+		};
+		77AD4B7983FCEABD8A166E25 /* BIM */ = {
+			isa = PBXGroup;
+			children = (
+				355CA43F2BF9C7C592F80E66 /* IFCSchemaTemplateSheet.swift */,
+			);
+			path = BIM;
+			sourceTree = "<group>";
+		};
+		7E2703CDD773ECD46C3B7951 /* Storage */ = {
+			isa = PBXGroup;
+			children = (
+				D018A39D0268E806D4AB54D7 /* ScanBundleStore.swift */,
+				7F8215C5163F6997AF08D02E /* ScanThumbnailRenderer.swift */,
+			);
+			path = Storage;
+			sourceTree = "<group>";
+		};
+		9338D8EDEA2A2841910A7DE2 /* Upload */ = {
+			isa = PBXGroup;
+			children = (
+				5E2E89DE70AE26C2AAA6E7DC /* ScanUploadPipeline.swift */,
+			);
+			path = Upload;
+			sourceTree = "<group>";
+		};
+		B09346376643DB42AD497F1D /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				9EC7052E0E0F2BDEB1AA965D /* RealityGeometryKernel */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+		B267DC22CBC2C1CC63924DEF /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				5F3397D091BFA5997B6D2DA7 /* Assets.xcassets */,
+				CC7643F5798FCEEE1EC66A6E /* App */,
+				5A0D5FBBC977DAB445E31D13 /* Capture */,
+				044A00103FB9DE003389DB20 /* Core */,
+				C030631B28084C8BA7B00CFE /* Rendering */,
+				08B07AD249E15DDB1D84A9C7 /* Resources */,
+				6BB9C175ED7B787B816BEBE0 /* UI */,
+				9338D8EDEA2A2841910A7DE2 /* Upload */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		C030631B28084C8BA7B00CFE /* Rendering */ = {
+			isa = PBXGroup;
+			children = (
+				9B7F318A7201611ED5A59A27 /* MetalPointCloudView.swift */,
+				42507615312873F4678257AE /* OrbitCameraController.swift */,
+				67E79648FBE4CAAD1C8A0281 /* PointCloudRenderer.swift */,
+				2F5A65B2FD924B979AEF9360 /* Shaders.metal */,
+			);
+			path = Rendering;
+			sourceTree = "<group>";
+		};
+		C5D88A5B7478ACA4BB817F42 /* Export */ = {
+			isa = PBXGroup;
+			children = (
+				816CB57DF95DD2647CF7B60D /* UploadQueueSheetView.swift */,
+			);
+			path = Export;
+			sourceTree = "<group>";
+		};
+		CC7643F5798FCEEE1EC66A6E /* App */ = {
+			isa = PBXGroup;
+			children = (
+				6B45F065974F9EAC26165944 /* KernelExports.swift */,
+				AE2BCED9C1E45FF1EA10BC89 /* PointCloudScannerApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		D35A70A8D8EA725EC54E93F3 /* Library */ = {
+			isa = PBXGroup;
+			children = (
+				AD09C946C673F14CFAEB8384 /* RootNavigationView.swift */,
+				F608481BAFF4CBCBCBC73E62 /* ScanLibraryViewModel.swift */,
+			);
+			path = Library;
+			sourceTree = "<group>";
+		};
+		E2F047C37CFBDBA0A8834D32 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				1BDB7A01243A7D0E3FE0B836 /* BIMBulkEditAndReadinessTests.swift */,
+				843355E99D081BED7FC85EE9 /* BIMFilterAndCurationTests.swift */,
+				918348A236FD47BCF6084A10 /* IFCandSTEPExporterTests.swift */,
+				77131FDCEC86AC59D2186366 /* IFCBIMWallSelectionTests.swift */,
+				D245CABBFD70B33ADB36ADCA /* IFCTemplateAndIndustrialImportTests.swift */,
+				2A791504E8D1916ACFCA055C /* Phase1CoreTests.swift */,
+				512A7718394A985729AC91F8 /* Phase2And3Tests.swift */,
+				F7896F067293032302CAD636 /* Phase4ExporterTests.swift */,
+				30E4383A58B691819D809A13 /* Phase5And6Tests.swift */,
+				4B88F1EA10F7888A07A6C218 /* PhaseBStructuralAndOpeningsTests.swift */,
+				458649CBA59D8F011B58059A /* PhaseCMEPAndFieldCaptureTests.swift */,
+				E37DF09F38C902F93BC769C9 /* QAQCPressureTests.swift */,
+				D36C873259E2D2DDE4EA079E /* ScanningOperationsTests.swift */,
+				8EA96C6E7A43DE48B18467E6 /* SceneTopologyGraphTests.swift */,
+				9CC082F4FF3880A72080DB4F /* SpatialAutoClassifierTests.swift */,
+				917A0ECF434C2A5121B5E57D /* SpatialRelationshipEngineTests.swift */,
+				BFA8A404D4D28CCC2CF0D581 /* UnifiedRealityCaptureTests.swift */,
+				2322B4BB1F1E4A73E1BBA433 /* WKT2SpatialReferenceTests.swift */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		EA6E852C5A1CFEFDE515C628 /* Viewer */ = {
+			isa = PBXGroup;
+			children = (
+				3CC599C6A04EFEAD80E7B99C /* ActivityReportSheet.swift */,
+				1278DAB7734931F264145A26 /* BIMElementInspectorSheet.swift */,
+				29BE14B04F2901DF58BBF390 /* BulkBIMElementInspectorSheet.swift */,
+				359365555D1FFFC777607F13 /* CoordinateSystemSheet.swift */,
+				2DF4F95DEE9F268CC970448D /* PointClassification+SwiftUI.swift */,
+				C879EC916B070F4FB9D6F7C1 /* PosedKeyframeGallerySheet.swift */,
+				E9BC6D79FB48D0E60627E3F6 /* ScanViewerView.swift */,
+				DC163D3BFD657A2365FB13E2 /* ScanViewerView+DatumTab.swift */,
+				7A2BAA7D94B28F5B2014531B /* ScanViewerView+DeliverTab.swift */,
+				DB0AEE29C56D06B6D85FED7E /* ScanViewerView+HygieneTab.swift */,
+				77D5C3F08C84E471428D27D4 /* ScanViewerView+ModelTab.swift */,
+				5455BC7CE7AAB13048DC1FC3 /* ScanViewerView+VerifyTab.swift */,
+			);
+			path = Viewer;
+			sourceTree = "<group>";
+		};
+		EB53659A51B02E5ED0FF1A5E = {
+			isa = PBXGroup;
+			children = (
+				B09346376643DB42AD497F1D /* Packages */,
+				B267DC22CBC2C1CC63924DEF /* Sources */,
+				E2F047C37CFBDBA0A8834D32 /* Tests */,
+				54A3A9110B235C7454C68A3D /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		5C0B0B447AFF07C3890FECC6 /* PointCloudScannerTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C6094E5DAD7772AE61A2F52C /* Build configuration list for PBXNativeTarget "PointCloudScannerTests" */;
+			buildPhases = (
+				D3C8FD0A30B86F9017FF1679 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				1081B913F16B1B08CEA19920 /* PBXTargetDependency */,
+			);
+			name = PointCloudScannerTests;
+			packageProductDependencies = (
+			);
+			productName = PointCloudScannerTests;
+			productReference = 5C81B178374AC1C0C7ACE955 /* PointCloudScannerTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		B0D5006F4687A7BB4BA322C5 /* PointCloudScanner */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 311FC007E62477A770E93A94 /* Build configuration list for PBXNativeTarget "PointCloudScanner" */;
+			buildPhases = (
+				80CEE423F65EF07794D35DBF /* Sources */,
+				3F35A5615CE7F24C9C3B4597 /* Resources */,
+				963EE4FEB023BA9F8146F63C /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = PointCloudScanner;
+			packageProductDependencies = (
+				496D08369675CBB38A502654 /* RealityGeometryCore */,
+				201202868CDBFE15E91DF12F /* RealityGeometryIFC */,
+				E4043FF6FBDF072E5472898D /* RealityGeometryMedia */,
+			);
+			productName = PointCloudScanner;
+			productReference = 347C9C73E7487A887D5FE0D2 /* PointCloudScanner.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		07C5E6EAF79059C96CF85466 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					B0D5006F4687A7BB4BA322C5 = {
+						DevelopmentTeam = 324T84G7RX;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 1FCD00764930C5CC0C915E33 /* Build configuration list for PBXProject "PointCloudScanner" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = EB53659A51B02E5ED0FF1A5E;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				5E342BCD0435F858D60A42AB /* XCLocalSwiftPackageReference "../RealityGeometryKernel" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 54A3A9110B235C7454C68A3D /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				B0D5006F4687A7BB4BA322C5 /* PointCloudScanner */,
+				5C0B0B447AFF07C3890FECC6 /* PointCloudScannerTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		3F35A5615CE7F24C9C3B4597 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D5D373F34050CDCE61D8B4C5 /* Assets.xcassets in Resources */,
+				B8645D53AE235A3EC7CECCCF /* help_index.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		80CEE423F65EF07794D35DBF /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				208A70860C451D54898A4D25 /* ARCameraBackgroundView.swift in Sources */,
+				C66D7AA9D2F22FC0AE172291 /* ActivityReportSheet.swift in Sources */,
+				9E272724369F19C337A6DE92 /* BIMElementInspectorSheet.swift in Sources */,
+				25D8EB7D52F80DCDA9154E0D /* BulkBIMElementInspectorSheet.swift in Sources */,
+				8E3958303D07424CDC7E859C /* CaptureFrameFilters.swift in Sources */,
+				4B620CE5B409D0A6C097A286 /* CoordinateSystemSheet.swift in Sources */,
+				9B71D7750B1C435691E31D24 /* FieldHelpSheetView.swift in Sources */,
+				BF65378A1C6303C24E06EA67 /* IFCSchemaTemplateSheet.swift in Sources */,
+				B766B21440C4D3F83F2E1DD2 /* KernelExports.swift in Sources */,
+				49215A49C02A595D2C1FEE10 /* LiDARCaptureManager.swift in Sources */,
+				3120CCB03E2C8822EF563666 /* LiveCaptureView.swift in Sources */,
+				8F86E894A241AB779D2F0B2B /* MetalPointCloudView.swift in Sources */,
+				AF06AF6D909C8E7CFABB119C /* OrbitCameraController.swift in Sources */,
+				E5A38C25B3A2CC8F01BEE333 /* PointClassification+SwiftUI.swift in Sources */,
+				66C01828B6FB55D7CAAC0BF7 /* PointCloudRenderer.swift in Sources */,
+				298B03349F5B053CE4FA3840 /* PointCloudScannerApp.swift in Sources */,
+				97B55B3D01DA3ACF4E4715E0 /* PosedKeyframeGallerySheet.swift in Sources */,
+				3DD6DDF1163C2B91BE748D08 /* RoomPlanHybridBridge.swift in Sources */,
+				DAF8DD76404D039188120990 /* RootNavigationView.swift in Sources */,
+				2569FCFF03AE23F700658ED9 /* ScanBundleStore.swift in Sources */,
+				590F7728D60912FB9A2EC948 /* ScanLibraryViewModel.swift in Sources */,
+				CBAB76F926D30A07FD2301E0 /* ScanThumbnailRenderer.swift in Sources */,
+				B8DFFA4239ED6EAB0447476B /* ScanUploadPipeline.swift in Sources */,
+				A91DE189E09FC911ABCF153D /* ScanViewerView+DatumTab.swift in Sources */,
+				87C79E1E2EFCE1FFAD16F56D /* ScanViewerView+DeliverTab.swift in Sources */,
+				3B9EFB31485C6971B0A565C4 /* ScanViewerView+HygieneTab.swift in Sources */,
+				88C1871001B90098D053F023 /* ScanViewerView+ModelTab.swift in Sources */,
+				1D2DE9C8CDD115433EAF9889 /* ScanViewerView+VerifyTab.swift in Sources */,
+				973DD62B1DD6FC26494B9290 /* ScanViewerView.swift in Sources */,
+				2BD54FED7878EB3DE9EB73B5 /* Shaders.metal in Sources */,
+				8C7A688FDE767F342203645F /* UploadQueueSheetView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D3C8FD0A30B86F9017FF1679 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FEB60977E3B22C8CDEAC9988 /* BIMBulkEditAndReadinessTests.swift in Sources */,
+				2164F550F7AFA43FBC022F8B /* BIMFilterAndCurationTests.swift in Sources */,
+				25CB94D98FD0BB8760AB7905 /* IFCBIMWallSelectionTests.swift in Sources */,
+				46D226F5E5320251EF995F87 /* IFCTemplateAndIndustrialImportTests.swift in Sources */,
+				F510AA36D5F511C2656A0006 /* IFCandSTEPExporterTests.swift in Sources */,
+				29DDF629D480795391359675 /* Phase1CoreTests.swift in Sources */,
+				9D839AC99ABAFCD8B12C9072 /* Phase2And3Tests.swift in Sources */,
+				FE3553B3C3A6E121EFF5795B /* Phase4ExporterTests.swift in Sources */,
+				FAC4625A711B1F44667E08F0 /* Phase5And6Tests.swift in Sources */,
+				BF98CEADB4DA05D5EBC6E924 /* PhaseBStructuralAndOpeningsTests.swift in Sources */,
+				1213F09E2E0A1CA91F2C0D4E /* PhaseCMEPAndFieldCaptureTests.swift in Sources */,
+				02829160FEEF8AB99F3F1D09 /* QAQCPressureTests.swift in Sources */,
+				8F0F050390CFE965B5591D77 /* ScanningOperationsTests.swift in Sources */,
+				C80ACE3446B63DE602D9C71D /* SceneTopologyGraphTests.swift in Sources */,
+				F9B2DF9CF5D2C939083A43EC /* SpatialAutoClassifierTests.swift in Sources */,
+				E6B7BB8BC2FD09D91357DB84 /* SpatialRelationshipEngineTests.swift in Sources */,
+				9D1DEEFE6203D5249B953F44 /* UnifiedRealityCaptureTests.swift in Sources */,
+				F802BCE55A6A84BCE1C4CA40 /* WKT2SpatialReferenceTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		1081B913F16B1B08CEA19920 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B0D5006F4687A7BB4BA322C5 /* PointCloudScanner */;
+			targetProxy = 5DBE3F9B46836568102B2FAD /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		15DFC98CB8D5577F24C04296 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.appdev.PointCloudScannerTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PointCloudScanner.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/PointCloudScanner";
+			};
+			name = Debug;
+		};
+		4295E99627C6C456DD82D58E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 324T84G7RX;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Field Reality Capture";
+				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Camera and LiDAR access are used for AEC field reality capture of existing conditions, MEP runs, and punch lists.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UIFileSharingEnabled = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.appdev.PointCloudScanner;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		564F1FD0A35C1B4644732817 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.appdev.PointCloudScannerTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PointCloudScanner.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/PointCloudScanner";
+			};
+			name = Release;
+		};
+		5949050217969C3C6B3B7CE0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		73A6DCD71B9C8B1F078F0694 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 324T84G7RX;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Field Reality Capture";
+				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Camera and LiDAR access are used for AEC field reality capture of existing conditions, MEP runs, and punch lists.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UIFileSharingEnabled = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.appdev.PointCloudScanner;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		E4F9C4455D4B6C1CC6DB8B24 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		1FCD00764930C5CC0C915E33 /* Build configuration list for PBXProject "PointCloudScanner" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5949050217969C3C6B3B7CE0 /* Debug */,
+				E4F9C4455D4B6C1CC6DB8B24 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		311FC007E62477A770E93A94 /* Build configuration list for PBXNativeTarget "PointCloudScanner" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				73A6DCD71B9C8B1F078F0694 /* Debug */,
+				4295E99627C6C456DD82D58E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		C6094E5DAD7772AE61A2F52C /* Build configuration list for PBXNativeTarget "PointCloudScannerTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				15DFC98CB8D5577F24C04296 /* Debug */,
+				564F1FD0A35C1B4644732817 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		5E342BCD0435F858D60A42AB /* XCLocalSwiftPackageReference "../RealityGeometryKernel" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../RealityGeometryKernel;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		201202868CDBFE15E91DF12F /* RealityGeometryIFC */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = RealityGeometryIFC;
+		};
+		496D08369675CBB38A502654 /* RealityGeometryCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = RealityGeometryCore;
+		};
+		E4043FF6FBDF072E5472898D /* RealityGeometryMedia */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = RealityGeometryMedia;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 07C5E6EAF79059C96CF85466 /* Project object */;
+}
