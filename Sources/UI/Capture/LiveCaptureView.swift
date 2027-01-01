@@ -78,22 +78,18 @@ public struct LiveCaptureView: View {
                 }
 
                 MetalPointCloudView(
-                    points: captureManager.livePoints,
-                    livePatchBatch: captureManager.livePatchBatch,
-                    scanRevision: captureManager.liveRevision,
-                    colorMode: colorMode,
-                    pointSize: isARLockedOverlay ? 4.5 : 5.5,
-                    minConfidence: captureManager.configuration.minimumConfidence,
-                    showFloorGrid: !isARLockedOverlay,
-                    cropPreviewBox: nil,
-                    measurements: [],
-                    pendingMeasurementStart: nil,
-                    externalViewProjectionMatrix: isARLockedOverlay ? captureManager.liveARViewProjectionMatrix : nil,
-                    transparentBackground: isARLockedOverlay,
-                    isPickingPoint: false,
-                    fitTrigger: 0,
-                    onTapPoint: { _ in },
-                    onProjectionUpdate: { _ in }
+                    snapshot: RenderSceneSnapshot(
+                        points: captureManager.livePoints,
+                        livePatchBatch: captureManager.livePatchBatch,
+                        scanRevision: captureManager.liveRevision,
+                        colorMode: colorMode,
+                        pointSize: isARLockedOverlay ? 4.5 : 5.5,
+                        minConfidence: captureManager.configuration.minimumConfidence,
+                        showFloorGrid: !isARLockedOverlay,
+                        showBIMObjects: false,
+                        externalViewProjectionMatrix: isARLockedOverlay ? captureManager.liveARViewProjectionMatrix : nil,
+                        transparentBackground: isARLockedOverlay
+                    )
                 )
                 .allowsHitTesting(!isARLockedOverlay)
                 .ignoresSafeArea()

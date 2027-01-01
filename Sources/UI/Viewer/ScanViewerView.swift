@@ -154,25 +154,6 @@ public struct ScanViewerView: View {
         )
     }
 
-    private var isPickingPoint: Bool {
-        isPickingControlPoint ||
-            isQuickRulerActive ||
-            (selectedTool == .verify && verifySubMode == .measure) ||
-            (selectedTool == .model && relateInteractionMode == .createNew && (relatePrimitiveMode != .plane || planarSelection == nil))
-    }
-
-    private var viewportShowPointCloud: Bool {
-        !(selectedTool == .verify && (inspectViewMode == .ifcPreview || inspectViewMode == .mesh))
-    }
-
-    private var viewportShowBIMObjects: Bool {
-        !(selectedTool == .verify && inspectViewMode == .pointCloudOnly)
-    }
-
-    private var viewportMeshDisplayMode: MeshDisplayMode {
-        (selectedTool == .verify && inspectViewMode == .mesh) ? meshDisplayMode : .hidden
-    }
-
     public var body: some View {
         GeometryReader { geo in
             let useSideBySide = horizontalSizeClass == .regular && geo.size.width >= 680
@@ -355,64 +336,8 @@ public struct ScanViewerView: View {
     private var viewportCanvas: some View {
         ZStack(alignment: .top) {
             MetalPointCloudView(
-                points: viewModel.activePoints,
-                pointLabels: viewModel.activeLabels,
-                pointDeviations: pointDeviations,
-                scanRevision: viewModel.activeScanRevision,
-                colorMode: colorMode,
-                pointSize: pointSize,
-                minConfidence: selectedTool == .hygiene ? filterConfidence : previewMinConfidence,
-                showFloorGrid: showFloorGrid,
-                showPointCloud: viewportShowPointCloud,
-                showBIMObjects: viewportShowBIMObjects,
-                cropPreviewBox: activeCropBox,
-                measurements: viewModel.activeMeasurements,
-                pendingMeasurementStart: pendingMeasureStart,
-                planarSelection: selectedTool == .model && relateInteractionMode == .createNew ? planarSelection : nil,
-                planarSeedPicks: selectedTool == .model && relateInteractionMode == .createNew ? planarSeedPicks : [],
-                planeVisibility: planeVisibility,
-                previewExtrusionThicknessMeters: selectedSemanticClass == .wall
-                    ? selectedWallPreset.nominalThicknessMeters
-                    : selectedSemanticClass.defaultExtrusionThicknessMeters,
-                previewSemanticClass: selectedSemanticClass,
-                previewLocationLine: .finishFaceInterior,
-                previewHighlightIndices: activeAutoClassifyPreviewIndices,
-                structuralEdges: viewModel.activeEdges,
-                structuralCorners: viewModel.activeCorners,
-                wallOpenings: viewModel.activeOpenings,
-                mepRuns: viewModel.activeMEPRuns,
-                penetrations: viewModel.activePenetrations,
-                keyframes: viewModel.activeKeyframes,
-                controlPoints: viewModel.activeSpatialReference.controlPoints,
-                trueNorthAzimuthDegrees: viewModel.activeSpatialReference.mapConversion.trueNorthAzimuthDegrees,
-                sceneTopology: viewModel.activeTopology,
-                showTopologyOverlay: showTopologyOverlay,
-                reconstructedMesh: viewModel.activeMesh,
-                meshTextureJPEG: viewModel.activeMeshTextureJPEG,
-                meshRevision: viewModel.meshRevision,
-                meshDisplayMode: viewportMeshDisplayMode,
-                classifiedGroups: viewModel.activeGroups,
-                groupIndices: viewModel.activeGroupIndices,
-                selectedBIMTarget: viewModel.selectedBIMTarget,
-                multiSelectedBIMTargets: selectedTool == .model && relateInteractionMode == .selectEdit && isMultiSelectMode ? multiSelectedTargets : [],
-                isPickingPoint: isPickingPoint,
-                fitTrigger: fitTrigger,
-                onTapPoint: handleViewportTap(_:),
-                onTapBIMTarget: { tapped in
-                    if selectedTool == .model, relateInteractionMode == .selectEdit, isMultiSelectMode {
-                        if let tapped {
-                            if multiSelectedTargets.contains(tapped) {
-                                multiSelectedTargets.remove(tapped)
-                            } else {
-                                multiSelectedTargets.insert(tapped)
-                            }
-                        }
-                    } else {
-                        viewModel.selectedBIMTarget = tapped
-                    }
-                },
-                onProjectionUpdate: { projectedLabels = $0 },
-                onCameraEyeChanged: { latestCameraEye = $0 }
+                snapshot: makeRenderSceneSnapshot(),
+                callbacks: makeViewportCallbacks()
             )
 
             // Floating 3D-projected measurement pills
@@ -705,7 +630,7 @@ public struct ScanViewerView: View {
         cropMaxZ = b.maxZ
     }
 
-    private func handleViewportTap(_ point: SIMD3<Float>) {
+    func handleViewportTap(_ point: SIMD3<Float>) {
         if isPickingControlPoint {
             viewModel.appendControlPoint(at: point)
             isPickingControlPoint = false

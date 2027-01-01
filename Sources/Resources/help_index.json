@@ -198,6 +198,10 @@
       "keywords": [
         "model",
         "ifc",
+        "ifc4",
+        "ifc4x3",
+        "catalog",
+        "sqlite",
         "classify",
         "autoclassify",
         "planar",
@@ -229,7 +233,7 @@
         "assets/iphone-18-pro/model.png",
         "assets/ipad-mini-a20-pro/model.png"
       ],
-      "interactiveCount": 12,
+      "interactiveCount": 13,
       "informativeCount": 3
     },
     {
@@ -892,11 +896,19 @@
       "pageId": "tab-model",
       "tab": "model",
       "kind": "interactive",
+      "name": "Browse Full IFC4 & IFC4.3 Standard Library",
+      "detail": "Button · All · Opens `IFCStandardCatalogBrowserSheet` backed by bundled `ifc_catalog.sqlite` (`776 IFC4 + 876 IFC4X3_ADD2` entities, `4,728` PredefinedTypes, `1,275` Psets/Qtos, `6,720` standard properties). · Instant offline FTS5 lookup of official buildingSMART classes, inheritance chains, and standard property sets."
+    },
+    {
+      "id": "tab-model:interactive:2",
+      "pageId": "tab-model",
+      "tab": "model",
+      "kind": "interactive",
       "name": "Analyze Plumb / Parallel Snaps & Links (Phase E)",
       "detail": "Button · When `≥ 1` group exists · Runs `IFCConstraintSolver` to compute the dominant Manhattan building frame (`4θ` circular mean), propose Plumb (`≤1.5°`), Level (`≤1.5°`), Parallel/Orthogonal (`≤2.5°`), Coplanar (`≤25 mm`), and Base/Top Datum (`≤40 mm`) snaps, and evaluate RMS-qualified Corners & Seams (`σ`). · Generates reviewable snap proposals without modifying geometry until you approve."
     },
     {
-      "id": "tab-model:interactive:2",
+      "id": "tab-model:interactive:3",
       "pageId": "tab-model",
       "tab": "model",
       "kind": "interactive",
@@ -904,7 +916,7 @@
       "detail": "Checkboxes + Primary Button · After Analysis · Toggle individual snaps on/off (defaulting ON for `Verified Regularized` and OFF for `Preserved As-Built Variance`), then tap Apply Accepted Snaps. · Updates element planes non-destructively and writes `ConstraintStatus`, `MeasuredSkewDeg`, `AsIsRMS_mm`, and `RegularizedRMS_mm` into `Pset_ScanToBIMAccuracy`."
     },
     {
-      "id": "tab-model:interactive:3",
+      "id": "tab-model:interactive:4",
       "pageId": "tab-model",
       "tab": "model",
       "kind": "interactive",
@@ -912,7 +924,7 @@
       "detail": "Toggle + Button · All · Select multiple IFC objects in 3D or the list and open `BulkBIMElementInspectorSheet`. · Applies shared Revit types, fire ratings, materials, or `BIM Data Ready` sign-off in one batch."
     },
     {
-      "id": "tab-model:interactive:4",
+      "id": "tab-model:interactive:5",
       "pageId": "tab-model",
       "tab": "model",
       "kind": "interactive",
@@ -920,7 +932,7 @@
       "detail": "Filter Bar + Actions · All · Filter by IFC class, discipline, readiness status, or infill state; delete unwanted IFC elements while keeping 100% of raw scan points intact. · Rapid curation prior to Revit/Forma export."
     },
     {
-      "id": "tab-model:interactive:5",
+      "id": "tab-model:interactive:6",
       "pageId": "tab-model",
       "tab": "model",
       "kind": "interactive",
@@ -928,7 +940,7 @@
       "detail": "Card Button · All · Opens `BIMElementInspectorSheet` for full IFC4 / Revit / APS parameter editing and class reassignment across all 26 buildingSMART classes (`IfcWall`, `IfcColumn`, `IfcBeam`, `IfcSlab`, `IfcCovering`, `IfcStairFlight`, `IfcCurtainWall`, `IfcPipeSegment`, `IfcDuctSegment`, `IfcFlowTerminal`, `IfcSpace`, etc.). · Persists directly to `groups.json` and emits into `.ifc` / `.stp`."
     },
     {
-      "id": "tab-model:informative:6",
+      "id": "tab-model:informative:7",
       "pageId": "tab-model",
       "tab": "model",
       "kind": "informative",
@@ -936,7 +948,7 @@
       "detail": "`Verified` (Green) / `Variance` (Amber) · Result of cross-checking proposed snap against raw-cloud wall-face inliers (`ΔRMS ≤ 12 mm`). · Green = scan noise safely regularized; Amber = real structural lean/bow or wall jog preserved."
     },
     {
-      "id": "tab-model:informative:7",
+      "id": "tab-model:informative:8",
       "pageId": "tab-model",
       "tab": "model",
       "kind": "informative",
@@ -944,7 +956,7 @@
       "detail": "`A ∩ B · σ XXmm · Badge` · Analytical intersection uncertainty $\\sigma = \\sqrt{\\text{RMS}_1^2 + \\text{RMS}_2^2} / \\sin\\theta$ across Wall↔Wall corners and Wall/Column↔Floor/Ceiling/Beam seams. · Observed Tight (Green), Anticipated (Occluded) (Cyan), Soft / Drifted (Orange)."
     },
     {
-      "id": "tab-model:informative:8",
+      "id": "tab-model:informative:9",
       "pageId": "tab-model",
       "tab": "model",
       "kind": "informative",
@@ -952,7 +964,7 @@
       "detail": "Amber tags · Lists required Revit/IFC fields still empty (e.g., `Fire Rating`, `Structural Material`). · Clears automatically when filled or bulk-edited."
     },
     {
-      "id": "tab-model:interactive:9",
+      "id": "tab-model:interactive:10",
       "pageId": "tab-model",
       "tab": "model",
       "kind": "interactive",
@@ -960,7 +972,7 @@
       "detail": "Segmented (`Plane` / `Pipe / Conduit` / `Duct`) · All · Switches between planar surfaces, cylindrical MEP runs (Kåsa circle fit), and rectangular ducts. · Sets the geometric solver for 3D seed picks."
     },
     {
-      "id": "tab-model:interactive:10",
+      "id": "tab-model:interactive:11",
       "pageId": "tab-model",
       "tab": "model",
       "kind": "interactive",
@@ -968,7 +980,7 @@
       "detail": "Segmented · `Plane` mode · 3-Pt = zero-depth plane; 5-Pt = 3 inner coplanar points define Central Plane (`CP`) + 2 outer points define parallel Auxiliary Planes (`AP1`/`AP2`); 7-Pt = +2 confidence planes confirming slab depth. · Captures wall/slab depth with manual override slider, Inner/Outer/Invert selection, and open-edge limits."
     },
     {
-      "id": "tab-model:interactive:11",
+      "id": "tab-model:interactive:12",
       "pageId": "tab-model",
       "tab": "model",
       "kind": "interactive",
@@ -976,7 +988,7 @@
       "detail": "Picker · All · Choose any buildingSMART IFC4 factory container; Walls include Revit presets (`Generic - 6\"`, `8\" CMU`, `4 7/8\" Partition`, etc.) with `+Normal` extrusion away from the scanned face. · Creates a standardized IFC4 element on Classify & Group."
     },
     {
-      "id": "tab-model:interactive:12",
+      "id": "tab-model:interactive:13",
       "pageId": "tab-model",
       "tab": "model",
       "kind": "interactive",
@@ -984,7 +996,7 @@
       "detail": "Action Button · When wall selected · Automatically finds rectangular voids inside the wall plane and classifies them as `IfcDoor` or `IfcWindow` with `IfcRelVoidsElement` + `IfcRelFillsElement`. · Cuts true openings in IFC4/STEP exports."
     },
     {
-      "id": "tab-model:interactive:13",
+      "id": "tab-model:interactive:14",
       "pageId": "tab-model",
       "tab": "model",
       "kind": "interactive",
@@ -992,7 +1004,7 @@
       "detail": "Primary Button · All · Fuses holistic `SceneTopologyGraph` (bulk Voxel-PCA patches, dihedral edges, concave contours) + `RoomPlan` / `Vision` neural priors to propose walls, floors, ceilings, casework (`IfcFurniture [USERDEFINED]`), openings, and MEP runs. · Stages reviewable candidates with point coverage readout."
     },
     {
-      "id": "tab-model:interactive:14",
+      "id": "tab-model:interactive:15",
       "pageId": "tab-model",
       "tab": "model",
       "kind": "interactive",

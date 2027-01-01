@@ -73,6 +73,7 @@ public final class ScanLibraryViewModel {
         store: ScanBundleStore = ScanBundleStore(),
         uploadQueue: UploadQueueManager = UploadQueueManager()
     ) {
+        ScanThumbnailBootstrap.registerDefaultProvider()
         self.store = store
         self.uploadQueue = uploadQueue
         loadLibrary(seedDemoIfEmpty: true)

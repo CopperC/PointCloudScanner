@@ -4,7 +4,7 @@ title: Tab 3 — Model (⌘3)
 screen: 3D Viewer
 tab: model
 order: 6
-keywords: [model, ifc, classify, autoclassify, planar, 3-point, 5-point, 7-point, pipe, conduit, duct, opening, snaps, plumb, parallel, rms, corner, seam, bulk edit, filter, varies, building smart, column, beam]
+keywords: [model, ifc, ifc4, ifc4x3, catalog, sqlite, classify, autoclassify, planar, 3-point, 5-point, 7-point, pipe, conduit, duct, opening, snaps, plumb, parallel, rms, corner, seam, bulk edit, filter, varies, building smart, column, beam]
 summary: Author buildingSMART IFC4 elements (26 classes), run 3/5/7-pt planar & MEP selection, 6-stage Auto-Classify, Phase E Plumb/Parallel/Seam RMS snaps, and Revit-style Bulk Editing.
 screenshots:
   - assets/ipad-pro-11-m5/model.png
@@ -30,6 +30,7 @@ screenshots:
 | Control | Type | Scope | Operation & Options | Downstream Effect |
 | :--- | :--- | :--- | :--- | :--- |
 | **IFC Template Banner** | Button | All | Shows active contracted schema (`IFC Template: <Name>`) or opens `IFCSchemaTemplateSheet`. | Normalizes parameter containers and naming rules for new/edited objects. |
+| **Browse Full IFC4 & IFC4.3 Standard Library** | Button | All | Opens `IFCStandardCatalogBrowserSheet` backed by bundled `ifc_catalog.sqlite` (`776 IFC4 + 876 IFC4X3_ADD2` entities, `4,728` PredefinedTypes, `1,275` Psets/Qtos, `6,720` standard properties). | Instant offline FTS5 lookup of official buildingSMART classes, inheritance chains, and standard property sets. |
 | **Analyze Plumb / Parallel Snaps & Links** *(Phase E)* | Button | When `≥ 1` group exists | Runs `IFCConstraintSolver` to compute the dominant Manhattan building frame (`4θ` circular mean), propose **Plumb (`≤1.5°`)**, **Level (`≤1.5°`)**, **Parallel/Orthogonal (`≤2.5°`)**, **Coplanar (`≤25 mm`)**, and **Base/Top Datum (`≤40 mm`)** snaps, and evaluate **RMS-qualified Corners & Seams (`σ`)**. | Generates reviewable snap proposals without modifying geometry until you approve. |
 | **Proposal Checkboxes & Apply Accepted Snaps** | Checkboxes + Primary Button | After Analysis | Toggle individual snaps on/off (defaulting **ON** for `Verified Regularized` and **OFF** for `Preserved As-Built Variance`), then tap **Apply Accepted Snaps**. | Updates element planes non-destructively and writes `ConstraintStatus`, `MeasuredSkewDeg`, `AsIsRMS_mm`, and `RegularizedRMS_mm` into `Pset_ScanToBIMAccuracy`. |
 | **Multi-Select & Bulk Edit (`<Varies>`)** | Toggle + Button | All | Select multiple IFC objects in 3D or the list and open `BulkBIMElementInspectorSheet`. | Applies shared Revit types, fire ratings, materials, or `BIM Data Ready` sign-off in one batch. |

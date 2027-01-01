@@ -191,7 +191,7 @@ public final class IFCStandardCatalogStore: @unchecked Sendable {
     }
 
     private func bindText(_ stmt: OpaquePointer, index: Int32, value: String) {
-        value.withCString { cStr in
+        _ = value.withCString { cStr in
             sqlite3_bind_text(stmt, index, cStr, -1, unsafeBitCast(-1, to: sqlite3_destructor_type.self))
         }
     }

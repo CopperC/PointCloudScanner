@@ -54,9 +54,9 @@ import sys
 ) = sys.argv[1:15]
 
 internal_modules = [
-    ("RealityGeometryCore", "Pure-Swift models, voxel hygiene, WKT2/Helmert datum, topology graph, planar/MEP/auto-classify engines, synthetic QA"),
+    ("RealityGeometryCore", "Pure-Swift models, .pcscan bundle storage, voxel hygiene, WKT2/Helmert datum, topology graph, planar/MEP/auto-classify engines, synthetic QA"),
     ("RealityGeometryIFC", "Pure-Swift ISO 10303-21 IFC4 & STEP AP242 exporters plus LAS 1.4, E57, PLY, USDZ, OBJ, XYZ, CSV, PTS, and RCP I/O"),
-    ("RealityGeometryMedia", "Cross-Apple (CoreGraphics/ImageIO/Vision) UV mesh texture baker and on-device Vision prior analyzer"),
+    ("RealityGeometryMedia", "Cross-Apple (CoreGraphics/ImageIO/Vision) UV mesh texture baker, metric orthophoto engine, and on-device Vision prior analyzer"),
 ]
 
 apple_frameworks = [
@@ -77,6 +77,7 @@ apple_frameworks = [
     ("simd", "Hardware-accelerated 3D vector, matrix, and PCA plane math"),
     ("Foundation", "Binary I/O, JSON encoding, file management, and URLSession background uploads"),
     ("Observation", "Swift @Observable reactive state management"),
+    ("SQLite3", "System SQLite3 + FTS5 engine querying bundled buildingSMART IFC4 & IFC4X3_ADD2 standard class and Pset catalog"),
 ]
 
 dev_tools = [
@@ -358,6 +359,12 @@ Machine-readable governance artifacts (kept separate from application source cod
 | Tool | Version | Supplier | License | Distribution Scope |
 | :--- | :--- | :--- | :--- | :--- |
 {tool_rows}
+
+## A.4 Bundled Open-Standards Reference Data
+
+| Asset | Version | Authority | License | Contents |
+| :--- | :--- | :--- | :--- | :--- |
+| `Sources/Resources/ifc_catalog.sqlite` | `IFC4 ADD2 TC1` & `IFC4X3_ADD2` | buildingSMART International | CC BY-ND 4.0 (ISO 16739-1:2018 / ISO 16739-1:2024) | 1,652 standard entities (`776 IFC4` + `876 IFC4X3_ADD2`), 4,728 PredefinedTypes, 1,275 Pset/Qto definitions, and 6,720 properties |
 """
 
 with open(appendix_md, "w", encoding="utf-8") as fh:

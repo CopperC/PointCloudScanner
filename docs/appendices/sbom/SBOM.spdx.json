@@ -3,9 +3,9 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "PointCloudScanner-RealityGeometryKernel-1.0.0-SBOM",
-  "documentNamespace": "https://appdev.local/spdx/PointCloudScanner/8768db2e-94ea-451d-af8a-6aef590ffb27",
+  "documentNamespace": "https://appdev.local/spdx/PointCloudScanner/f1701c53-0f0f-48fb-a32a-480628111df0",
   "creationInfo": {
-    "created": "2027-01-01T06:30:52Z",
+    "created": "2027-01-01T06:46:29Z",
     "creators": [
       "Tool: PointCloudScanner-generate_sbom.sh-1.2.0"
     ]
@@ -40,7 +40,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "copyrightText": "NOASSERTION",
-      "comment": "Pure-Swift models, voxel hygiene, WKT2/Helmert datum, topology graph, planar/MEP/auto-classify engines, synthetic QA"
+      "comment": "Pure-Swift models, .pcscan bundle storage, voxel hygiene, WKT2/Helmert datum, topology graph, planar/MEP/auto-classify engines, synthetic QA"
     },
     {
       "SPDXID": "SPDXRef-InternalSwiftPM-RealityGeometryIFC",
@@ -66,7 +66,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "copyrightText": "NOASSERTION",
-      "comment": "Cross-Apple (CoreGraphics/ImageIO/Vision) UV mesh texture baker and on-device Vision prior analyzer"
+      "comment": "Cross-Apple (CoreGraphics/ImageIO/Vision) UV mesh texture baker, metric orthophoto engine, and on-device Vision prior analyzer"
     },
     {
       "SPDXID": "SPDXRef-AppleSDK-SwiftUI",
@@ -290,6 +290,19 @@
       "comment": "Swift @Observable reactive state management"
     },
     {
+      "SPDXID": "SPDXRef-AppleSDK-SQLite3",
+      "name": "SQLite3",
+      "versionInfo": "iOS 18.0+ / SDK 27.3",
+      "supplier": "Organization: Apple Inc.",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "primaryPackagePurpose": "FRAMEWORK",
+      "licenseConcluded": "LicenseRef-Apple-Xcode-SDK",
+      "licenseDeclared": "LicenseRef-Apple-Xcode-SDK",
+      "copyrightText": "Copyright Apple Inc.",
+      "comment": "System SQLite3 + FTS5 engine querying bundled buildingSMART IFC4 & IFC4X3_ADD2 standard class and Pset catalog"
+    },
+    {
       "SPDXID": "SPDXRef-BuildTool-Xcode",
       "name": "Xcode",
       "versionInfo": "27.3 (27C47)",
@@ -467,6 +480,11 @@
       "spdxElementId": "SPDXRef-Application-PointCloudScanner",
       "relationshipType": "DYNAMIC_LINK",
       "relatedSpdxElement": "SPDXRef-AppleSDK-Observation"
+    },
+    {
+      "spdxElementId": "SPDXRef-Application-PointCloudScanner",
+      "relationshipType": "DYNAMIC_LINK",
+      "relatedSpdxElement": "SPDXRef-AppleSDK-SQLite3"
     },
     {
       "spdxElementId": "SPDXRef-Application-PointCloudScanner",

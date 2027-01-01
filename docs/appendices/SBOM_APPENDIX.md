@@ -1,6 +1,6 @@
 # Appendix A: Software Bill of Materials (SBOM)
 
-*Last Generated:* `2027-01-01T06:30:52Z`  
+*Last Generated:* `2027-01-01T06:46:29Z`  
 *Application:* `PointCloudScanner` (`com.appdev.PointCloudScanner`, v1.0.0, iOS/iPadOS 18.0+)  
 *Internal Geometry Kernel:* `RealityGeometryKernel` (`RealityGeometryCore`, `RealityGeometryIFC`, `RealityGeometryMedia`)  
 *Third-Party Runtime Dependencies:* **0** (100% pure-Swift in-house exporters and geometry engine; Apple system SDKs only)
@@ -16,9 +16,9 @@ Machine-readable governance artifacts (kept separate from application source cod
 
 | Module | Version | Supplier | Scope | Purpose |
 | :--- | :--- | :--- | :--- | :--- |
-| `RealityGeometryCore` | `1.0.0` | AppDev (First-Party) | Local SwiftPM (`RealityGeometryKernel`) | Pure-Swift models, voxel hygiene, WKT2/Helmert datum, topology graph, planar/MEP/auto-classify engines, synthetic QA |
+| `RealityGeometryCore` | `1.0.0` | AppDev (First-Party) | Local SwiftPM (`RealityGeometryKernel`) | Pure-Swift models, .pcscan bundle storage, voxel hygiene, WKT2/Helmert datum, topology graph, planar/MEP/auto-classify engines, synthetic QA |
 | `RealityGeometryIFC` | `1.0.0` | AppDev (First-Party) | Local SwiftPM (`RealityGeometryKernel`) | Pure-Swift ISO 10303-21 IFC4 & STEP AP242 exporters plus LAS 1.4, E57, PLY, USDZ, OBJ, XYZ, CSV, PTS, and RCP I/O |
-| `RealityGeometryMedia` | `1.0.0` | AppDev (First-Party) | Local SwiftPM (`RealityGeometryKernel`) | Cross-Apple (CoreGraphics/ImageIO/Vision) UV mesh texture baker and on-device Vision prior analyzer |
+| `RealityGeometryMedia` | `1.0.0` | AppDev (First-Party) | Local SwiftPM (`RealityGeometryKernel`) | Cross-Apple (CoreGraphics/ImageIO/Vision) UV mesh texture baker, metric orthophoto engine, and on-device Vision prior analyzer |
 
 ## A.2 Runtime Dependencies (Apple First-Party OS Frameworks)
 
@@ -41,6 +41,7 @@ Machine-readable governance artifacts (kept separate from application source cod
 | `simd` | iOS 18.0+ / SDK 27.3 | Apple Inc. | First-party OS Framework | Hardware-accelerated 3D vector, matrix, and PCA plane math |
 | `Foundation` | iOS 18.0+ / SDK 27.3 | Apple Inc. | First-party OS Framework | Binary I/O, JSON encoding, file management, and URLSession background uploads |
 | `Observation` | iOS 18.0+ / SDK 27.3 | Apple Inc. | First-party OS Framework | Swift @Observable reactive state management |
+| `SQLite3` | iOS 18.0+ / SDK 27.3 | Apple Inc. | First-party OS Framework | System SQLite3 + FTS5 engine querying bundled buildingSMART IFC4 & IFC4X3_ADD2 standard class and Pset catalog |
 
 ## A.3 Build & Quality Toolchain (Development Only — Not Shipped in App Binary)
 
@@ -52,3 +53,9 @@ Machine-readable governance artifacts (kept separate from application source cod
 | `xcbeautify` | `3.2.1` | Charles Pisciotta | MIT | Build / Dev only (not bundled) |
 | `SwiftLint` | `0.65.1` | Realm / SwiftLint Contributors | MIT | Build / Dev only (not bundled) |
 | `SwiftFormat` | `0.64.8` | Nick Lockwood | MIT | Build / Dev only (not bundled) |
+
+## A.4 Bundled Open-Standards Reference Data
+
+| Asset | Version | Authority | License | Contents |
+| :--- | :--- | :--- | :--- | :--- |
+| `Sources/Resources/ifc_catalog.sqlite` | `IFC4 ADD2 TC1` & `IFC4X3_ADD2` | buildingSMART International | CC BY-ND 4.0 (ISO 16739-1:2018 / ISO 16739-1:2024) | 1,652 standard entities (`776 IFC4` + `876 IFC4X3_ADD2`), 4,728 PredefinedTypes, 1,275 Pset/Qto definitions, and 6,720 properties |

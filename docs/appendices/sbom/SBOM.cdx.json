@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:8768db2e-94ea-451d-af8a-6aef590ffb27",
+  "serialNumber": "urn:uuid:f1701c53-0f0f-48fb-a32a-480628111df0",
   "version": 1,
   "metadata": {
-    "timestamp": "2027-01-01T06:30:52Z",
+    "timestamp": "2027-01-01T06:46:29Z",
     "tools": [
       {
         "vendor": "PointCloudScanner",
@@ -57,7 +57,7 @@
       "supplier": {
         "name": "First-Party Internal (AppDev)"
       },
-      "description": "Pure-Swift models, voxel hygiene, WKT2/Helmert datum, topology graph, planar/MEP/auto-classify engines, synthetic QA",
+      "description": "Pure-Swift models, .pcscan bundle storage, voxel hygiene, WKT2/Helmert datum, topology graph, planar/MEP/auto-classify engines, synthetic QA",
       "properties": [
         {
           "name": "governance:category",
@@ -107,7 +107,7 @@
       "supplier": {
         "name": "First-Party Internal (AppDev)"
       },
-      "description": "Cross-Apple (CoreGraphics/ImageIO/Vision) UV mesh texture baker and on-device Vision prior analyzer",
+      "description": "Cross-Apple (CoreGraphics/ImageIO/Vision) UV mesh texture baker, metric orthophoto engine, and on-device Vision prior analyzer",
       "properties": [
         {
           "name": "governance:category",
@@ -600,6 +600,34 @@
       ]
     },
     {
+      "type": "framework",
+      "bom-ref": "pkg:apple-sdk/sqlite3@ios-27.3",
+      "name": "SQLite3",
+      "version": "iOS 18.0+ / SDK 27.3",
+      "scope": "required",
+      "supplier": {
+        "name": "Apple Inc."
+      },
+      "description": "System SQLite3 + FTS5 engine querying bundled buildingSMART IFC4 & IFC4X3_ADD2 standard class and Pset catalog",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apple SDK License Agreement"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "governance:category",
+          "value": "first-party-os-framework"
+        },
+        {
+          "name": "governance:bundled-in-ipa",
+          "value": "false"
+        }
+      ]
+    },
+    {
       "type": "application",
       "bom-ref": "pkg:generic/xcode@27.3",
       "name": "Xcode",
@@ -821,7 +849,8 @@
         "pkg:apple-sdk/uniformtypeidentifiers@ios-27.3",
         "pkg:apple-sdk/simd@ios-27.3",
         "pkg:apple-sdk/foundation@ios-27.3",
-        "pkg:apple-sdk/observation@ios-27.3"
+        "pkg:apple-sdk/observation@ios-27.3",
+        "pkg:apple-sdk/sqlite3@ios-27.3"
       ]
     }
   ]
