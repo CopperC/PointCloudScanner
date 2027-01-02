@@ -60,9 +60,9 @@
     "semantic_hash": ""
   },
   "Sources/App/PointCloudScannerApp.swift": {
-    "mtime": 1798866547.7034197,
-    "seen": 1798867764.973033,
-    "ast_hash": "7a16976c08f8af70295d2e8e6e2bd3a3",
+    "mtime": 1798869431.6524918,
+    "seen": 1798869737.045301,
+    "ast_hash": "5fa77a52f2350687a17a7b2d21f8ea36",
     "semantic_hash": ""
   },
   "Sources/Assets.xcassets/AccentColor.colorset/Contents.json": {
@@ -96,15 +96,15 @@
     "semantic_hash": ""
   },
   "Sources/Capture/LiDARCaptureManager.swift": {
-    "mtime": 1798865285.641814,
-    "seen": 1798867764.9730382,
-    "ast_hash": "82a0052608fbfa687daf19d21191220c",
+    "mtime": 1798868800.185131,
+    "seen": 1798869737.045307,
+    "ast_hash": "cfb3f4ecd9566604f858f52ac9c109f8",
     "semantic_hash": ""
   },
   "Sources/Capture/RoomPlanHybridBridge.swift": {
-    "mtime": 1798865454.7403014,
-    "seen": 1798867764.9730408,
-    "ast_hash": "b2ad6e3aa86800be5cf3fe5316c52c6b",
+    "mtime": 1798868719.3425224,
+    "seen": 1798869737.04531,
+    "ast_hash": "9fd35502ca4db3f3b9dbabfbb57628fa",
     "semantic_hash": ""
   },
   "Sources/Core/Storage/ScanBundleStore.swift": {
@@ -114,15 +114,15 @@
     "semantic_hash": ""
   },
   "Sources/Core/Storage/ScanThumbnailRenderer.swift": {
-    "mtime": 1798596171.3256793,
-    "seen": 1798783514.405474,
-    "ast_hash": "21903b96402b23e716d995d383b1a949",
+    "mtime": 1798869441.3751504,
+    "seen": 1798869737.045312,
+    "ast_hash": "6465cd497116b45ae791fd2c9de67b81",
     "semantic_hash": ""
   },
   "Sources/Rendering/MetalPointCloudView.swift": {
-    "mtime": 1798866526.5711794,
-    "seen": 1798867764.973045,
-    "ast_hash": "763222ea0f5bbb9a29351708e52195ef",
+    "mtime": 1798869463.429357,
+    "seen": 1798869737.045314,
+    "ast_hash": "d66875353e6e3b3c61d32d9334f88bdf",
     "semantic_hash": ""
   },
   "Sources/Rendering/OrbitCameraController.swift": {
@@ -144,9 +144,9 @@
     "semantic_hash": ""
   },
   "Sources/Resources/help_index.json": {
-    "mtime": 1798867552.1270237,
-    "seen": 1798867764.97305,
-    "ast_hash": "ab6984d0856d2bde61693291d647d81b",
+    "mtime": 1798869552.9704502,
+    "seen": 1798869737.0453188,
+    "ast_hash": "c29f80981637435cf34f57ef2c561900",
     "semantic_hash": ""
   },
   "Sources/UI/BIM/IFCSchemaTemplateSheet.swift": {
@@ -156,9 +156,9 @@
     "semantic_hash": ""
   },
   "Sources/UI/Capture/LiveCaptureView.swift": {
-    "mtime": 1798866904.2370355,
-    "seen": 1798867764.9730518,
-    "ast_hash": "5a3584b46902e90816a40abb53da142f",
+    "mtime": 1798868750.5510168,
+    "seen": 1798869737.045322,
+    "ast_hash": "9cc6fec74fef839951d9725ebba2f71d",
     "semantic_hash": ""
   },
   "Sources/UI/Export/UploadQueueSheetView.swift": {
@@ -174,9 +174,9 @@
     "semantic_hash": ""
   },
   "Sources/UI/Library/RootNavigationView.swift": {
-    "mtime": 1798866876.0400708,
-    "seen": 1798867764.973056,
-    "ast_hash": "023ccec27479d371dc8ceef5cad17483",
+    "mtime": 1798869634.8059502,
+    "seen": 1798869737.045326,
+    "ast_hash": "c95efbd484d09937d087df45004064ee",
     "semantic_hash": ""
   },
   "Sources/UI/Library/ScanLibraryViewModel.swift": {
@@ -222,39 +222,39 @@
     "semantic_hash": ""
   },
   "Sources/UI/Viewer/ScanViewerView+DatumTab.swift": {
-    "mtime": 1798866876.077202,
-    "seen": 1798867764.973068,
-    "ast_hash": "c8ec8b198f415c56349447b577f70cd8",
+    "mtime": 1798869521.7869537,
+    "seen": 1798869737.0453398,
+    "ast_hash": "8d7873c3db42965a82c0e1bc2ac15266",
     "semantic_hash": ""
   },
   "Sources/UI/Viewer/ScanViewerView+DeliverTab.swift": {
-    "mtime": 1798864013.298217,
-    "seen": 1798867764.973069,
-    "ast_hash": "f64bfebefa97b36f5b5ed022c6470222",
+    "mtime": 1798869521.7988048,
+    "seen": 1798869737.045341,
+    "ast_hash": "d2c82933c9b3bbff7260a4bbf0e1cf5c",
     "semantic_hash": ""
   },
   "Sources/UI/Viewer/ScanViewerView+HygieneTab.swift": {
-    "mtime": 1798866876.066405,
-    "seen": 1798867764.973069,
-    "ast_hash": "8921cd997f1f6cd5524969df67365af6",
+    "mtime": 1798869521.7755148,
+    "seen": 1798869737.045341,
+    "ast_hash": "9341c0bb0cccc7ecc6c7cc186bec54bd",
     "semantic_hash": ""
   },
   "Sources/UI/Viewer/ScanViewerView+ModelTab.swift": {
-    "mtime": 1798866888.9119194,
-    "seen": 1798867764.9730701,
-    "ast_hash": "9b593bf86851ba9825a8c2f88e7f1ff2",
+    "mtime": 1798869528.1789172,
+    "seen": 1798869737.045342,
+    "ast_hash": "274acf36a12389316097b39d796993b1",
     "semantic_hash": ""
   },
   "Sources/UI/Viewer/ScanViewerView+VerifyTab.swift": {
-    "mtime": 1798866888.8644588,
-    "seen": 1798867764.973071,
-    "ast_hash": "775dcb159db3058e6352037b0780de87",
+    "mtime": 1798869521.8528078,
+    "seen": 1798869737.045344,
+    "ast_hash": "88df83e446db0d6d3ee88d31af86f436",
     "semantic_hash": ""
   },
   "Sources/UI/Viewer/ScanViewerView.swift": {
-    "mtime": 1798867519.9136503,
-    "seen": 1798867764.9730718,
-    "ast_hash": "1dd3deee095f329bf0752d3bc888d9ea",
+    "mtime": 1798869507.2144063,
+    "seen": 1798869737.045345,
+    "ast_hash": "0a26516fd224d8c0339fe02db7945475",
     "semantic_hash": ""
   },
   "Sources/Upload/ScanUploadPipeline.swift": {
@@ -294,27 +294,27 @@
     "semantic_hash": ""
   },
   "Tests/ScanningOperationsTests.swift": {
-    "mtime": 1798864104.060305,
-    "seen": 1798867764.973082,
-    "ast_hash": "0758b9d61af8255c5f35a4b101db20e8",
+    "mtime": 1798868762.5624287,
+    "seen": 1798869737.045355,
+    "ast_hash": "904197526c5f7072be98724d5ea743a2",
     "semantic_hash": ""
   },
   "docs/appendices/sbom/SBOM.cdx.json": {
-    "mtime": 1798867552.832985,
-    "seen": 1798867764.9730828,
-    "ast_hash": "007df491e69471c53db2e67877c222a8",
+    "mtime": 1798869553.8941386,
+    "seen": 1798869737.045356,
+    "ast_hash": "19720a9a85728bba8396b551bd5c1099",
     "semantic_hash": ""
   },
   "docs/appendices/sbom/SBOM.spdx.json": {
-    "mtime": 1798867552.833693,
-    "seen": 1798867764.973084,
-    "ast_hash": "cbb30fe83940f3149bfd81ebc1d2d3e6",
+    "mtime": 1798869553.894797,
+    "seen": 1798869737.045356,
+    "ast_hash": "afc089082c9d770144c4727a9c4e3190",
     "semantic_hash": ""
   },
   "docs/help/help_index.json": {
-    "mtime": 1798867552.1263845,
-    "seen": 1798867764.973084,
-    "ast_hash": "ab6984d0856d2bde61693291d647d81b",
+    "mtime": 1798869552.9693744,
+    "seen": 1798869737.045357,
+    "ast_hash": "c29f80981637435cf34f57ef2c561900",
     "semantic_hash": ""
   },
   "project.yml": {
@@ -372,9 +372,9 @@
     "semantic_hash": ""
   },
   "docs/appendices/SBOM_APPENDIX.md": {
-    "mtime": 1798867552.8340569,
-    "seen": 1798867764.973094,
-    "ast_hash": "73a8ef6c34661acf24f6e9a8c97fc2c9",
+    "mtime": 1798869553.8951366,
+    "seen": 1798869737.045367,
+    "ast_hash": "5dbabc2cf2cd7b702eb5d907fa46c524",
     "semantic_hash": ""
   },
   "docs/help/00-getting-started.md": {
@@ -384,21 +384,21 @@
     "semantic_hash": ""
   },
   "docs/help/01-scan-library.md": {
-    "mtime": 1798865320.6513526,
-    "seen": 1798867764.973095,
-    "ast_hash": "231963ea02156cec54771e7ca163d7e9",
+    "mtime": 1798869549.0585177,
+    "seen": 1798869737.045368,
+    "ast_hash": "d4df78457c2bb64c64ca33e045d40622",
     "semantic_hash": ""
   },
   "docs/help/02-live-capture.md": {
-    "mtime": 1798865315.0891814,
-    "seen": 1798867764.973096,
-    "ast_hash": "12fd8e5353bca0d1ada269be7a948102",
+    "mtime": 1798868758.1974914,
+    "seen": 1798869737.0453691,
+    "ast_hash": "048546c2ee81a4eb4d44e4e97692942a",
     "semantic_hash": ""
   },
   "docs/help/03-viewer-hud.md": {
-    "mtime": 1798866599.1218512,
-    "seen": 1798867764.9730968,
-    "ast_hash": "e3971daae2f5aebacbab013b927a8982",
+    "mtime": 1798869549.0701878,
+    "seen": 1798869737.04537,
+    "ast_hash": "29113b56091c10141c5ff756ff631fa8",
     "semantic_hash": ""
   },
   "docs/help/04-tab-hygiene.md": {
@@ -684,9 +684,9 @@
     "semantic_hash": ""
   },
   "scripts/check_doc_drift.py": {
-    "mtime": 1798867520.0246072,
-    "seen": 1798867764.973088,
-    "ast_hash": "0596942ddd6a93f821bb715d0e9093ba",
+    "mtime": 1798868754.3704023,
+    "seen": 1798869737.0453608,
+    "ast_hash": "d06b651f7e79eed8d02855d4dbc754bc",
     "semantic_hash": ""
   },
   "Sources/UI/BIM/IFCStandardCatalogBrowserSheet.swift": {
@@ -714,9 +714,9 @@
     "semantic_hash": ""
   },
   "Sources/Rendering/SceneOverlayGeometryBuilder.swift": {
-    "mtime": 1798866610.6220353,
-    "seen": 1798867764.973048,
-    "ast_hash": "b8f997e10739aeedbddca335ecfcfd6d",
+    "mtime": 1798869441.3657591,
+    "seen": 1798869737.0453172,
+    "ast_hash": "45b5327d133187af4b6ded9d2713ddb4",
     "semantic_hash": ""
   },
   "Sources/UI/Viewer/ScanViewerView+RenderSnapshot.swift": {
@@ -726,15 +726,15 @@
     "semantic_hash": ""
   },
   "Sources/UI/Viewer/UnifiedBIMObjectListView.swift": {
-    "mtime": 1798866888.876187,
-    "seen": 1798867764.973074,
-    "ast_hash": "68a31812a55824d7db9d9d6dccbf1370",
+    "mtime": 1798869528.1976116,
+    "seen": 1798869737.045346,
+    "ast_hash": "bd7e30016a50d15a547f44f920dc6585",
     "semantic_hash": ""
   },
   "Sources/UI/Viewer/ViewerTabStates.swift": {
-    "mtime": 1798866547.7368226,
-    "seen": 1798867764.973075,
-    "ast_hash": "8e1be2ff200c0c7a7edc4986d8e4b003",
+    "mtime": 1798869463.4171414,
+    "seen": 1798869737.0453482,
+    "ast_hash": "649e9aa9b8d2143db0e0850613d1eda4",
     "semantic_hash": ""
   },
   "Sources/UI/Library/IFCTemplateCatalogSession.swift": {
@@ -798,15 +798,15 @@
     "semantic_hash": ""
   },
   "Sources/UI/Theme/AppTheme.swift": {
-    "mtime": 1798866459.4357178,
-    "seen": 1798867764.973061,
-    "ast_hash": "f6feba15d62dda3587b94807a1c6e04b",
+    "mtime": 1798869441.3540401,
+    "seen": 1798869737.045331,
+    "ast_hash": "7ab8703b8ade61f0f03cc81662a33be4",
     "semantic_hash": ""
   },
   "Sources/UI/Viewer/OperationalStatusBarView.swift": {
-    "mtime": 1798866876.0106783,
-    "seen": 1798867764.973065,
-    "ast_hash": "3c65c40cbbb6063e5dd018ca1c6b28d1",
+    "mtime": 1798869481.631919,
+    "seen": 1798869737.0453372,
+    "ast_hash": "e0e2fdb6b589a2619504e4cf0958a5b7",
     "semantic_hash": ""
   },
   "Sources/UI/Viewer/PencilQuickPaletteView.swift": {
@@ -822,21 +822,45 @@
     "semantic_hash": ""
   },
   "Sources/UI/Viewer/ViewCubeOverlayView.swift": {
-    "mtime": 1798866876.0239022,
-    "seen": 1798867764.973074,
-    "ast_hash": "41a6dd11524becf8ebd73868e51d103d",
+    "mtime": 1798869481.641655,
+    "seen": 1798869737.045347,
+    "ast_hash": "a07bbd726dd7b17bfe5ca6d4e6995912",
     "semantic_hash": ""
   },
   "Tests/FieldCADErgonomicsTests.swift": {
-    "mtime": 1798866599.1105561,
-    "seen": 1798867764.973077,
-    "ast_hash": "104e76484f289c63da4bfafc3cdb5f3d",
+    "mtime": 1798869528.2150705,
+    "seen": 1798869737.0453498,
+    "ast_hash": "99865d0701a2d3c5f92db400216aa0a7",
     "semantic_hash": ""
   },
   "docs/HARDWARE_COMPUTE_ROADMAP.md": {
     "mtime": 1798864103.9751647,
     "seen": 1798867764.9730911,
     "ast_hash": "0c98d058002067bebb6c6f376ecdb627",
+    "semantic_hash": ""
+  },
+  "Sources/Capture/CaptureFinalizationState.swift": {
+    "mtime": 1798868719.3073058,
+    "seen": 1798869737.045305,
+    "ast_hash": "89a0db74f2774d5311ee9aebb8f06a68",
+    "semantic_hash": ""
+  },
+  "Sources/UI/Capture/CaptureFinalizationHandoffView.swift": {
+    "mtime": 1798868766.699054,
+    "seen": 1798869737.045321,
+    "ast_hash": "bb89f0b494e96d66bbf895927c449110",
+    "semantic_hash": ""
+  },
+  "Sources/UI/Theme/SonosDesignComponents.swift": {
+    "mtime": 1798869516.0823152,
+    "seen": 1798869737.045332,
+    "ast_hash": "9fbe63e8d44f1f95574fea9400dcad78",
+    "semantic_hash": ""
+  },
+  "Sources/UI/Viewer/ScanViewerView+SonosChrome.swift": {
+    "mtime": 1798869481.6209433,
+    "seen": 1798869737.045343,
+    "ast_hash": "bb25ecab789ae8e0e064fca43aaad4e7",
     "semantic_hash": ""
   }
 }
