@@ -128,6 +128,7 @@ struct ModelTabState {
     var selectedParentScopeGroupID: UUID?
     var selectedSemanticClass: SemanticClass = .wall
     var selectedWallPreset: RevitWallAssemblyPreset = .cmu8
+    var selectedCustomWallArchetype: CustomAssemblyArchetype?
     var groupNameInput = ""
     var planarError: String?
     var autoClassifyConfig = AutoClassifyConfig()

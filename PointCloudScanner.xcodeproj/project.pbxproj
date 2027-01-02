@@ -25,6 +25,7 @@
 		2BF6FD7A0ECCF8761BEA5BC4 /* BulkBIMFieldRowViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFEA108B2E3B08898D825927 /* BulkBIMFieldRowViews.swift */; };
 		2CA360EAFC623E22CC393052 /* ObjectCaptureBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3420002249B8D00831831F9 /* ObjectCaptureBridge.swift */; };
 		2DC2C1B84FA6EC7EFC7D7DE9 /* DocumentUndoController.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABC14A8419795D3E32792E0E /* DocumentUndoController.swift */; };
+		30AF528065DAD2EC6A2377FD /* CustomBIMArchetypeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63B00C7D50E9C134FCEA6423 /* CustomBIMArchetypeStore.swift */; };
 		3120CCB03E2C8822EF563666 /* LiveCaptureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0204EBC65C1B2B90A67FDA9D /* LiveCaptureView.swift */; };
 		3769DC2D5FD4A5378760F424 /* SceneOverlayGeometryBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51FE7BAE9786BB16D698D624 /* SceneOverlayGeometryBuilder.swift */; };
 		3B9EFB31485C6971B0A565C4 /* ScanViewerView+HygieneTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB0AEE29C56D06B6D85FED7E /* ScanViewerView+HygieneTab.swift */; };
@@ -61,6 +62,7 @@
 		9E272724369F19C337A6DE92 /* BIMElementInspectorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1278DAB7734931F264145A26 /* BIMElementInspectorSheet.swift */; };
 		A0C64EFF58CD4755C5FCCA5B /* ScanDocumentSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = C90D31849D3168C14F2B8DA4 /* ScanDocumentSession.swift */; };
 		A57CE76EE695D75BFC6950B0 /* UnifiedBIMObjectListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEFD263138136E6B33AD7F2C /* UnifiedBIMObjectListView.swift */; };
+		A66DD8EDEE65E6D8CA111758 /* CustomAssemblyEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54916AB00763140ED7475DD2 /* CustomAssemblyEditorSheet.swift */; };
 		A91DE189E09FC911ABCF153D /* ScanViewerView+DatumTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC163D3BFD657A2365FB13E2 /* ScanViewerView+DatumTab.swift */; };
 		AF06AF6D909C8E7CFABB119C /* OrbitCameraController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42507615312873F4678257AE /* OrbitCameraController.swift */; };
 		B766B21440C4D3F83F2E1DD2 /* KernelExports.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B45F065974F9EAC26165944 /* KernelExports.swift */; };
@@ -117,6 +119,7 @@
 		512A7718394A985729AC91F8 /* Phase2And3Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Phase2And3Tests.swift; sourceTree = "<group>"; };
 		51FE7BAE9786BB16D698D624 /* SceneOverlayGeometryBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneOverlayGeometryBuilder.swift; sourceTree = "<group>"; };
 		5455BC7CE7AAB13048DC1FC3 /* ScanViewerView+VerifyTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ScanViewerView+VerifyTab.swift"; sourceTree = "<group>"; };
+		54916AB00763140ED7475DD2 /* CustomAssemblyEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomAssemblyEditorSheet.swift; sourceTree = "<group>"; };
 		57661DF7BB296BE16FE9887D /* CropBoxGripMath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CropBoxGripMath.swift; sourceTree = "<group>"; };
 		5AE12084AF6EEC6E3B78812A /* ScanLibraryViewModel+Hygiene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ScanLibraryViewModel+Hygiene.swift"; sourceTree = "<group>"; };
 		5BC93081D37F3A05135612EB /* ScanOperationalStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanOperationalStatus.swift; sourceTree = "<group>"; };
@@ -124,6 +127,7 @@
 		5E2E89DE70AE26C2AAA6E7DC /* ScanUploadPipeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanUploadPipeline.swift; sourceTree = "<group>"; };
 		5F3397D091BFA5997B6D2DA7 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		61D3D9D3C8E41CA852447B07 /* ScanLibraryViewModel+BIMAuthoring.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ScanLibraryViewModel+BIMAuthoring.swift"; sourceTree = "<group>"; };
+		63B00C7D50E9C134FCEA6423 /* CustomBIMArchetypeStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomBIMArchetypeStore.swift; sourceTree = "<group>"; };
 		660CF1CC920F3C741089377B /* CaptureFinalizationState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureFinalizationState.swift; sourceTree = "<group>"; };
 		67E79648FBE4CAAD1C8A0281 /* PointCloudRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PointCloudRenderer.swift; sourceTree = "<group>"; };
 		686BAB923DB43815F1B435D0 /* StandardizedFieldPickerRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StandardizedFieldPickerRow.swift; sourceTree = "<group>"; };
@@ -269,6 +273,7 @@
 		7E2703CDD773ECD46C3B7951 /* Storage */ = {
 			isa = PBXGroup;
 			children = (
+				63B00C7D50E9C134FCEA6423 /* CustomBIMArchetypeStore.swift */,
 				D018A39D0268E806D4AB54D7 /* ScanBundleStore.swift */,
 				7F8215C5163F6997AF08D02E /* ScanThumbnailRenderer.swift */,
 			);
@@ -386,6 +391,7 @@
 				29BE14B04F2901DF58BBF390 /* BulkBIMElementInspectorSheet.swift */,
 				CFEA108B2E3B08898D825927 /* BulkBIMFieldRowViews.swift */,
 				359365555D1FFFC777607F13 /* CoordinateSystemSheet.swift */,
+				54916AB00763140ED7475DD2 /* CustomAssemblyEditorSheet.swift */,
 				B76F4C4DEAF513A3E8DFAAFD /* OperationalStatusBarView.swift */,
 				3732ACE5BEC71CBFEB9D2145 /* PencilQuickPaletteView.swift */,
 				2DF4F95DEE9F268CC970448D /* PointClassification+SwiftUI.swift */,
@@ -526,6 +532,8 @@
 				8E3958303D07424CDC7E859C /* CaptureFrameFilters.swift in Sources */,
 				4B620CE5B409D0A6C097A286 /* CoordinateSystemSheet.swift in Sources */,
 				CF4DF41A3D7141A1F1E56AC3 /* CropBoxGripMath.swift in Sources */,
+				A66DD8EDEE65E6D8CA111758 /* CustomAssemblyEditorSheet.swift in Sources */,
+				30AF528065DAD2EC6A2377FD /* CustomBIMArchetypeStore.swift in Sources */,
 				2DC2C1B84FA6EC7EFC7D7DE9 /* DocumentUndoController.swift in Sources */,
 				9B71D7750B1C435691E31D24 /* FieldHelpSheetView.swift in Sources */,
 				BF65378A1C6303C24E06EA67 /* IFCSchemaTemplateSheet.swift in Sources */,

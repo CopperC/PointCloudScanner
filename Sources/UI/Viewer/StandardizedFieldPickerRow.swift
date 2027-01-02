@@ -11,6 +11,7 @@ struct StandardizedFieldPickerRow: View {
     var isReadOnly: Bool = false
     var allowEmpty: Bool = true
     var placeholder: String = "Select…"
+    var onSaveCustomValue: ((String) -> Void)?
 
     @State private var isEditingCustom = false
 
@@ -23,6 +24,16 @@ struct StandardizedFieldPickerRow: View {
                     Text(label)
                         .font(.subheadline)
                     Spacer()
+                    if !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, let onSaveCustomValue {
+                        Button("Save") {
+                            let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+                            value = trimmed
+                            onSaveCustomValue(trimmed)
+                            isEditingCustom = false
+                        }
+                        .font(.caption.bold())
+                        .buttonStyle(.borderless)
+                    }
                     if !picklist.isEmpty {
                         Button("List") {
                             isEditingCustom = false
@@ -45,6 +56,13 @@ struct StandardizedFieldPickerRow: View {
                     if !picklist.templateValues.isEmpty {
                         Section("Project Template") {
                             ForEach(picklist.templateValues, id: \.self) { option in
+                                optionButton(option)
+                            }
+                        }
+                    }
+                    if !picklist.customValues.isEmpty {
+                        Section("My Custom Values") {
+                            ForEach(picklist.customValues, id: \.self) { option in
                                 optionButton(option)
                             }
                         }
@@ -266,7 +284,10 @@ struct StandardIFCPropertyComposerView: View {
                     label: "Value",
                     value: $draftValue,
                     picklist: valuePicklist,
-                    placeholder: "Select value…"
+                    placeholder: "Select value…",
+                    onSaveCustomValue: { val in
+                        draftValue = val
+                    }
                 )
             } else {
                 HStack(spacing: 8) {

@@ -231,6 +231,18 @@ public final class BIMAuthoringSession {
         updateGroup(group)
     }
 
+    public func applyCustomArchetype(_ archetype: CustomAssemblyArchetype, to groupID: UUID) {
+        guard let idx = activeGroups.firstIndex(where: { $0.id == groupID }) else { return }
+        var group = activeGroups[idx]
+        guard var profile = group.bimProfile else { return }
+        profile.applyCustomArchetype(archetype)
+        if group.semanticClass == .wall {
+            profile.refreshWallQuantities(from: group.planeSummary, deductedOpeningAreaSqM: deductedOpeningArea(for: group))
+        }
+        group.bimProfile = profile
+        updateGroup(group)
+    }
+
     public func updateGroup(_ updated: PointGroup) {
         guard let document,
               let idx = activeGroups.firstIndex(where: { $0.id == updated.id }) else {

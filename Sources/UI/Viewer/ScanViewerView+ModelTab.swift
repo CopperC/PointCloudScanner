@@ -797,6 +797,8 @@ struct PlanarSelectionInspectorView: View {
     let plane: PlanarSelectionModel
     @Binding var state: ModelTabState
     @Binding var colorMode: PointColorMode
+    @State private var isShowingCustomWallSheet = false
+    private let archetypeStore = CustomBIMArchetypeStore.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -1049,13 +1051,51 @@ struct PlanarSelectionInspectorView: View {
                         .font(.caption2.bold())
                         .foregroundStyle(.secondary)
                     Spacer()
-                    Picker("Wall Assembly", selection: $state.selectedWallPreset) {
-                        ForEach(RevitWallAssemblyPreset.allCases) { preset in
-                            Text(preset.rawValue).tag(preset)
+                    Menu {
+                        Section("Standard Wall Assemblies (\(RevitWallAssemblyPreset.allCases.count))") {
+                            ForEach(RevitWallAssemblyPreset.allCases) { preset in
+                                Button(preset.rawValue) {
+                                    state.selectedCustomWallArchetype = nil
+                                    state.selectedWallPreset = preset
+                                }
+                            }
                         }
+                        let customWalls = archetypeStore.archetypes(for: .wall)
+                        if !customWalls.isEmpty {
+                            Section("My Custom Assemblies") {
+                                ForEach(customWalls) { custom in
+                                    Button(custom.name) {
+                                        state.selectedCustomWallArchetype = custom
+                                    }
+                                }
+                            }
+                        }
+                        Divider()
+                        Button {
+                            isShowingCustomWallSheet = true
+                        } label: {
+                            Label("Add Custom Assembly…", systemImage: "plus.circle")
+                        }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(state.selectedCustomWallArchetype?.name ?? state.selectedWallPreset.rawValue)
+                                .lineLimit(1)
+                            Image(systemName: "chevron.up.chevron.down")
+                                .font(.caption2)
+                        }
+                        .font(.caption)
                     }
-                    .pickerStyle(.menu)
-                    .font(.caption)
+                }
+                .sheet(isPresented: $isShowingCustomWallSheet) {
+                    CustomAssemblyEditorSheet(
+                        semanticClass: .wall,
+                        schemaTarget: .ifc4,
+                        unitSystem: unitSystem,
+                        initialEntity: "IfcWall",
+                        onSaveAndApply: { custom in
+                            state.selectedCustomWallArchetype = custom
+                        }
+                    )
                 }
             }
 
@@ -1077,7 +1117,11 @@ struct PlanarSelectionInspectorView: View {
                     if state.selectedSemanticClass == .wall,
                        let newID = bim.activeGroups.first?.id,
                        newID != prevTopID {
-                        bim.applyWallPreset(state.selectedWallPreset, to: newID)
+                        if let custom = state.selectedCustomWallArchetype {
+                            bim.applyCustomArchetype(custom, to: newID)
+                        } else {
+                            bim.applyWallPreset(state.selectedWallPreset, to: newID)
+                        }
                     }
                     state.groupNameInput = ""
                     colorMode = .classification

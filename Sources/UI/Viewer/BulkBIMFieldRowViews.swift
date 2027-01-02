@@ -7,7 +7,8 @@ extension BulkBIMElementInspectorSheet {
         summary: BulkValueSummary<String>,
         edit: Binding<BulkFieldEdit<String>>,
         picklist: StandardizedPicklistGroups? = nil,
-        presets: [String] = []
+        presets: [String] = [],
+        onSaveCustomValue: ((String) -> Void)? = nil
     ) -> some View {
         let placeholder = summary.isVaries ? "<Varies>" : (summary.commonValue?.isEmpty == true ? "(Empty)" : "Select or type…")
         let textBinding = Binding<String>(
@@ -45,6 +46,13 @@ extension BulkBIMElementInspectorSheet {
                                 }
                             }
                         }
+                        if !picklist.customValues.isEmpty {
+                            Section("My Custom Values") {
+                                ForEach(picklist.customValues, id: \.self) { p in
+                                    Button(p) { edit.wrappedValue = .set(p) }
+                                }
+                            }
+                        }
                         if !picklist.standardEnumValues.isEmpty {
                             Section("buildingSMART Standard") {
                                 ForEach(picklist.standardEnumValues, id: \.self) { p in
@@ -73,9 +81,20 @@ extension BulkBIMElementInspectorSheet {
                         .frame(minHeight: 28)
                 }
             }
-            TextField(placeholder, text: textBinding)
-                .font(.caption)
-                .textFieldStyle(.roundedBorder)
+            HStack(spacing: 6) {
+                TextField(placeholder, text: textBinding)
+                    .font(.caption)
+                    .textFieldStyle(.roundedBorder)
+                if case let .set(typed) = edit.wrappedValue,
+                   !typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                   let onSaveCustomValue {
+                    Button("Save") {
+                        onSaveCustomValue(typed.trimmingCharacters(in: .whitespacesAndNewlines))
+                    }
+                    .font(.caption2.bold())
+                    .buttonStyle(.borderless)
+                }
+            }
         }
         .padding(.vertical, 2)
     }
@@ -166,7 +185,8 @@ extension BulkBIMElementInspectorSheet {
         summary: BulkValueSummary<Float>,
         edit: Binding<BulkFieldEdit<Float>>,
         format: @escaping (Float) -> String,
-        presets: [Float]
+        presets: [Float],
+        unitSystem: MeasurementUnitSystem = .imperial
     ) -> some View {
         let display: String = if case let .set(v) = edit.wrappedValue {
             format(v)
@@ -177,35 +197,63 @@ extension BulkBIMElementInspectorSheet {
         } else {
             "Choose…"
         }
+        let unitLabel = unitSystem == .imperial ? "in" : "mm"
+        let factor: Float = unitSystem == .imperial ? 39.3701 : 1000.0
 
-        return HStack {
-            Text(label)
-                .font(.caption.weight(.medium))
-            Spacer()
-            Menu {
-                Button("Keep Current" + (summary.isVaries ? " (<Varies>)" : "")) {
-                    edit.wrappedValue = .unchanged
-                }
-                if !summary.distinctValues.isEmpty {
-                    Section("In Selection") {
-                        ForEach(summary.distinctValues) { entry in
-                            Button("\(format(entry.value)) (\(entry.count))") {
-                                edit.wrappedValue = .set(entry.value)
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(label)
+                    .font(.caption.weight(.medium))
+                Spacer()
+                Menu {
+                    Button("Keep Current" + (summary.isVaries ? " (<Varies>)" : "")) {
+                        edit.wrappedValue = .unchanged
+                    }
+                    if !summary.distinctValues.isEmpty {
+                        Section("In Selection") {
+                            ForEach(summary.distinctValues) { entry in
+                                Button("\(format(entry.value)) (\(entry.count))") {
+                                    edit.wrappedValue = .set(entry.value)
+                                }
                             }
                         }
                     }
-                }
-                Section("Standard Sizes") {
-                    ForEach(Array(Set(presets)).sorted(), id: \.self) { val in
-                        Button(format(val)) {
-                            edit.wrappedValue = .set(val)
+                    Section("Standard Sizes") {
+                        ForEach(Array(Set(presets)).sorted(), id: \.self) { val in
+                            Button(format(val)) {
+                                edit.wrappedValue = .set(val)
+                            }
                         }
                     }
+                } label: {
+                    Text(display)
+                        .font(.caption.bold().monospacedDigit())
+                        .foregroundStyle(edit.wrappedValue.isEdited ? FieldPalette.laserCyan : (summary.isVaries ? FieldPalette.safetyVermilion : .primary))
                 }
-            } label: {
-                Text(display)
-                    .font(.caption.bold().monospacedDigit())
-                    .foregroundStyle(edit.wrappedValue.isEdited ? FieldPalette.laserCyan : (summary.isVaries ? FieldPalette.safetyVermilion : .primary))
+            }
+            HStack(spacing: 6) {
+                Text("Custom (\(unitLabel)):")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                TextField(unitSystem == .imperial ? "e.g. 7.25" : "e.g. 185", text: Binding(
+                    get: {
+                        if case let .set(v) = edit.wrappedValue {
+                            return String(format: unitSystem == .imperial ? "%.2f" : "%.0f", v * factor)
+                        }
+                        return ""
+                    },
+                    set: { raw in
+                        if let parsed = Float(raw.trimmingCharacters(in: .whitespacesAndNewlines)), parsed > 0 {
+                            edit.wrappedValue = .set(parsed / factor)
+                        } else if raw.isEmpty {
+                            edit.wrappedValue = .unchanged
+                        }
+                    }
+                ))
+                .keyboardType(.decimalPad)
+                .font(.caption.monospacedDigit())
+                .textFieldStyle(.roundedBorder)
+                .frame(maxWidth: 96)
             }
         }
     }

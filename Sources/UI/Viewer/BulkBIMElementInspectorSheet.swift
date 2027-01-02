@@ -15,6 +15,8 @@ public struct BulkBIMElementInspectorSheet: View {
     @State private var expandMEP = true
 
     @State private var newMissingNote = ""
+    @State private var isShowingCustomWallSheet = false
+    private let archetypeStore = CustomBIMArchetypeStore.shared
 
     let unitSystem: MeasurementUnitSystem
     let activeTemplate: IFCSchemaTemplate?
@@ -125,6 +127,17 @@ public struct BulkBIMElementInspectorSheet: View {
                     .bold()
                     .disabled(activeItems.isEmpty || !patch.hasAnyChanges)
                 }
+            }
+            .sheet(isPresented: $isShowingCustomWallSheet) {
+                CustomAssemblyEditorSheet(
+                    semanticClass: .wall,
+                    schemaTarget: activeTemplate?.schemaTarget ?? .ifc4,
+                    unitSystem: unitSystem,
+                    initialEntity: "IfcWall",
+                    onSaveAndApply: { custom in
+                        patch.customArchetype = .set(custom)
+                    }
+                )
             }
         }
     }
@@ -274,32 +287,57 @@ public struct BulkBIMElementInspectorSheet: View {
                     label: "PredefinedType",
                     summary: BIMBulkEditEngine.summarize(activeItems.map(\.profile.predefinedType)),
                     edit: $patch.predefinedType,
-                    picklist: IFCStandardValueRegistry.picklist(for: .predefinedType, context: ctx)
+                    picklist: IFCStandardValueRegistry.picklist(
+                        for: .predefinedType,
+                        context: ctx,
+                        customValues: archetypeStore.customValues(for: .predefinedType, semanticClass: ctx.semanticClass)
+                    ),
+                    onSaveCustomValue: { archetypeStore.addCustomValue($0, for: .predefinedType, semanticClass: ctx.semanticClass) }
                 )
             }
             bulkTextRow(
                 label: "ObjectType",
                 summary: BIMBulkEditEngine.summarize(activeItems.map(\.profile.objectType)),
                 edit: $patch.objectType,
-                picklist: IFCStandardValueRegistry.picklist(for: .objectType, context: ctx)
+                picklist: IFCStandardValueRegistry.picklist(
+                    for: .objectType,
+                    context: ctx,
+                    customValues: archetypeStore.customValues(for: .objectType, semanticClass: ctx.semanticClass)
+                ),
+                onSaveCustomValue: { archetypeStore.addCustomValue($0, for: .objectType, semanticClass: ctx.semanticClass) }
             )
             bulkTextRow(
                 label: "Building",
                 summary: BIMBulkEditEngine.summarize(activeItems.map(\.profile.spatialContainerBuilding)),
                 edit: $patch.spatialContainerBuilding,
-                picklist: IFCStandardValueRegistry.picklist(for: .building, context: ctx)
+                picklist: IFCStandardValueRegistry.picklist(
+                    for: .building,
+                    context: ctx,
+                    customValues: archetypeStore.customValues(for: .building, semanticClass: ctx.semanticClass)
+                ),
+                onSaveCustomValue: { archetypeStore.addCustomValue($0, for: .building, semanticClass: ctx.semanticClass) }
             )
             bulkTextRow(
                 label: "Level / Storey",
                 summary: BIMBulkEditEngine.summarize(activeItems.map(\.profile.spatialContainerStorey)),
                 edit: $patch.spatialContainerStorey,
-                picklist: IFCStandardValueRegistry.picklist(for: .storey, context: ctx)
+                picklist: IFCStandardValueRegistry.picklist(
+                    for: .storey,
+                    context: ctx,
+                    customValues: archetypeStore.customValues(for: .storey, semanticClass: ctx.semanticClass)
+                ),
+                onSaveCustomValue: { archetypeStore.addCustomValue($0, for: .storey, semanticClass: ctx.semanticClass) }
             )
             bulkTextRow(
                 label: "Zone / Room",
                 summary: BIMBulkEditEngine.summarize(activeItems.map(\.profile.spatialContainerZone)),
                 edit: $patch.spatialContainerZone,
-                picklist: IFCStandardValueRegistry.picklist(for: .zone, context: ctx)
+                picklist: IFCStandardValueRegistry.picklist(
+                    for: .zone,
+                    context: ctx,
+                    customValues: archetypeStore.customValues(for: .zone, semanticClass: ctx.semanticClass)
+                ),
+                onSaveCustomValue: { archetypeStore.addCustomValue($0, for: .zone, semanticClass: ctx.semanticClass) }
             )
             bulkTextRow(
                 label: "Notes",
@@ -333,13 +371,54 @@ public struct BulkBIMElementInspectorSheet: View {
     private var wallSectionContent: some View {
         let profiles = wallItems.map(\.profile)
         let wallCtx = disciplineContext(for: .wall, items: wallItems)
-        bulkEnumRow(
-            label: "Assembly Preset",
-            summary: BulkValueSummary(commonValue: nil, distinctValues: []),
-            edit: $patch.wallAssemblyPreset,
-            allCases: RevitWallAssemblyPreset.allCases,
-            titleFor: { $0.rawValue }
-        )
+        HStack {
+            Text("Assembly Archetype")
+                .font(.caption.weight(.medium))
+            Spacer()
+            Menu {
+                Button("Keep Current") {
+                    patch.wallAssemblyPreset = .unchanged
+                    patch.customArchetype = .unchanged
+                }
+                Section("Standard Wall Assemblies (\(RevitWallAssemblyPreset.allCases.count))") {
+                    ForEach(RevitWallAssemblyPreset.allCases) { preset in
+                        Button("\(preset.rawValue) (\(thicknessLabel(preset.nominalThicknessMeters)))") {
+                            patch.customArchetype = .unchanged
+                            patch.wallAssemblyPreset = .set(preset)
+                        }
+                    }
+                }
+                let customWalls = archetypeStore.archetypes(for: .wall)
+                if !customWalls.isEmpty {
+                    Section("My Custom Assemblies") {
+                        ForEach(customWalls) { custom in
+                            Button("\(custom.name) (\(thicknessLabel(custom.nominalThicknessMeters)))") {
+                                patch.wallAssemblyPreset = .unchanged
+                                patch.customArchetype = .set(custom)
+                            }
+                        }
+                    }
+                }
+                Divider()
+                Button {
+                    isShowingCustomWallSheet = true
+                } label: {
+                    Label("Add Custom Assembly…", systemImage: "plus.circle")
+                }
+            } label: {
+                let label: String = if case let .set(custom) = patch.customArchetype {
+                    custom.name
+                } else if case let .set(preset) = patch.wallAssemblyPreset {
+                    preset.rawValue
+                } else {
+                    "Choose…"
+                }
+                Text(label)
+                    .font(.caption.bold())
+                    .lineLimit(1)
+                    .foregroundStyle((patch.wallAssemblyPreset.isEdited || patch.customArchetype.isEdited) ? FieldPalette.laserCyan : .primary)
+            }
+        }
         bulkEnumRow(
             label: "Location Line",
             summary: BIMBulkEditEngine.summarize(profiles.compactMap { $0.revitWall?.locationLine }),
@@ -352,14 +431,19 @@ public struct BulkBIMElementInspectorSheet: View {
             summary: BIMBulkEditEngine.summarize(profiles.compactMap { $0.revitWall?.nominalThicknessMeters }),
             edit: $patch.wallThicknessMeters,
             format: { thicknessLabel($0) },
-            presets: RevitWallAssemblyPreset.allCases.map(\.nominalThicknessMeters)
+            presets: RevitWallAssemblyPreset.allCases.map(\.nominalThicknessMeters),
+            unitSystem: unitSystem
         )
-        bulkEnumRow(
+        bulkTextRow(
             label: "PredefinedType",
-            summary: BIMBulkEditEngine.summarize(profiles.compactMap { IFCWallPredefinedType(rawValue: $0.predefinedType) }),
-            edit: $patch.wallPredefinedType,
-            allCases: IFCWallPredefinedType.allCases,
-            titleFor: { $0.rawValue }
+            summary: BIMBulkEditEngine.summarize(profiles.map(\.predefinedType)),
+            edit: $patch.predefinedType,
+            picklist: IFCStandardValueRegistry.picklist(
+                for: .predefinedType,
+                context: wallCtx,
+                customValues: archetypeStore.customValues(for: .predefinedType, semanticClass: .wall)
+            ),
+            onSaveCustomValue: { archetypeStore.addCustomValue($0, for: .predefinedType, semanticClass: .wall) }
         )
         bulkEnumRow(
             label: "Phase Status",
@@ -372,19 +456,34 @@ public struct BulkBIMElementInspectorSheet: View {
             label: "Fire Rating",
             summary: BIMBulkEditEngine.summarize(profiles.map { $0.wallCommon?.fireRating ?? "" }),
             edit: $patch.wallFireRating,
-            picklist: IFCStandardValueRegistry.picklist(for: .fireRating, context: wallCtx)
+            picklist: IFCStandardValueRegistry.picklist(
+                for: .fireRating,
+                context: wallCtx,
+                customValues: archetypeStore.customValues(for: .fireRating, semanticClass: .wall)
+            ),
+            onSaveCustomValue: { archetypeStore.addCustomValue($0, for: .fireRating, semanticClass: .wall) }
         )
         bulkTextRow(
             label: "Acoustic Rating",
             summary: BIMBulkEditEngine.summarize(profiles.map { $0.wallCommon?.acousticRating ?? "" }),
             edit: $patch.wallAcousticRating,
-            picklist: IFCStandardValueRegistry.picklist(for: .acousticRating, context: wallCtx)
+            picklist: IFCStandardValueRegistry.picklist(
+                for: .acousticRating,
+                context: wallCtx,
+                customValues: archetypeStore.customValues(for: .acousticRating, semanticClass: .wall)
+            ),
+            onSaveCustomValue: { archetypeStore.addCustomValue($0, for: .acousticRating, semanticClass: .wall) }
         )
         bulkTextRow(
             label: "Material",
             summary: BIMBulkEditEngine.summarize(profiles.map { $0.revitWall?.structuralMaterial ?? "" }),
             edit: $patch.wallStructuralMaterial,
-            picklist: IFCStandardValueRegistry.picklist(for: .wallMaterial, context: wallCtx)
+            picklist: IFCStandardValueRegistry.picklist(
+                for: .wallMaterial,
+                context: wallCtx,
+                customValues: archetypeStore.customValues(for: .wallMaterial, semanticClass: .wall)
+            ),
+            onSaveCustomValue: { archetypeStore.addCustomValue($0, for: .wallMaterial, semanticClass: .wall) }
         )
         bulkBoolRow(
             label: "IsExternal",
@@ -400,13 +499,23 @@ public struct BulkBIMElementInspectorSheet: View {
             label: "Base Constraint",
             summary: BIMBulkEditEngine.summarize(profiles.map { $0.revitWall?.baseConstraintLevel ?? "" }),
             edit: $patch.wallBaseConstraint,
-            picklist: IFCStandardValueRegistry.picklist(for: .wallBaseConstraint, context: wallCtx)
+            picklist: IFCStandardValueRegistry.picklist(
+                for: .wallBaseConstraint,
+                context: wallCtx,
+                customValues: archetypeStore.customValues(for: .wallBaseConstraint, semanticClass: .wall)
+            ),
+            onSaveCustomValue: { archetypeStore.addCustomValue($0, for: .wallBaseConstraint, semanticClass: .wall) }
         )
         bulkTextRow(
             label: "Top Constraint",
             summary: BIMBulkEditEngine.summarize(profiles.map { $0.revitWall?.topConstraint ?? "" }),
             edit: $patch.wallTopConstraint,
-            picklist: IFCStandardValueRegistry.picklist(for: .wallTopConstraint, context: wallCtx)
+            picklist: IFCStandardValueRegistry.picklist(
+                for: .wallTopConstraint,
+                context: wallCtx,
+                customValues: archetypeStore.customValues(for: .wallTopConstraint, semanticClass: .wall)
+            ),
+            onSaveCustomValue: { archetypeStore.addCustomValue($0, for: .wallTopConstraint, semanticClass: .wall) }
         )
     }
 
@@ -419,13 +528,19 @@ public struct BulkBIMElementInspectorSheet: View {
             summary: BIMBulkEditEngine.summarize(profiles.compactMap { $0.slabCovering?.nominalThicknessMeters }),
             edit: $patch.slabThicknessMeters,
             format: { thicknessLabel($0) },
-            presets: [0.038, 0.1016, 0.1524, 0.2032]
+            presets: [0.038, 0.1016, 0.1524, 0.2032, 0.2540, 0.3048],
+            unitSystem: unitSystem
         )
         bulkTextRow(
             label: "Finish Material",
             summary: BIMBulkEditEngine.summarize(profiles.map { $0.slabCovering?.finishMaterial ?? "" }),
             edit: $patch.slabFinishMaterial,
-            picklist: IFCStandardValueRegistry.picklist(for: .slabFinishMaterial, context: slabCtx)
+            picklist: IFCStandardValueRegistry.picklist(
+                for: .slabFinishMaterial,
+                context: slabCtx,
+                customValues: archetypeStore.customValues(for: .slabFinishMaterial, semanticClass: .floor)
+            ),
+            onSaveCustomValue: { archetypeStore.addCustomValue($0, for: .slabFinishMaterial, semanticClass: .floor) }
         )
         bulkEnumRow(
             label: "Phase Status",
@@ -461,19 +576,34 @@ public struct BulkBIMElementInspectorSheet: View {
             label: "Fire Rating",
             summary: BIMBulkEditEngine.summarize(profiles.map { $0.opening?.fireRating ?? "" }),
             edit: $patch.openingFireRating,
-            picklist: IFCStandardValueRegistry.picklist(for: .fireRating, context: openCtx)
+            picklist: IFCStandardValueRegistry.picklist(
+                for: .fireRating,
+                context: openCtx,
+                customValues: archetypeStore.customValues(for: .fireRating, semanticClass: .door)
+            ),
+            onSaveCustomValue: { archetypeStore.addCustomValue($0, for: .fireRating, semanticClass: .door) }
         )
         bulkTextRow(
             label: "Hardware / Glazing",
             summary: BIMBulkEditEngine.summarize(profiles.map { $0.opening?.specNotes ?? "" }),
             edit: $patch.openingSpecNotes,
-            picklist: IFCStandardValueRegistry.picklist(for: .openingHardwareGlazing, context: openCtx)
+            picklist: IFCStandardValueRegistry.picklist(
+                for: .openingHardwareGlazing,
+                context: openCtx,
+                customValues: archetypeStore.customValues(for: .openingHardwareGlazing, semanticClass: .door)
+            ),
+            onSaveCustomValue: { archetypeStore.addCustomValue($0, for: .openingHardwareGlazing, semanticClass: .door) }
         )
         bulkTextRow(
             label: "Sleeve / Firestop",
             summary: BIMBulkEditEngine.summarize(profiles.map { $0.opening?.sleeveSpec ?? "" }),
             edit: $patch.openingSleeveSpec,
-            picklist: IFCStandardValueRegistry.picklist(for: .penetrationFirestop, context: openCtx)
+            picklist: IFCStandardValueRegistry.picklist(
+                for: .penetrationFirestop,
+                context: openCtx,
+                customValues: archetypeStore.customValues(for: .penetrationFirestop, semanticClass: .penetration)
+            ),
+            onSaveCustomValue: { archetypeStore.addCustomValue($0, for: .penetrationFirestop, semanticClass: .penetration) }
         )
     }
 
@@ -485,19 +615,34 @@ public struct BulkBIMElementInspectorSheet: View {
             label: "System Class",
             summary: BIMBulkEditEngine.summarize(profiles.map { $0.mep?.systemClassification ?? "" }),
             edit: $patch.mepSystemClassification,
-            picklist: IFCStandardValueRegistry.picklist(for: .mepSystemClassification, context: mepCtx)
+            picklist: IFCStandardValueRegistry.picklist(
+                for: .mepSystemClassification,
+                context: mepCtx,
+                customValues: archetypeStore.customValues(for: .mepSystemClassification, semanticClass: .pipe)
+            ),
+            onSaveCustomValue: { archetypeStore.addCustomValue($0, for: .mepSystemClassification, semanticClass: .pipe) }
         )
         bulkTextRow(
             label: "Type / Schedule",
             summary: BIMBulkEditEngine.summarize(profiles.map { $0.mep?.typeName ?? "" }),
             edit: $patch.mepTypeName,
-            picklist: IFCStandardValueRegistry.picklist(for: .mepTypeSchedule, context: mepCtx)
+            picklist: IFCStandardValueRegistry.picklist(
+                for: .mepTypeSchedule,
+                context: mepCtx,
+                customValues: archetypeStore.customValues(for: .mepTypeSchedule, semanticClass: .pipe)
+            ),
+            onSaveCustomValue: { archetypeStore.addCustomValue($0, for: .mepTypeSchedule, semanticClass: .pipe) }
         )
         bulkTextRow(
             label: "Material",
             summary: BIMBulkEditEngine.summarize(profiles.map { $0.mep?.material ?? "" }),
             edit: $patch.mepMaterial,
-            picklist: IFCStandardValueRegistry.picklist(for: .mepMaterial, context: mepCtx)
+            picklist: IFCStandardValueRegistry.picklist(
+                for: .mepMaterial,
+                context: mepCtx,
+                customValues: archetypeStore.customValues(for: .mepMaterial, semanticClass: .pipe)
+            ),
+            onSaveCustomValue: { archetypeStore.addCustomValue($0, for: .mepMaterial, semanticClass: .pipe) }
         )
         bulkEnumRow(
             label: "Phase Status",
@@ -511,7 +656,8 @@ public struct BulkBIMElementInspectorSheet: View {
             summary: BIMBulkEditEngine.summarize(profiles.compactMap { $0.mep?.insulationThicknessMeters }),
             edit: $patch.mepInsulationThicknessMeters,
             format: { thicknessLabel($0) },
-            presets: [0, 0.0254, 0.038, 0.0508]
+            presets: [0, 0.0254, 0.038, 0.0508, 0.0762],
+            unitSystem: unitSystem
         )
     }
 
