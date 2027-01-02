@@ -218,6 +218,75 @@ struct SelectedBIMElementCardView: View {
                 .foregroundStyle(.secondary)
             }
 
+            if case let .group(group) = element, group.semanticClass == .wall {
+                let childOpenings = bim.hostedOpenings(for: group)
+                let childPens = bim.hostedPenetrations(for: group)
+                if !childOpenings.isEmpty || !childPens.isEmpty {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            Text("Hosted (\(childOpenings.count + childPens.count)):")
+                                .font(.caption2.bold())
+                                .foregroundStyle(.secondary)
+                            ForEach(childOpenings) { op in
+                                Button {
+                                    bim.selectedBIMTarget = .opening(op.id)
+                                } label: {
+                                    Text(op.bimProfile?.tag ?? op.openingClass.title)
+                                        .font(.caption2.bold())
+                                        .padding(.horizontal, 7)
+                                        .padding(.vertical, 3)
+                                        .background(op.openingClass.swiftUIColor.opacity(0.2), in: Capsule())
+                                        .foregroundStyle(op.openingClass.swiftUIColor)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                            ForEach(childPens) { pen in
+                                Button {
+                                    bim.selectedBIMTarget = .penetration(pen.id)
+                                } label: {
+                                    Text(pen.bimProfile?.tag ?? "PEN")
+                                        .font(.caption2.bold())
+                                        .padding(.horizontal, 7)
+                                        .padding(.vertical, 3)
+                                        .background(Color.pink.opacity(0.2), in: Capsule())
+                                        .foregroundStyle(Color.pink)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                }
+            } else if case let .opening(op) = element {
+                let hostWall = bim.activeGroups.first {
+                    $0.semanticClass == .wall && ($0.id == op.parentWallGroupID || $0.name == op.parentWallName)
+                }
+                if let hostWall {
+                    Button {
+                        bim.selectedBIMTarget = .group(hostWall.id)
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "arrow.up.left.square")
+                                .font(.caption2)
+                            Text("Host Wall: \(hostWall.name)")
+                                .font(.caption2.bold())
+                                .lineLimit(1)
+                        }
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(Color.accentColor.opacity(0.16), in: Capsule())
+                        .foregroundStyle(Color.accentColor)
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    Text("Unhosted — Assign Host Wall in Inspector")
+                        .font(.caption2.bold())
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(Color.orange.opacity(0.2), in: Capsule())
+                        .foregroundStyle(Color.orange)
+                }
+            }
+
             HStack(spacing: 8) {
                 Button {
                     onInspect(element, isReadOnly)
@@ -254,6 +323,7 @@ struct UnifiedBIMObjectListView: View {
     @Binding var modelState: ModelTabState
     let onInspectElement: (BIMEditableElement, Bool) -> Void
     let onOpenBulkInspector: () -> Void
+    @State private var collapsedWallIDs: Set<UUID> = []
 
     var body: some View {
         let total = bim.activeGroups.count + bim.activeOpenings.count + bim.activeMEPRuns.count + bim.activePenetrations.count
@@ -310,6 +380,8 @@ struct UnifiedBIMObjectListView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .padding(.vertical, 6)
+            } else if isReadOnly || !modelState.bimFilterCriteria.isActive {
+                nestedWallTreeView(items: filteredItems)
             } else {
                 ForEach(filteredItems) { item in
                     bimObjectRow(
@@ -324,6 +396,151 @@ struct UnifiedBIMObjectListView: View {
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private func nestedWallTreeView(items: [BulkEditableBIMItem]) -> some View {
+        let wallsByID = Dictionary(
+            bim.activeGroups.filter { $0.semanticClass == .wall }.map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let wallsByName = Dictionary(
+            bim.activeGroups.filter { $0.semanticClass == .wall }.map { ($0.name, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let grouped = groupItemsByHostWall(items: items, wallsByID: wallsByID, wallsByName: wallsByName)
+
+        ForEach(grouped.topLevel) { item in
+            if case let .group(wall) = item.element, wall.semanticClass == .wall {
+                let children = grouped.childrenByWall[wall.id] ?? []
+                let isCollapsed = collapsedWallIDs.contains(wall.id)
+                let openCount = children.count { if case .opening = $0.element { return true }; return false }
+                let penCount = children.count { if case .penetration = $0.element { return true }; return false }
+                let badge = hostChildBadge(openings: openCount, penetrations: penCount)
+
+                bimObjectRow(
+                    target: item.target,
+                    element: item.element,
+                    subtitle: badge.map { "\(subtitleForBIMItem(item)) • \($0)" } ?? subtitleForBIMItem(item),
+                    onDelete: {
+                        bim.deleteBIMTargets([item.target])
+                        modelState.multiSelectedTargets.remove(item.target)
+                    },
+                    disclosureToggle: children.isEmpty ? nil : (
+                        isExpanded: !isCollapsed,
+                        toggle: {
+                            if isCollapsed {
+                                collapsedWallIDs.remove(wall.id)
+                            } else {
+                                collapsedWallIDs.insert(wall.id)
+                            }
+                        }
+                    )
+                )
+
+                if !children.isEmpty, !isCollapsed {
+                    VStack(spacing: 4) {
+                        ForEach(children) { child in
+                            HStack(spacing: 0) {
+                                Rectangle()
+                                    .fill(Color.accentColor.opacity(0.35))
+                                    .frame(width: 2)
+                                    .padding(.vertical, 2)
+                                    .padding(.leading, 12)
+                                    .padding(.trailing, 6)
+                                bimObjectRow(
+                                    target: child.target,
+                                    element: child.element,
+                                    subtitle: subtitleForBIMItem(child),
+                                    onDelete: {
+                                        bim.deleteBIMTargets([child.target])
+                                        modelState.multiSelectedTargets.remove(child.target)
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
+                bimObjectRow(
+                    target: item.target,
+                    element: item.element,
+                    subtitle: subtitleForBIMItem(item),
+                    onDelete: {
+                        bim.deleteBIMTargets([item.target])
+                        modelState.multiSelectedTargets.remove(item.target)
+                    }
+                )
+            }
+        }
+
+        if !grouped.unhosted.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 5) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.caption2)
+                        .foregroundStyle(.orange)
+                    Text("Unhosted Openings (Needs Host Wall)")
+                        .font(.caption2.bold())
+                        .foregroundStyle(.orange)
+                }
+                .padding(.top, 4)
+                ForEach(grouped.unhosted) { orphan in
+                    bimObjectRow(
+                        target: orphan.target,
+                        element: orphan.element,
+                        subtitle: subtitleForBIMItem(orphan),
+                        onDelete: {
+                            bim.deleteBIMTargets([orphan.target])
+                            modelState.multiSelectedTargets.remove(orphan.target)
+                        }
+                    )
+                }
+            }
+        }
+    }
+
+    private func groupItemsByHostWall(
+        items: [BulkEditableBIMItem],
+        wallsByID: [UUID: PointGroup],
+        wallsByName: [String: PointGroup]
+    ) -> (topLevel: [BulkEditableBIMItem], childrenByWall: [UUID: [BulkEditableBIMItem]], unhosted: [BulkEditableBIMItem]) {
+        var topLevel: [BulkEditableBIMItem] = []
+        var childrenByWall: [UUID: [BulkEditableBIMItem]] = [:]
+        var unhosted: [BulkEditableBIMItem] = []
+
+        for item in items {
+            switch item.element {
+            case let .opening(op):
+                let host = op.parentWallGroupID.flatMap { wallsByID[$0] } ?? wallsByName[op.parentWallName]
+                if let host {
+                    childrenByWall[host.id, default: []].append(item)
+                } else {
+                    unhosted.append(item)
+                }
+            case let .penetration(pen):
+                let host = wallsByID[pen.hostPlaneGroupID] ?? wallsByName[pen.hostPlaneName]
+                if let host {
+                    childrenByWall[host.id, default: []].append(item)
+                } else {
+                    topLevel.append(item)
+                }
+            case .group, .mepRun:
+                topLevel.append(item)
+            }
+        }
+        return (topLevel, childrenByWall, unhosted)
+    }
+
+    private func hostChildBadge(openings: Int, penetrations: Int) -> String? {
+        var parts: [String] = []
+        if openings > 0 {
+            parts.append("\(openings) Opening\(openings == 1 ? "" : "s")")
+        }
+        if penetrations > 0 {
+            parts.append("\(penetrations) Pen\(penetrations == 1 ? "" : "s")")
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " • ")
     }
 
     private func subtitleForBIMItem(_ item: BulkEditableBIMItem) -> String {
@@ -590,6 +807,19 @@ struct UnifiedBIMObjectListView: View {
                 }
             }
 
+            if modelState.bimFilterCriteria.isActive, !filteredItems.isEmpty, !modelState.isMultiSelectMode {
+                Button {
+                    modelState.isMultiSelectMode = true
+                    modelState.multiSelectedTargets = Set(filteredTargets)
+                    onOpenBulkInspector()
+                } label: {
+                    Label("Bulk Edit Shown (\(filteredItems.count))", systemImage: "square.and.pencil")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+            }
+
             if modelState.isMultiSelectMode, !modelState.multiSelectedTargets.isEmpty {
                 HStack(spacing: 8) {
                     Button(action: onOpenBulkInspector) {
@@ -617,7 +847,8 @@ struct UnifiedBIMObjectListView: View {
         target: SelectableBIMTarget,
         element: BIMEditableElement,
         subtitle: String,
-        onDelete: (() -> Void)?
+        onDelete: (() -> Void)?,
+        disclosureToggle: (isExpanded: Bool, toggle: () -> Void)? = nil
     ) -> some View {
         let isMultiSelected = !isReadOnly && modelState.isMultiSelectMode && modelState.multiSelectedTargets.contains(target)
         let isSelected = isMultiSelected || (!modelState.isMultiSelectMode && bim.selectedBIMTarget == target)
@@ -627,6 +858,15 @@ struct UnifiedBIMObjectListView: View {
         let hintSummary = missingHints.prefix(2).map(\.fieldName).joined(separator: ", ")
 
         return HStack(spacing: 8) {
+            if let disclosureToggle {
+                Button(action: disclosureToggle.toggle) {
+                    Image(systemName: disclosureToggle.isExpanded ? "chevron.down" : "chevron.right")
+                        .font(.caption2.bold())
+                        .foregroundStyle(.secondary)
+                        .frame(width: 18, height: 22)
+                }
+                .buttonStyle(.borderless)
+            }
             if !isReadOnly, modelState.isMultiSelectMode {
                 Image(systemName: isMultiSelected ? "checkmark.square.fill" : "square")
                     .foregroundStyle(isMultiSelected ? Color.accentColor : .secondary)

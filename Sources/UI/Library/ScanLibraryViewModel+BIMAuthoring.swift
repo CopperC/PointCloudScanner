@@ -256,10 +256,33 @@ public final class BIMAuthoringSession {
         if activeGroups[idx] != copy {
             recordUndo("Edit BIM Element")
         }
+        let previous = activeGroups[idx]
         activeGroups[idx] = copy
+
+        // Sync parentWallName on hosted openings if a wall was renamed
+        var modifiedOpenings = false
+        if copy.semanticClass == .wall, previous.name != copy.name {
+            for oIdx in activeOpenings.indices {
+                let matchesID = activeOpenings[oIdx].parentWallGroupID == copy.id
+                let matchesLegacyName = activeOpenings[oIdx].parentWallGroupID == nil && activeOpenings[oIdx].parentWallName == previous.name
+                if matchesID || matchesLegacyName {
+                    activeOpenings[oIdx].parentWallGroupID = copy.id
+                    activeOpenings[oIdx].parentWallName = copy.name
+                    if var opParams = activeOpenings[oIdx].bimProfile?.opening {
+                        opParams.hostWallName = copy.name
+                        activeOpenings[oIdx].bimProfile?.opening = opParams
+                    }
+                    modifiedOpenings = true
+                }
+            }
+        }
+
         recomputeStructuralTopology()
         do {
             try document.store.saveGroups(activeGroups, for: document.id)
+            if modifiedOpenings {
+                try document.store.saveOpenings(activeOpenings, for: document.id)
+            }
             document.publishStatus("Saved BIM data for \(copy.name)")
         } catch {
             document.publishError(error.localizedDescription)
@@ -335,26 +358,68 @@ public final class BIMAuthoringSession {
               let idx = activeOpenings.firstIndex(where: { $0.id == updated.id }) else {
             return
         }
-        if activeOpenings[idx] != updated {
-            recordUndo("Edit Opening")
-        }
+        let previous = activeOpenings[idx]
+        var copy = updated
         let scanID = document.id
-        activeOpenings[idx] = updated
-        if let wallIdx = activeGroups.firstIndex(where: { $0.id == updated.parentWallGroupID || $0.name == updated.parentWallName }),
-           var profile = activeGroups[wallIdx].bimProfile {
-            profile.refreshWallQuantities(
-                from: activeGroups[wallIdx].planeSummary,
-                deductedOpeningAreaSqM: deductedOpeningArea(for: activeGroups[wallIdx])
-            )
-            activeGroups[wallIdx].bimProfile = profile
-            try? document.store.saveGroups(activeGroups, for: scanID)
+        let floorY = StructuralIntersectionEngine.finishedFloorElevation(from: activeGroups, fallbackMinY: document.metadata.bounds.minY)
+        let hostChanged = previous.parentWallGroupID != copy.parentWallGroupID || previous.parentWallName != copy.parentWallName
+
+        if hostChanged,
+           let newHostID = copy.parentWallGroupID,
+           let newHost = activeGroups.first(where: { $0.id == newHostID && $0.semanticClass == .wall }) {
+            copy = copy.projected(onto: newHost, floorElevationY: floorY)
+        } else if copy.parentWallGroupID == nil, hostChanged {
+            copy.parentWallName = "Unassigned Wall"
+            if var opParams = copy.bimProfile?.opening {
+                opParams.hostWallName = "Unassigned Wall"
+                copy.bimProfile?.opening = opParams
+            }
+        }
+
+        if previous != copy {
+            recordUndo(hostChanged ? "Re-host Opening" : "Edit Opening")
+        }
+        activeOpenings[idx] = copy
+
+        // Refresh net area quantities on both previous and new host walls
+        var modifiedGroups = false
+        for wallIdx in activeGroups.indices where activeGroups[wallIdx].semanticClass == .wall {
+            let wall = activeGroups[wallIdx]
+            let isOldHost = wall.id == previous.parentWallGroupID || wall.name == previous.parentWallName
+            let isNewHost = wall.id == copy.parentWallGroupID || wall.name == copy.parentWallName
+            if isOldHost || isNewHost, var profile = wall.bimProfile {
+                profile.refreshWallQuantities(
+                    from: wall.planeSummary,
+                    deductedOpeningAreaSqM: deductedOpeningArea(for: wall)
+                )
+                activeGroups[wallIdx].bimProfile = profile
+                modifiedGroups = true
+            }
         }
         do {
+            if modifiedGroups {
+                try document.store.saveGroups(activeGroups, for: scanID)
+            }
             try document.store.saveOpenings(activeOpenings, for: scanID)
-            document.publishStatus("Saved IFC data for \(updated.name)")
+            document.publishStatus(
+                hostChanged
+                    ? "Re-hosted \(copy.name) onto \(copy.parentWallName)"
+                    : "Saved IFC data for \(copy.name)"
+            )
         } catch {
             document.publishError(error.localizedDescription)
         }
+    }
+
+    public func rehostOpening(id openingID: UUID, toWallGroupID wallID: UUID) {
+        guard let opening = activeOpenings.first(where: { $0.id == openingID }),
+              let targetWall = activeGroups.first(where: { $0.id == wallID && $0.semanticClass == .wall }) else {
+            return
+        }
+        var updated = opening
+        updated.parentWallGroupID = targetWall.id
+        updated.parentWallName = targetWall.name
+        updateOpening(updated)
     }
 
     public func updatePenetration(_ updated: Penetration3D) {
@@ -661,12 +726,15 @@ public final class BIMAuthoringSession {
         recordUndo("Remove IFC Objects")
 
         var removedCount = 0
+        var cascadeRemovedOpeningCount = 0
         var modifiedGroups = false
         var modifiedOpenings = false
         var modifiedMEP = false
         var modifiedPens = false
 
         if !removeGroupIDs.isEmpty {
+            var deletedWallIDs = Set<UUID>()
+            var deletedWallNames = Set<String>()
             var remap: [UInt16: UInt16] = [0: 0]
             var keptGroups: [PointGroup] = []
             for (idx, group) in activeGroups.enumerated() {
@@ -675,9 +743,24 @@ public final class BIMAuthoringSession {
                     remap[oldEncoded] = 0
                     removedCount += 1
                     modifiedGroups = true
+                    if group.semanticClass == .wall {
+                        deletedWallIDs.insert(group.id)
+                        deletedWallNames.insert(group.name)
+                    }
                 } else {
                     keptGroups.append(group)
                     remap[oldEncoded] = UInt16(keptGroups.count)
+                }
+            }
+            // Revit 1A rule: cascade-delete hosted openings when their host wall is deleted
+            if !deletedWallIDs.isEmpty {
+                for opening in activeOpenings where !removeOpeningIDs.contains(opening.id) {
+                    let hostedByID = opening.parentWallGroupID.map { deletedWallIDs.contains($0) } ?? false
+                    let hostedByName = opening.parentWallGroupID == nil && deletedWallNames.contains(opening.parentWallName)
+                    if hostedByID || hostedByName {
+                        removeOpeningIDs.insert(opening.id)
+                        cascadeRemovedOpeningCount += 1
+                    }
                 }
             }
             if modifiedGroups {
@@ -765,7 +848,11 @@ public final class BIMAuthoringSession {
                 try document.store.saveSuppressedPenetrations(suppressedPenetrationKeys, for: scanID)
                 try document.store.savePenetrationProfiles(activePenetrationProfiles, for: scanID)
             }
-            document.publishStatus("Removed \(removedCount) IFC object\(removedCount == 1 ? "" : "s") — all \(document.hygiene.activePoints.count.formatted()) scan points kept")
+            let explicitCount = removedCount - cascadeRemovedOpeningCount
+            let cascadeNote = cascadeRemovedOpeningCount > 0
+                ? " (plus \(cascadeRemovedOpeningCount) hosted opening\(cascadeRemovedOpeningCount == 1 ? "" : "s"))"
+                : ""
+            document.publishStatus("Removed \(explicitCount) IFC object\(explicitCount == 1 ? "" : "s")\(cascadeNote) — all \(document.hygiene.activePoints.count.formatted()) scan points kept")
         } catch {
             document.publishError(error.localizedDescription)
         }
@@ -819,12 +906,33 @@ public final class BIMAuthoringSession {
                 )
             )
         }
+        let previousClass = activeGroups[idx].semanticClass
+        let previousName = activeGroups[idx].name
         activeGroups[idx] = group
         activeLabels = updatedLabels
+        var modifiedOpenings = false
+        if previousClass == .wall, newClass != .wall {
+            for oIdx in activeOpenings.indices {
+                let hostedByID = activeOpenings[oIdx].parentWallGroupID == groupID
+                let hostedByName = activeOpenings[oIdx].parentWallGroupID == nil && activeOpenings[oIdx].parentWallName == previousName
+                if hostedByID || hostedByName {
+                    activeOpenings[oIdx].parentWallGroupID = nil
+                    activeOpenings[oIdx].parentWallName = "Unassigned Wall"
+                    if var opParams = activeOpenings[oIdx].bimProfile?.opening {
+                        opParams.hostWallName = "Unassigned Wall"
+                        activeOpenings[oIdx].bimProfile?.opening = opParams
+                    }
+                    modifiedOpenings = true
+                }
+            }
+        }
         recomputeStructuralTopology()
         do {
             try document.store.saveLabels(updatedLabels, for: scanID)
             try document.store.saveGroups(activeGroups, for: scanID)
+            if modifiedOpenings {
+                try document.store.saveOpenings(activeOpenings, for: scanID)
+            }
             document.publishStatus("Reclassified \(group.name) to \(newClass.ifcDisplayTitle)")
         } catch {
             document.publishError(error.localizedDescription)
@@ -1057,6 +1165,21 @@ public final class BIMAuthoringSession {
         summary.flipNormal()
         updated.planeSummary = summary
         updateGroup(updated)
+        if updated.semanticClass == .wall, let document {
+            let floorY = StructuralIntersectionEngine.finishedFloorElevation(from: activeGroups, fallbackMinY: document.metadata.bounds.minY)
+            var modifiedOpenings = false
+            for oIdx in activeOpenings.indices {
+                let hostedByID = activeOpenings[oIdx].parentWallGroupID == updated.id
+                let hostedByName = activeOpenings[oIdx].parentWallGroupID == nil && activeOpenings[oIdx].parentWallName == updated.name
+                if hostedByID || hostedByName {
+                    activeOpenings[oIdx] = activeOpenings[oIdx].projected(onto: updated, floorElevationY: floorY)
+                    modifiedOpenings = true
+                }
+            }
+            if modifiedOpenings {
+                try? document.store.saveOpenings(activeOpenings, for: document.id)
+            }
+        }
         document?.publishStatus("Flipped surface normal on \(updated.name)")
     }
 
@@ -1124,6 +1247,10 @@ public final class BIMAuthoringSession {
         guard let document, let report = activeRegularizationReport, !acceptedIDs.isEmpty else { return }
         recordUndo("Apply IFC Snaps")
         activeGroups = report.applyAccepted(to: activeGroups, acceptedIDs: acceptedIDs)
+        let floorY = StructuralIntersectionEngine.finishedFloorElevation(from: activeGroups, fallbackMinY: document.metadata.bounds.minY)
+        let projectedOpenings = report.reprojectHostedOpenings(activeOpenings, against: activeGroups, floorElevationY: floorY)
+        let openingsChanged = projectedOpenings != activeOpenings
+        activeOpenings = projectedOpenings
         recomputeStructuralTopology()
         activeRegularizationReport = IFCConstraintSolver.analyze(
             groups: activeGroups,
@@ -1131,6 +1258,9 @@ public final class BIMAuthoringSession {
         )
         do {
             try document.store.saveGroups(activeGroups, for: document.id)
+            if openingsChanged {
+                try document.store.saveOpenings(activeOpenings, for: document.id)
+            }
             document.publishStatus("Applied \(acceptedIDs.count) verified IFC constraint snap(s)")
         } catch {
             document.publishError(error.localizedDescription)

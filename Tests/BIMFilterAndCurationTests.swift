@@ -432,4 +432,81 @@ final class BIMFilterAndCurationTests: XCTestCase {
         XCTAssertEqual(doc.hygiene.activePoints.count, preCount)
         XCTAssertEqual(doc.bim.activeGroups.count, 1)
     }
+
+    @MainActor
+    func testDeleteHostWallCascadeDeletesHostedOpeningsWithUndoAndRehostUpdatesAreas() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("HostCascadeTest-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let store = ScanBundleStore(rootDirectory: root)
+        let points = (0 ..< 20).map { i in
+            PointVertex(x: Float(i) * 0.2, y: 1.35, z: i < 10 ? -1.5 : 1.5, r: 200, g: 200, b: 200, confidence: 2)
+        }
+        let meta = try store.saveNewScan(name: "Host Test", points: points, voxelSizeMeters: 0.03, deviceModel: "Test", isSimulated: true)
+        let vm = ScanLibraryViewModel(store: store)
+        vm.loadLibrary()
+        vm.selectScan(id: meta.id)
+        let doc = try XCTUnwrap(vm.activeDocument)
+
+        var w1Summary = PlanarObjectSummary(origin: SIMD3(1, 1.35, -1.5), normal: SIMD3(0, 0, 1), widthMeters: 4, heightMeters: 2.7, depthThicknessMeters: 0.12)
+        w1Summary.setLocalFrame(axisU: SIMD3(1, 0, 0), axisV: SIMD3(0, 1, 0), uRange: -2 ... 2, vRange: -1.35 ... 1.35)
+        var w2Summary = PlanarObjectSummary(origin: SIMD3(1, 1.35, 1.5), normal: SIMD3(0, 0, -1), widthMeters: 4, heightMeters: 2.7, depthThicknessMeters: 0.12)
+        w2Summary.setLocalFrame(axisU: SIMD3(-1, 0, 0), axisV: SIMD3(0, 1, 0), uRange: -2 ... 2, vRange: -1.35 ... 1.35)
+
+        doc.bim.classifySelection(indices: Array(0 ..< 10), as: .wall, groupName: "W-01", planeSummary: w1Summary)
+        doc.bim.classifySelection(indices: Array(10 ..< 20), as: .wall, groupName: "W-02", planeSummary: w2Summary)
+        let w1 = try XCTUnwrap(doc.bim.activeGroups.first { $0.name == "W-01" })
+        let w2 = try XCTUnwrap(doc.bim.activeGroups.first { $0.name == "W-02" })
+
+        let d1 = WallOpening3D(
+            name: "Door 1",
+            parentWallName: w1.name,
+            parentWallGroupID: w1.id,
+            openingClass: .door,
+            widthMeters: 0.9,
+            heightMeters: 2.1,
+            sillHeightAFFMeters: 0.0,
+            headerHeightAFFMeters: 2.1,
+            distanceFromLeftCornerMeters: 1.0,
+            distanceFromRightCornerMeters: 2.1,
+            corners: [SIMD3(0.55, 0, -1.5), SIMD3(1.45, 0, -1.5), SIMD3(1.45, 2.1, -1.5), SIMD3(0.55, 2.1, -1.5)]
+        )
+        let d2 = WallOpening3D(
+            name: "Door 2",
+            parentWallName: w2.name,
+            parentWallGroupID: w2.id,
+            openingClass: .door,
+            widthMeters: 0.9,
+            heightMeters: 2.1,
+            sillHeightAFFMeters: 0.0,
+            headerHeightAFFMeters: 2.1,
+            distanceFromLeftCornerMeters: 1.0,
+            distanceFromRightCornerMeters: 2.1,
+            corners: [SIMD3(0.55, 0, 1.5), SIMD3(1.45, 0, 1.5), SIMD3(1.45, 2.1, 1.5), SIMD3(0.55, 2.1, 1.5)]
+        )
+        doc.bim.activeOpenings = [d1, d2]
+
+        // Re-host Door 1 from W-01 onto W-02 -> Door 1 now belongs to W-02 and sits on z = +1.5
+        doc.bim.rehostOpening(id: d1.id, toWallGroupID: w2.id)
+        let moved = try XCTUnwrap(doc.bim.activeOpenings.first { $0.id == d1.id })
+        XCTAssertEqual(moved.parentWallGroupID, w2.id)
+        XCTAssertEqual(moved.parentWallName, "W-02")
+        XCTAssertEqual(moved.corners[0].z, 1.5, accuracy: 0.005)
+        let w1After = try XCTUnwrap(doc.bim.activeGroups.first { $0.id == w1.id })
+        let w2After = try XCTUnwrap(doc.bim.activeGroups.first { $0.id == w2.id })
+        XCTAssertEqual(w1After.bimProfile?.wallQuantities?.netSideAreaSqM ?? 0, 10.8, accuracy: 0.05)
+        XCTAssertEqual(w2After.bimProfile?.wallQuantities?.netSideAreaSqM ?? 0, 10.8 - 2 * (0.9 * 2.1), accuracy: 0.05)
+
+        // Delete W-02 -> cascade-deletes BOTH hosted doors (Door 1 + Door 2), keeping W-01 & all 20 points
+        doc.bim.deleteBIMTargets([.group(w2.id)])
+        XCTAssertEqual(doc.bim.activeGroups.count, 1)
+        XCTAssertEqual(doc.bim.activeGroups.first?.id, w1.id)
+        XCTAssertTrue(doc.bim.activeOpenings.isEmpty)
+        XCTAssertEqual(doc.hygiene.activePoints.count, 20)
+
+        // Undo restores W-02 AND both hosted doors together
+        doc.undo()
+        XCTAssertEqual(doc.bim.activeGroups.count, 2)
+        XCTAssertEqual(doc.bim.activeOpenings.count, 2)
+    }
 }

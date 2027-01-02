@@ -237,12 +237,16 @@ public struct ScanViewerView: View {
             )
             let resolvedProfile = ViewerBIMElementHelper.resolveBIMProfile(for: element, scan: scan, bim: document.bim)
             let qaCounts = ViewerBIMElementHelper.resolveQACounts(for: element, in: document.bim)
+            let hostWalls = document.bim.activeGroups
+                .filter { $0.semanticClass == .wall }
+                .map { HostWallOption(id: $0.id, name: $0.name) }
             let config = BIMInspectorConfiguration(
                 unitSystem: unitSystem,
                 isReadOnly: modalState.inspectingIsReadOnly,
                 qaCounts: qaCounts,
                 floorElevationY: floorY,
-                jobsite: scan.jobsite
+                jobsite: scan.jobsite,
+                availableHostWalls: hostWalls
             )
             BIMElementInspectorSheet(
                 element: element,

@@ -2,25 +2,38 @@ import RealityGeometryIFC
 import SwiftUI
 import UIKit
 
+public struct HostWallOption: Identifiable, Hashable, Sendable {
+    public let id: UUID
+    public let name: String
+
+    public init(id: UUID, name: String) {
+        self.id = id
+        self.name = name
+    }
+}
+
 public struct BIMInspectorConfiguration: Sendable {
     public let unitSystem: MeasurementUnitSystem
     public let isReadOnly: Bool
     public let qaCounts: (openings: Int, penetrations: Int, edges: Int)
     public let floorElevationY: Float?
     public let jobsite: JobsiteMetadata
+    public let availableHostWalls: [HostWallOption]
 
     public init(
         unitSystem: MeasurementUnitSystem,
         isReadOnly: Bool = false,
         qaCounts: (openings: Int, penetrations: Int, edges: Int) = (0, 0, 0),
         floorElevationY: Float? = nil,
-        jobsite: JobsiteMetadata = JobsiteMetadata()
+        jobsite: JobsiteMetadata = JobsiteMetadata(),
+        availableHostWalls: [HostWallOption] = []
     ) {
         self.unitSystem = unitSystem
         self.isReadOnly = isReadOnly
         self.qaCounts = qaCounts
         self.floorElevationY = floorElevationY
         self.jobsite = jobsite
+        self.availableHostWalls = availableHostWalls
     }
 }
 
@@ -33,6 +46,7 @@ public struct BIMElementInspectorSheet: View {
     @State private var draftName: String
     @State private var draftClass: SemanticClass
     @State private var draftProfile: IFCBIMProfile
+    @State private var draftHostWallID: UUID?
     @State private var copiedGlobalID = false
 
     /// APS Infill field composer
@@ -58,6 +72,14 @@ public struct BIMElementInspectorSheet: View {
         _draftName = State(initialValue: element.displayName)
         _draftClass = State(initialValue: element.semanticClass)
         _draftProfile = State(initialValue: profile)
+        let initialHostID: UUID? = {
+            if case let .opening(op) = element {
+                return op.parentWallGroupID
+                    ?? config.availableHostWalls.first(where: { $0.name == op.parentWallName })?.id
+            }
+            return nil
+        }()
+        _draftHostWallID = State(initialValue: initialHostID)
         self.config = config
         self.activeTemplate = activeTemplate
         self.onSave = onSave
@@ -787,7 +809,22 @@ public struct BIMElementInspectorSheet: View {
                 isReadOnly: config.isReadOnly,
                 onSaveCustomValue: { saveCustomValue($0, for: .typeName) }
             )
-            LabeledContent("Host Wall", value: binding.wrappedValue.hostWallName)
+            if !binding.wrappedValue.isPenetration, !config.isReadOnly, !config.availableHostWalls.isEmpty {
+                Picker("Host Wall", selection: $draftHostWallID) {
+                    Text("Unassigned Wall").tag(UUID?.none)
+                    ForEach(config.availableHostWalls) { wall in
+                        Text(wall.name).tag(Optional(wall.id))
+                    }
+                }
+                .onChange(of: draftHostWallID) { _, newID in
+                    let hostName = config.availableHostWalls.first(where: { $0.id == newID })?.name ?? "Unassigned Wall"
+                    var updated = draftProfile.opening ?? IFCOpeningParameters(familyName: "Opening", typeName: "Generic", hostWallName: hostName, widthMeters: 0, heightMeters: 0)
+                    updated.hostWallName = hostName
+                    draftProfile.opening = updated
+                }
+            } else {
+                LabeledContent("Host Wall", value: binding.wrappedValue.hostWallName)
+            }
             LabeledContent("Size (W × H)", value: "\(AECUnitFormatter.smallDimension(binding.wrappedValue.widthMeters, system: config.unitSystem)) × \(AECUnitFormatter.smallDimension(binding.wrappedValue.heightMeters, system: config.unitSystem))")
             if let sill = binding.wrappedValue.sillHeightAFFMeters {
                 LabeledContent("Sill AFF", value: AECUnitFormatter.length(sill, system: config.unitSystem))
@@ -934,6 +971,13 @@ public struct BIMElementInspectorSheet: View {
             onSave(.group(g), draftProfile, changedClass)
         case var .opening(o):
             o.name = draftName
+            o.parentWallGroupID = draftHostWallID
+            let resolvedHostName = config.availableHostWalls.first(where: { $0.id == draftHostWallID })?.name ?? "Unassigned Wall"
+            o.parentWallName = resolvedHostName
+            if var opParams = draftProfile.opening {
+                opParams.hostWallName = resolvedHostName
+                draftProfile.opening = opParams
+            }
             o.bimProfile = draftProfile
             onSave(.opening(o), draftProfile, nil)
         case var .mepRun(r):
