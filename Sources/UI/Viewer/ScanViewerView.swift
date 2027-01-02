@@ -446,7 +446,7 @@ public struct ScanViewerView: View {
                     .padding(.bottom, isCompact ? 156 : 0)
                 }
             } else {
-                ZStack(alignment: .bottomTrailing) {
+                ZStack(alignment: .bottomLeading) {
                     MetalPointCloudView(
                         snapshot: primaryRenderSnapshot,
                         callbacks: primaryCanvasCallbacks
@@ -455,7 +455,7 @@ public struct ScanViewerView: View {
                         text: verifyState.canvasLayoutMode == .twoD ? "2D Ortho Plan" : viewportModeCornerLabel,
                         tokens: tokens
                     )
-                    .padding(.trailing, isCompact ? 12 : 112)
+                    .padding(.leading, 12)
                     .padding(.bottom, bottomControlInset)
                 }
             }

@@ -199,7 +199,22 @@ enum SceneOverlayGeometryBuilder {
                 let isSelected = scene.isTargetSelected(.group(group.id))
                 let c = group.semanticClass.rgbColor
                 guard let summary = group.planeSummary else {
-                    // Non-planar 3D RoomPlan objects (casework, fixtures, appliances, stairs)
+                    // Non-planar 3D objects (RoomPlan casework/fixtures/appliances/TVs & Auto-Classify volumes)
+                    if let obb = group.orientedBox {
+                        let wireColor: (UInt8, UInt8, UInt8, UInt8) = isSelected
+                            ? (72, 220, 255, 255)
+                            : (c.x, c.y, c.z, isIFCPreviewOnly ? 235 : 155)
+                        appendOrientedBoxWireframe(obb, color: wireColor, to: &lines)
+                        if isSelected || isIFCPreviewOnly {
+                            let fillAlpha: UInt8 = isSelected ? 64 : 42
+                            let fillColor: (UInt8, UInt8, UInt8, UInt8) = isSelected
+                                ? (56, 208, 255, fillAlpha)
+                                : (c.x, c.y, c.z, fillAlpha)
+                            appendQuadFill(obb.topQuadCorners(), color: fillColor, to: &triangles)
+                            appendQuadFill(obb.frontQuadCorners(), color: fillColor, to: &triangles)
+                        }
+                        continue
+                    }
                     guard let b = group.bounds else { continue }
                     let wireColor: (UInt8, UInt8, UInt8, UInt8) = isSelected
                         ? (72, 220, 255, 255)
@@ -510,6 +525,23 @@ enum SceneOverlayGeometryBuilder {
         appendQuadOutline([c0, c1, c2, c3], color: color, dashed: false, to: &lines)
         for c in [c0, c1, c2, c3] {
             appendSegment(from: pos, to: c, color: color, to: &lines)
+        }
+    }
+
+    private static func appendOrientedBoxWireframe(
+        _ obb: OrientedBoundingBox3D,
+        color: (UInt8, UInt8, UInt8, UInt8),
+        to lines: inout [OverlayLineVertex]
+    ) {
+        let c = obb.worldCorners()
+        guard c.count == 8 else { return }
+        let edges: [(Int, Int)] = [
+            (0, 1), (1, 2), (2, 3), (3, 0),
+            (4, 5), (5, 6), (6, 7), (7, 4),
+            (0, 4), (1, 5), (2, 6), (3, 7),
+        ]
+        for (i, j) in edges {
+            appendSegment(from: c[i], to: c[j], color: color, to: &lines)
         }
     }
 

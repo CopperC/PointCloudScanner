@@ -591,6 +591,17 @@ struct AutoClassifyPanelView: View {
                 planeLayerChip("Objects", color: .teal, isOn: $state.autoClassifyConfig.includeSurfacesAndObjects)
             }
 
+            if !bim.activeGroups.isEmpty {
+                VStack(alignment: .leading, spacing: 2) {
+                    Toggle("Skip existing IFC elements", isOn: $state.autoClassifyConfig.skipAlreadyClassifiedPoints)
+                        .font(.caption.weight(.medium))
+                        .tint(.accentColor)
+                    Text("Preserves RoomPlan & classified elements; analyzes only new points.")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
             Button(action: runAutoClassify) {
                 HStack(spacing: 8) {
                     if state.isRunningAutoClassify {
@@ -744,10 +755,14 @@ struct AutoClassifyPanelView: View {
         let pts = hygiene.activePoints
         let jobsite = scan.jobsite
         let cfg = state.autoClassifyConfig
+        let existingGroupIDs = bim.activeGroupIndices
+        let existingGroups = bim.activeGroups
         let priors = AutoClassifyPriors(
             topology: hygiene.activeTopology,
             mesh: hygiene.activeMesh,
-            roomPlanPriors: hygiene.activeRoomPlanPriors
+            roomPlanPriors: hygiene.activeRoomPlanPriors,
+            existingGroupIndices: existingGroupIDs,
+            existingGroups: existingGroups
         )
         state.isRunningAutoClassify = true
         state.previewingCandidateID = nil

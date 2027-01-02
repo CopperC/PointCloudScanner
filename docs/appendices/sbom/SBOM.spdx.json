@@ -3,9 +3,9 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "PointCloudScanner-RealityGeometryKernel-1.0.0-SBOM",
-  "documentNamespace": "https://appdev.local/spdx/PointCloudScanner/8cb37d05-1fa9-40e4-8dd3-94e8c4a52bbb",
+  "documentNamespace": "https://appdev.local/spdx/PointCloudScanner/5aa4e3f1-c03e-4608-9504-28ae723e1dfe",
   "creationInfo": {
-    "created": "2027-01-02T06:41:28Z",
+    "created": "2027-01-02T07:06:54Z",
     "creators": [
       "Tool: PointCloudScanner-generate_sbom.sh-1.2.0"
     ]

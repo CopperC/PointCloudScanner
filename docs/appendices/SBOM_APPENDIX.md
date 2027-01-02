@@ -1,6 +1,6 @@
 # Appendix A: Software Bill of Materials (SBOM)
 
-*Last Generated:* `2027-01-02T06:41:28Z`  
+*Last Generated:* `2027-01-02T07:06:54Z`  
 *Application:* `PointCloudScanner` (`com.appdev.PointCloudScanner`, v1.0.0, iOS/iPadOS 18.0+)  
 *Internal Geometry Kernel:* `RealityGeometryKernel` (`RealityGeometryCore`, `RealityGeometryIFC`, `RealityGeometryMedia`)  
 *Third-Party Runtime Dependencies:* **0** (100% pure-Swift in-house exporters and geometry engine; Apple system SDKs only)
