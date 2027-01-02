@@ -379,14 +379,17 @@ public struct LiveCaptureView: View {
     private var alertBanners: some View {
         VStack(spacing: 6) {
             if let targetName = activeAppendTargetName {
+                let locked = !captureManager.isAwaitingWorldMapRelocalization
                 Label(
-                    "Stage 2 MEP Pass → Point at a scanned wall to relocalize into \(targetName), then scan pipes & equipment (\(captureManager.configuration.profile.shortTitle))",
-                    systemImage: "point.3.connected.trianglepath.dotted"
+                    locked
+                        ? "✓ Locked to \(targetName) UCS — scan pipes & equipment (\(captureManager.configuration.profile.shortTitle))"
+                        : "Relocalizing to \(targetName) UCS — pan slowly over a scanned wall",
+                    systemImage: locked ? "checkmark.shield.fill" : "point.3.connected.trianglepath.dotted"
                 )
                 .font(.caption2.bold())
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
-                .background(FieldPalette.laserCyan.opacity(0.92), in: Capsule())
+                .background((locked ? FieldPalette.laserEmerald : FieldPalette.laserCyan).opacity(0.92), in: Capsule())
                 .foregroundStyle(.black)
             }
 

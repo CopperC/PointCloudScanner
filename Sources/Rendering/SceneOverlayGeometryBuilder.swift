@@ -196,10 +196,38 @@ enum SceneOverlayGeometryBuilder {
         if scene.planarSelection == nil {
             let isIFCPreviewOnly = !scene.showPointCloud
             for group in scene.classifiedGroups {
-                guard let summary = group.planeSummary else { continue }
                 let isSelected = scene.isTargetSelected(.group(group.id))
-                let quad = summary.worldQuadCorners(atNormalOffset: 0, fallbackBounds: group.bounds)
                 let c = group.semanticClass.rgbColor
+                guard let summary = group.planeSummary else {
+                    // Non-planar 3D RoomPlan objects (casework, fixtures, appliances, stairs)
+                    guard let b = group.bounds else { continue }
+                    let wireColor: (UInt8, UInt8, UInt8, UInt8) = isSelected
+                        ? (72, 220, 255, 255)
+                        : (c.x, c.y, c.z, isIFCPreviewOnly ? 235 : 155)
+                    appendBoxWireframe(b, color: wireColor, to: &lines)
+                    if isSelected || isIFCPreviewOnly {
+                        let fillAlpha: UInt8 = isSelected ? 64 : 42
+                        let fillColor: (UInt8, UInt8, UInt8, UInt8) = isSelected
+                            ? (56, 208, 255, fillAlpha)
+                            : (c.x, c.y, c.z, fillAlpha)
+                        let topQuad = [
+                            SIMD3<Float>(b.minX, b.maxY, b.minZ),
+                            SIMD3<Float>(b.maxX, b.maxY, b.minZ),
+                            SIMD3<Float>(b.maxX, b.maxY, b.maxZ),
+                            SIMD3<Float>(b.minX, b.maxY, b.maxZ),
+                        ]
+                        let frontQuad = [
+                            SIMD3<Float>(b.minX, b.minY, b.maxZ),
+                            SIMD3<Float>(b.maxX, b.minY, b.maxZ),
+                            SIMD3<Float>(b.maxX, b.maxY, b.maxZ),
+                            SIMD3<Float>(b.minX, b.maxY, b.maxZ),
+                        ]
+                        appendQuadFill(topQuad, color: fillColor, to: &triangles)
+                        appendQuadFill(frontQuad, color: fillColor, to: &triangles)
+                    }
+                    continue
+                }
+                let quad = summary.worldQuadCorners(atNormalOffset: 0, fallbackBounds: group.bounds)
 
                 if isSelected {
                     appendQuadFill(quad, color: (56, 208, 255, isIFCPreviewOnly ? 92 : 58), to: &triangles)

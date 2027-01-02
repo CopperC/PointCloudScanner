@@ -318,6 +318,43 @@ final class ScanningOperationsTests: XCTestCase {
         XCTAssertFalse(offload.respectsOnDeviceImageLimit)
     }
 
+    @MainActor
+    func testNonPlanarRoomPlanGroupRendersWireframeAndSynthesizesPolygonFloor() {
+        let cabGroup = PointGroup(
+            name: "IfcFurniture [USERDEFINED] - CW-01",
+            semanticClass: .object,
+            primitiveKind: .plane,
+            pointCount: 24,
+            bounds: BoundingBox3D(min: SIMD3(1, 0, 1), max: SIMD3(2, 0.9, 1.6)),
+            planeSummary: nil
+        )
+        var snapshot = RenderSceneSnapshot()
+        snapshot.classifiedGroups = [cabGroup]
+        snapshot.selectedBIMTarget = .group(cabGroup.id)
+        let overlays = SceneOverlayGeometryBuilder.buildOverlays(from: snapshot)
+        XCTAssertGreaterThanOrEqual(overlays.lines.count, 24)
+        XCTAssertFalse(overlays.triangles.isEmpty)
+
+        let lPoly: [SIMD3<Float>] = [
+            SIMD3(-2.0, -2.0, 0),
+            SIMD3(2.0, -2.0, 0),
+            SIMD3(2.0, 0.0, 0),
+            SIMD3(0.0, 0.0, 0),
+            SIMD3(0.0, 2.0, 0),
+            SIMD3(-2.0, 2.0, 0),
+        ]
+        let fPrior = RoomPlanPriorObject(
+            category: "floor",
+            center: .zero,
+            dimensions: .zero,
+            polygonCorners: lPoly
+        )
+        let pts = RoomPlanHybridBridge.synthesizeSurfacePoints(from: [fPrior], spacingMeters: 0.25)
+        XCTAssertFalse(pts.isEmpty)
+        // Upper-right notch (x > 0.2, y > 0.2) must be excluded by polygonCorners mask
+        XCTAssertFalse(pts.contains { $0.x > 0.2 && $0.y > 0.2 })
+    }
+
     func testCaptureFinalizationStateLifecycleAndHandoffSummary() {
         var steps = CaptureFinalizationState.initialSteps(for: .roomPlanPass, roomElementCount: 15)
         XCTAssertEqual(steps.count, 3)

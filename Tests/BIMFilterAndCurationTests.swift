@@ -419,7 +419,8 @@ final class BIMFilterAndCurationTests: XCTestCase {
         XCTAssertEqual(doc.hygiene.activePoints.count, preCount + 2)
         XCTAssertEqual(doc.bim.activeGroups.count, 1)
         XCTAssertEqual(doc.bim.activeOpenings.count, 1)
-        XCTAssertEqual(doc.bim.activeLabels.suffix(2), [SemanticClass.unclassified.rawValue, SemanticClass.unclassified.rawValue])
+        XCTAssertEqual(Array(doc.bim.activeLabels.prefix(2)), [SemanticClass.unclassified.rawValue, SemanticClass.unclassified.rawValue])
+        XCTAssertEqual(doc.bim.activeLabels.filter { $0 == SemanticClass.wall.rawValue }.count, preCount)
 
         let stage2Status = ScanOperationalStatus.evaluate(document: doc, uploadQueue: vm.uploadQueue)
         XCTAssertEqual(stage2Status.stage, .envelopePlusMEP)

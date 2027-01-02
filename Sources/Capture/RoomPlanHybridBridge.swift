@@ -168,12 +168,24 @@ import UIKit
                 @unknown default:
                     continue
                 }
-                priors.append(makePrior(category: categoryName, isOpen: isOpen, transform: surface.transform, dimensions: surface.dimensions))
+                priors.append(makePrior(
+                    category: categoryName,
+                    isOpen: isOpen,
+                    transform: surface.transform,
+                    dimensions: surface.dimensions,
+                    polygonCorners: surface.polygonCorners
+                ))
             }
 
             for object in room.objects {
                 let categoryName = String(describing: object.category)
-                priors.append(makePrior(category: categoryName, isOpen: nil, transform: object.transform, dimensions: object.dimensions))
+                priors.append(makePrior(
+                    category: categoryName,
+                    isOpen: nil,
+                    transform: object.transform,
+                    dimensions: object.dimensions,
+                    polygonCorners: []
+                ))
             }
             return priors
         }
@@ -182,7 +194,8 @@ import UIKit
             category: String,
             isOpen: Bool?,
             transform t: simd_float4x4,
-            dimensions: simd_float3
+            dimensions: simd_float3,
+            polygonCorners: [simd_float3]
         ) -> RoomPlanPriorObject {
             let center = SIMD3<Float>(t.columns.3.x, t.columns.3.y, t.columns.3.z)
             let cols = [
@@ -197,6 +210,7 @@ import UIKit
                 center: center,
                 dimensions: SIMD3<Float>(dimensions.x, dimensions.y, dimensions.z),
                 transformColumns: cols,
+                polygonCorners: polygonCorners,
                 confidence: 0.90
             )
         }
@@ -283,20 +297,28 @@ public extension RoomPlanHybridBridge {
                 ))
             }
             let dims = prior.dimensions
-            let w = max(0.15, dims.x)
-            let h = max(0.15, dims.y)
+            let corners = prior.polygonCorners
+            let usePoly = corners.count >= 3
+            let minX = usePoly ? (corners.map(\.x).min() ?? -dims.x * 0.5) : -dims.x * 0.5
+            let maxX = usePoly ? (corners.map(\.x).max() ?? dims.x * 0.5) : dims.x * 0.5
+            let minY = usePoly ? (corners.map(\.y).min() ?? -dims.y * 0.5) : -dims.y * 0.5
+            let maxY = usePoly ? (corners.map(\.y).max() ?? dims.y * 0.5) : dims.y * 0.5
+            let w = max(0.15, maxX - minX)
+            let h = max(0.15, maxY - minY)
             let d = max(0.05, dims.z)
+            let poly2D = usePoly ? corners.map { SIMD2<Float>($0.x, $0.y) } : []
             let rgb = prior.suggestedSemanticClass.rgbColor
             let nx = max(2, min(60, Int((w / step).rounded())))
             let ny = max(2, min(48, Int((h / step).rounded())))
-
-            let halfW = w * 0.5
-            let halfH = h * 0.5
             let halfD = d * 0.5
+
             for ix in 0 ... nx {
-                let u = -halfW + (Float(ix) / Float(nx)) * w
+                let u = minX + (Float(ix) / Float(nx)) * w
                 for iy in 0 ... ny {
-                    let v = -halfH + (Float(iy) / Float(ny)) * h
+                    let v = minY + (Float(iy) / Float(ny)) * h
+                    if usePoly, !RoomPlanIFCAuthoringEngine.pointInPolygon(SIMD2(u, v), polygon: poly2D) {
+                        continue
+                    }
                     for zOff in [halfD, -halfD] {
                         let local = SIMD4<Float>(u, v, zOff, 1.0)
                         let world = t * local

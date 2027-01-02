@@ -976,6 +976,13 @@ public final class LiDARCaptureManager: NSObject {
     public private(set) var lastRoomPlanPriors: [RoomPlanPriorObject] = []
     public private(set) var lastWorldMapData: Data?
     public var resumeWorldMapData: Data?
+    public private(set) var isRelocalizedToWorldMap = false
+    public var isAwaitingWorldMapRelocalization: Bool {
+        resumeWorldMapData != nil && !isRelocalizedToWorldMap
+    }
+
+    private var sawRelocalizingState = false
+    private var normalTrackingStartTime: TimeInterval?
     public var isRoomPlanSupported: Bool { RoomPlanHybridBridge.isSupported }
     public var isObjectCaptureSupported: Bool { ObjectCaptureBridge.isSupported }
     public let sharedARCameraState: SharedARCameraState
@@ -1106,6 +1113,9 @@ public final class LiDARCaptureManager: NSObject {
     /// RoomPlan envelope scan's `ARWorldMap` coordinate origin.
     public func prepareRelocalizedMEPAppend(worldMapData: Data?) {
         resumeWorldMapData = worldMapData
+        isRelocalizedToWorldMap = false
+        sawRelocalizingState = false
+        normalTrackingStartTime = nil
         selectSessionMode(.lidarCloud)
         applyProfile(.detailMEP)
     }
@@ -1221,6 +1231,9 @@ public final class LiDARCaptureManager: NSObject {
         isStoppingForBudget = false
         lastAutoKeyframePosition = nil
         lastAutoKeyframeTime = 0
+        isRelocalizedToWorldMap = false
+        sawRelocalizingState = false
+        normalTrackingStartTime = nil
         thermalState = ProcessInfo.processInfo.thermalState
         isCapturing = true
         isPaused = false
@@ -1409,7 +1422,6 @@ public final class LiDARCaptureManager: NSObject {
                 )
                 finalizationPhase = .processing(mode: .roomPlanPass, startedAt: startedAt, steps: currentSteps, canSkipBeautify: false)
 
-                let useHeading = configuration.useGravityAndHeading
                 let peakThermal = CaptureFrameFilters.thermalLabel(ProcessInfo.processInfo.thermalState)
                 Task { @MainActor [weak self] in
                     let shell = await Task.detached(priority: .userInitiated) {
@@ -1417,10 +1429,11 @@ public final class LiDARCaptureManager: NSObject {
                     }.value
                     guard let self else { return }
                     let finalPoints = shell.points
+                    // RoomPlan uses gravity-leveled local UCS (`ENGCRS` LoGeoRef10), never compass heading
                     var quality = CaptureQualitySummary(
                         lightingQuality: .optimal,
                         captureProfileName: "RoomPlan Pass",
-                        usedGravityAndHeading: useHeading,
+                        usedGravityAndHeading: false,
                         peakThermalState: peakThermal,
                         capturedRoomPlanObjectCount: priors.count,
                         hasLiDARDetailPass: false
@@ -1795,7 +1808,12 @@ public final class LiDARCaptureManager: NSObject {
     private func makeARConfiguration() -> ARWorldTrackingConfiguration {
         let config = ARWorldTrackingConfiguration()
         let policy = thermalGovernor.policy
-        config.worldAlignment = configuration.useGravityAndHeading ? .gravityAndHeading : .gravity
+        // Match Apple RoomPlan's internal `.gravity` ARWorldMap coordinate frame when relocalizing Stage 2 MEP scans
+        if resumeWorldMapData != nil {
+            config.worldAlignment = .gravity
+        } else {
+            config.worldAlignment = configuration.useGravityAndHeading ? .gravityAndHeading : .gravity
+        }
         // Keep planeDetection off so Scene Geometry preserves unflattened MEP/trim/jamb detail
         config.planeDetection = []
         if configuration.useSmoothedDepth,
@@ -2031,10 +2049,34 @@ extension LiDARCaptureManager: ARSessionDelegate {
             }
         }
 
-        // Only hop to MainActor when tracking is normal (skips 60 Hz SwiftUI invalidations)
-        if isNormal {
+        // Track ARWorldMap relocalization status cleanly before declaring UCS locked
+        let trackingState = frame.camera.trackingState
+        let mappingStatus = frame.worldMappingStatus
+        if case .limited(.relocalizing) = trackingState {
+            Task { @MainActor [weak self] in
+                guard let self, resumeWorldMapData != nil else { return }
+                sawRelocalizingState = true
+                normalTrackingStartTime = nil
+                isRelocalizedToWorldMap = false
+            }
+        } else if isNormal {
             Task { @MainActor [weak self] in
                 guard let self else { return }
+                if resumeWorldMapData != nil, !isRelocalizedToWorldMap {
+                    if sawRelocalizingState {
+                        isRelocalizedToWorldMap = true
+                        trackingStatus = "✓ Locked to RoomPlan UCS"
+                    } else if mappingStatus != .notAvailable {
+                        if let start = normalTrackingStartTime {
+                            if timestamp - start >= 1.2 {
+                                isRelocalizedToWorldMap = true
+                                trackingStatus = "✓ Locked to RoomPlan UCS"
+                            }
+                        } else {
+                            normalTrackingStartTime = timestamp
+                        }
+                    }
+                }
                 maybeDropSubmapAnchor(cameraTransform: camTransform)
                 maybeAutoCaptureKeyframe(cameraTransform: camTransform, timestamp: timestamp)
             }

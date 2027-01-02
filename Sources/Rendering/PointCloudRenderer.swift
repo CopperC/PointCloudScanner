@@ -245,7 +245,7 @@ public final class PointCloudRenderer: NSObject, MTKViewDelegate {
         if let last = snapshot.pointLabels.last { h.combine(last) }
         h.combine(snapshot.pointLabels.count > 2 ? snapshot.pointLabels[snapshot.pointLabels.count / 2] : 0)
         h.combine(snapshot.groupIndices.count)
-        h.combine(snapshot.selectedGroupID)
+        h.combine(snapshot.selectedBIMTarget)
         h.combine(snapshot.multiSelectedBIMTargets)
         h.combine(snapshot.previewHighlightIndices.count)
         if let first = snapshot.previewHighlightIndices.first { h.combine(first) }
@@ -465,18 +465,26 @@ public final class PointCloudRenderer: NSObject, MTKViewDelegate {
                 packed[idx] |= 0x40
             }
         } else if !scene.multiSelectedBIMTargets.isEmpty {
-            let selectedGroupOffsets: Set<UInt16> = Set(
-                scene.classifiedGroups.enumerated().compactMap { idx, group in
-                    scene.multiSelectedBIMTargets.contains(.group(group.id)) ? UInt16(idx + 1) : nil
-                }
-            )
-            if !selectedGroupOffsets.isEmpty, scene.groupIndices.count == pointCount {
-                for i in 0 ..< pointCount where selectedGroupOffsets.contains(scene.groupIndices[i]) {
-                    packed[i] |= 0x40
-                }
-            }
-        } else if let selID = scene.selectedGroupID,
-                  let gIdx = scene.classifiedGroups.firstIndex(where: { $0.id == selID }) {
+            markMultiSelectedTargets(into: &packed)
+        } else if let target = scene.selectedBIMTarget {
+            markSelectedTarget(target, into: &packed)
+        }
+
+        flagsBuffer = packed.withUnsafeBytes { raw in
+            device.makeBuffer(bytes: raw.baseAddress!, length: packed.count, options: .storageModeShared)
+        }
+    }
+
+    private func markMultiSelectedTargets(into packed: inout [UInt8]) {
+        for target in scene.multiSelectedBIMTargets {
+            markSelectedTarget(target, into: &packed)
+        }
+    }
+
+    private func markSelectedTarget(_ target: SelectableBIMTarget, into packed: inout [UInt8]) {
+        switch target {
+        case let .group(selID):
+            guard let gIdx = scene.classifiedGroups.firstIndex(where: { $0.id == selID }) else { return }
             let encoded = UInt16(gIdx + 1)
             var matched = 0
             if scene.groupIndices.count == pointCount {
@@ -485,11 +493,11 @@ public final class PointCloudRenderer: NSObject, MTKViewDelegate {
                     matched += 1
                 }
             }
-            if matched == 0,
-               cachedPoints.count == pointCount,
-               let summary = scene.classifiedGroups[gIdx].planeSummary {
+            guard matched == 0, cachedPoints.count == pointCount else { return }
+            let grp = scene.classifiedGroups[gIdx]
+            if let summary = grp.planeSummary {
                 let n = simd_length(summary.normal) > 1e-5 ? simd_normalize(summary.normal) : SIMD3<Float>(0, 0, 1)
-                let frame = summary.resolvedLocalFrame(fallbackBounds: scene.classifiedGroups[gIdx].bounds)
+                let frame = summary.resolvedLocalFrame(fallbackBounds: grp.bounds)
                 let slabTol = max(0.08, summary.depthThicknessMeters + 0.04)
                 let pad: Float = 0.06
                 for i in 0 ..< pointCount {
@@ -502,11 +510,68 @@ public final class PointCloudRenderer: NSObject, MTKViewDelegate {
                         packed[i] |= 0x40
                     }
                 }
+            } else if let b = grp.bounds {
+                let pad: Float = 0.06
+                for i in 0 ..< pointCount {
+                    let p = cachedPoints[i].position
+                    if p.x >= b.minX - pad, p.x <= b.maxX + pad,
+                       p.y >= b.minY - pad, p.y <= b.maxY + pad,
+                       p.z >= b.minZ - pad, p.z <= b.maxZ + pad {
+                        packed[i] |= 0x40
+                    }
+                }
             }
-        }
 
-        flagsBuffer = packed.withUnsafeBytes { raw in
-            device.makeBuffer(bytes: raw.baseAddress!, length: packed.count, options: .storageModeShared)
+        case let .opening(opID):
+            guard cachedPoints.count == pointCount,
+                  let opening = scene.wallOpenings.first(where: { $0.id == opID }),
+                  opening.corners.count == 4 else { return }
+            let bl = opening.corners[0]
+            let uVec = opening.corners[1] - bl
+            let vVec = opening.corners[3] - bl
+            let uLen = simd_length(uVec)
+            let vLen = simd_length(vVec)
+            guard uLen > 0.05, vLen > 0.05 else { return }
+            let uDir = uVec / uLen
+            let vDir = vVec / vLen
+            let nRaw = simd_cross(uDir, vDir)
+            guard simd_length(nRaw) > 1e-4 else { return }
+            let n = simd_normalize(nRaw)
+            let pad: Float = 0.06
+            for i in 0 ..< pointCount {
+                let rel = cachedPoints[i].position - bl
+                guard abs(simd_dot(rel, n)) <= 0.14 else { continue }
+                let u = simd_dot(rel, uDir)
+                let v = simd_dot(rel, vDir)
+                if u >= -pad, u <= uLen + pad, v >= -pad, v <= vLen + pad {
+                    packed[i] |= 0x40
+                }
+            }
+
+        case let .mepRun(runID):
+            guard cachedPoints.count == pointCount,
+                  let run = scene.mepRuns.first(where: { $0.id == runID }) else { return }
+            let seg = run.end - run.start
+            let lenSq = simd_length_squared(seg)
+            let tol = max(0.08, run.radiusMeters + 0.05)
+            let tolSq = tol * tol
+            for i in 0 ..< pointCount {
+                let p = cachedPoints[i].position
+                let t: Float = lenSq > 1e-6 ? max(0, min(1, simd_dot(p - run.start, seg) / lenSq)) : 0
+                let closest = run.start + seg * t
+                if simd_length_squared(p - closest) <= tolSq {
+                    packed[i] |= 0x40
+                }
+            }
+
+        case let .penetration(penID):
+            guard cachedPoints.count == pointCount,
+                  let pen = scene.penetrations.first(where: { $0.id == penID }) else { return }
+            let tol = max(0.10, pen.openingDiameterOrWidthMeters * 0.7)
+            let tolSq = tol * tol
+            for i in 0 ..< pointCount where simd_length_squared(cachedPoints[i].position - pen.position) <= tolSq {
+                packed[i] |= 0x40
+            }
         }
     }
 

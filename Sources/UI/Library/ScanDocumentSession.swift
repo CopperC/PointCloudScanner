@@ -120,6 +120,8 @@ public final class ScanDocumentSession: Identifiable {
             ? bim.activeGroupIndices
             : Array(repeating: UInt16(0), count: existingPoints.count)
         let existingKeyframes = activeKeyframes
+        let existingGroups = bim.activeGroups
+        let existingOpenings = bim.activeOpenings
         let currentMeta = metadata
         let bundleStore = store
 
@@ -127,13 +129,54 @@ public final class ScanDocumentSession: Identifiable {
             points: [PointVertex],
             labels: [UInt8],
             groupIDs: [UInt16],
+            groups: [PointGroup],
+            openings: [WallOpening3D],
+            boundCount: Int,
+            didRealign: Bool,
+            yawDeg: Float,
             meta: ScanMetadata,
             keyframes: [PosedKeyframe],
             error: String?
         ) in
-            let combinedPoints = existingPoints + payload.points
-            let combinedLabels = existingLabels + Array(repeating: SemanticClass.unclassified.rawValue, count: payload.points.count)
-            let combinedGroupIDs = existingGroupIDs + Array(repeating: UInt16(0), count: payload.points.count)
+            let combinedPoints: [PointVertex]
+            let combinedLabels: [UInt8]
+            let combinedGroupIDs: [UInt16]
+            let updatedGroups: [PointGroup]
+            let updatedOpenings: [WallOpening3D]
+            let boundCount: Int
+            let didRealign: Bool
+            let yawDeg: Float
+
+            if !existingGroups.isEmpty {
+                let rebound = RoomPlanIFCAuthoringEngine.alignAndRebindToLiDAR(
+                    RoomPlanLiDARRebindInput(
+                        groups: existingGroups,
+                        openings: existingOpenings,
+                        existingPoints: existingPoints,
+                        existingLabels: existingLabels,
+                        existingGroupIndices: existingGroupIDs,
+                        lidarPoints: payload.points
+                    )
+                )
+                combinedPoints = rebound.points
+                combinedLabels = rebound.labels
+                combinedGroupIDs = rebound.groupIndices
+                updatedGroups = rebound.groups
+                updatedOpenings = rebound.openings
+                boundCount = rebound.boundLiDARPointCount
+                didRealign = rebound.didRealign
+                yawDeg = rebound.appliedYawDegrees
+            } else {
+                combinedPoints = existingPoints + payload.points
+                combinedLabels = existingLabels + Array(repeating: SemanticClass.unclassified.rawValue, count: payload.points.count)
+                combinedGroupIDs = existingGroupIDs + Array(repeating: UInt16(0), count: payload.points.count)
+                updatedGroups = existingGroups
+                updatedOpenings = existingOpenings
+                boundCount = 0
+                didRealign = false
+                yawDeg = 0
+            }
+
             do {
                 try BinaryPointIO.write(combinedPoints, to: bundleStore.rawPointsURL(for: scanID))
                 var savedMeta = try bundleStore.saveEditedPoints(combinedPoints, for: scanID)
@@ -150,6 +193,10 @@ public final class ScanDocumentSession: Identifiable {
                 try bundleStore.saveMetadata(savedMeta)
                 try bundleStore.saveLabels(combinedLabels, for: scanID)
                 try bundleStore.saveGroupIndices(combinedGroupIDs, for: scanID)
+                if !updatedGroups.isEmpty {
+                    try bundleStore.saveGroups(updatedGroups, for: scanID)
+                    try bundleStore.saveOpenings(updatedOpenings, for: scanID)
+                }
                 if let mapData = payload.worldMapData {
                     try bundleStore.saveWorldMapData(mapData, for: scanID)
                 }
@@ -166,9 +213,9 @@ public final class ScanDocumentSession: Identifiable {
                     allKeyframes.append(contentsOf: newKFList)
                     try bundleStore.saveKeyframes(allKeyframes, images: imgMap, for: scanID)
                 }
-                return (combinedPoints, combinedLabels, combinedGroupIDs, savedMeta, allKeyframes, nil)
+                return (combinedPoints, combinedLabels, combinedGroupIDs, updatedGroups, updatedOpenings, boundCount, didRealign, yawDeg, savedMeta, allKeyframes, nil)
             } catch {
-                return (existingPoints, existingLabels, existingGroupIDs, currentMeta, existingKeyframes, error.localizedDescription)
+                return (existingPoints, existingLabels, existingGroupIDs, existingGroups, existingOpenings, 0, false, 0, currentMeta, existingKeyframes, error.localizedDescription)
             }
         }.value
 
@@ -189,11 +236,18 @@ public final class ScanDocumentSession: Identifiable {
         activeKeyframes = merged.keyframes
         bim.activeLabels = merged.labels
         bim.activeGroupIndices = merged.groupIDs
+        bim.activeGroups = merged.groups
+        bim.activeOpenings = merged.openings
         bim.recomputeStructuralTopology()
         hygiene.activeScanRevision = UUID()
         store.deleteTopology(for: scanID)
         hygiene.rebuildActiveTopology(force: true)
-        publishStatus("Merged \(payload.points.count.formatted()) relocalized LiDAR MEP points into \(merged.meta.name)")
+        if merged.boundCount > 0 {
+            let alignNote = merged.didRealign ? String(format: " (auto-aligned %.1f°)", merged.yawDeg) : ""
+            publishStatus("Merged \(payload.points.count.formatted()) LiDAR pts • bound \(merged.boundCount.formatted()) pts to IFC\(alignNote)")
+        } else {
+            publishStatus("Merged \(payload.points.count.formatted()) relocalized LiDAR MEP points into \(merged.meta.name)")
+        }
     }
 
     // MARK: - Atomic Parallel-Buffer Spine (`points` <-> `labels` <-> `group_ids` <-> `groups`)
