@@ -120,4 +120,40 @@ final class FieldCADErgonomicsTests: XCTestCase {
         XCTAssertEqual(AppAppearanceTheme.daylightHighContrast.nextTheme, .systemAuto)
         XCTAssertEqual(AppAppearanceTheme.systemAuto.nextTheme, .hpsDark)
     }
+
+    func testSonosThemeTokensAndNeutralIsolation() {
+        let lightTokens = AppAppearanceTheme.systemAuto.tokens(for: .light)
+        let darkTokens = AppAppearanceTheme.systemAuto.tokens(for: .dark)
+        XCTAssertFalse(lightTokens.isDark)
+        XCTAssertTrue(darkTokens.isDark)
+
+        let autoLightClear = AppAppearanceTheme.systemAuto.viewportClearColor(systemColorScheme: .light)
+        let autoDarkClear = AppAppearanceTheme.systemAuto.viewportClearColor(systemColorScheme: .dark)
+        XCTAssertGreaterThan(autoLightClear.x, 0.90)
+        XCTAssertLessThan(autoDarkClear.x, 0.12)
+        // Strict neutral studio backdrop (R == G == B within 0.03)
+        XCTAssertEqual(autoLightClear.x, autoLightClear.y, accuracy: 0.02)
+        XCTAssertEqual(autoDarkClear.x, autoDarkClear.y, accuracy: 0.03)
+
+        XCTAssertEqual(ViewerCanvasLayoutMode.allCases, [.threeD, .split, .twoD])
+
+        // Neutral measurement & crop overlays should not carry amber tint bleed
+        var snapshot = RenderSceneSnapshot()
+        snapshot.cropPreviewBox = BoundingBox3D(min: SIMD3(-1, 0, -1), max: SIMD3(1, 2, 1))
+        snapshot.activeCropHandle = .maxX
+        snapshot.measurements = [
+            Measurement3D(
+                start: SIMD3(0, 0, 0),
+                end: SIMD3(1, 0, 0)
+            ),
+        ]
+        let buffers = SceneOverlayGeometryBuilder.buildOverlays(from: snapshot)
+        XCTAssertFalse(buffers.lines.isEmpty)
+        for v in buffers.lines {
+            XCTAssertFalse(v.x.isNaN || v.y.isNaN || v.z.isNaN)
+        }
+        // Highlighted crop grip should use cyan (b > r), not amber
+        let hasHighlightedCyan = buffers.triangles.contains { $0.b > $0.r && $0.g > 180 && $0.b > 200 }
+        XCTAssertTrue(hasHighlightedCyan)
+    }
 }

@@ -183,7 +183,7 @@ struct ModelTabInspectorView: View {
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
+            .sonosInspectorCard(cornerRadius: 10)
         }
         .buttonStyle(.plain)
 
@@ -202,7 +202,7 @@ struct ModelTabInspectorView: View {
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
+            .sonosInspectorCard(cornerRadius: 10)
         }
         .buttonStyle(.plain)
 
@@ -416,7 +416,7 @@ struct ModelTabInspectorView: View {
                     .buttonStyle(.borderless)
                 }
                 .padding(8)
-                .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
+                .sonosInspectorCard(cornerRadius: 10)
             }
         }
 
@@ -435,7 +435,7 @@ struct ModelTabInspectorView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(8)
-                .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
+                .sonosInspectorCard(cornerRadius: 10)
             }
         }
 
@@ -458,7 +458,7 @@ struct ModelTabInspectorView: View {
                     Spacer()
                 }
                 .padding(8)
-                .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
+                .sonosInspectorCard(cornerRadius: 10)
             }
         }
     }
@@ -486,7 +486,7 @@ struct ModelTabInspectorView: View {
                     Spacer()
                 }
                 .padding(7)
-                .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
+                .sonosInspectorCard(cornerRadius: 10)
             }
 
             ForEach(bim.activeCorners) { corner in
@@ -506,7 +506,7 @@ struct ModelTabInspectorView: View {
                     Spacer()
                 }
                 .padding(7)
-                .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
+                .sonosInspectorCard(cornerRadius: 10)
             }
         }
 
@@ -531,7 +531,7 @@ struct ModelTabInspectorView: View {
                     Spacer()
                 }
                 .padding(7)
-                .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
+                .sonosInspectorCard(cornerRadius: 10)
             }
         }
     }
@@ -626,7 +626,7 @@ struct AutoClassifyPanelView: View {
                     }
                 }
                 .padding(8)
-                .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
+                .sonosInspectorCard(cornerRadius: 10)
 
                 let selectedCount = state.stagedCandidates.count(where: \.isSelected)
                 HStack(spacing: 6) {
@@ -849,7 +849,7 @@ struct PlanarSelectionInspectorView: View {
                 }
             }
             .padding(10)
-            .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+            .sonosInspectorCard(cornerRadius: 12)
 
             VStack(alignment: .leading, spacing: 6) {
                 Text("Selection Polarity")
@@ -1031,7 +1031,7 @@ struct PlanarSelectionInspectorView: View {
                     }
                     .padding(.horizontal, 8)
                     .padding(.vertical, 6)
-                    .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
+                    .sonosInspectorCard(cornerRadius: 10)
                 }
                 .foregroundStyle(.tint)
 
@@ -1290,7 +1290,7 @@ struct IFCConstraintReviewCardView: View {
             }
         }
         .padding(10)
-        .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+        .sonosInspectorCard(cornerRadius: 12)
     }
 }
 

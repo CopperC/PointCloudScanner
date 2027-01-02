@@ -78,7 +78,7 @@ struct VerifyTabInspectorView: View {
                     }
                 }
                 .padding(8)
-                .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
+                .sonosInspectorCard(cornerRadius: 10)
             }
 
             if !hygiene.activeRoomPlanPriors.isEmpty || (hygiene.activeMesh?.classifiedTriangleCount ?? 0) > 0 {
@@ -110,7 +110,7 @@ struct VerifyTabInspectorView: View {
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 7)
-            .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
+            .sonosInspectorCard(cornerRadius: 10)
 
             if let target = bim.selectedBIMTarget,
                let element = ViewerBIMElementHelper.resolveSelectedElement(target, in: bim) {
@@ -263,7 +263,7 @@ struct VerifyTabInspectorView: View {
                         .buttonStyle(.borderless)
                     }
                     .padding(10)
-                    .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+                    .sonosInspectorCard(cornerRadius: 12)
                 }
             }
         }
@@ -292,7 +292,7 @@ struct VerifyTabInspectorView: View {
                 qaMetricRow(label: "Active 3D Measurements", value: "\(document.activeMeasurements.count)")
             }
             .padding(10)
-            .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+            .sonosInspectorCard(cornerRadius: 12)
 
             if let quality = document.metadata.captureQuality {
                 VStack(alignment: .leading, spacing: 6) {
@@ -305,7 +305,7 @@ struct VerifyTabInspectorView: View {
                     qaMetricRow(label: "Flying Pixels Rejected", value: quality.flyingPixelsRejectedCount.formatted())
                 }
                 .padding(10)
-                .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+                .sonosInspectorCard(cornerRadius: 12)
             }
 
             VStack(alignment: .leading, spacing: 8) {
@@ -461,7 +461,7 @@ struct VerifyTabInspectorView: View {
                 }
             }
             .padding(10)
-            .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+            .sonosInspectorCard(cornerRadius: 12)
         }
     }
 

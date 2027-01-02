@@ -84,7 +84,7 @@ struct HygieneTabInspectorView: View {
                 }
             }
             .padding(10)
-            .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+            .sonosInspectorCard(cornerRadius: 12)
 
             Divider()
 
@@ -275,7 +275,7 @@ struct HygieneTabInspectorView: View {
                 .disabled(hygiene.activePoints.count < 60000 || hygiene.isProcessing)
             }
             .padding(10)
-            .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+            .sonosInspectorCard(cornerRadius: 12)
         }
     }
 
@@ -332,6 +332,6 @@ struct HygieneTabInspectorView: View {
             }
         }
         .padding(10)
-        .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+        .sonosInspectorCard(cornerRadius: 12)
     }
 }

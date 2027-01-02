@@ -14,7 +14,7 @@ screenshots:
 
 # Screen 1 — Scan Library
 
-The **Scan Library** (`RootNavigationView`) is the home screen on iPhone and the persistent left sidebar on iPad (`NavigationSplitView`).
+The **Scan Library** (`RootNavigationView`) uses a clean **Sonos-inspired Swiss-industrial Workbench** layout on both iPhone (`NavigationStack`) and iPad (`NavigationSplitView`). In **Daylight** mode it renders matte off-white (`#F7F7F7`) with hairline cards and `#111111` primary accents; in **Night HPS** dark mode it switches strictly UI chrome to **High-Pressure Sodium (`#F59E0B`)** over matte charcoal (`#0B0C0E`). Point clouds, meshes, thumbnails, and captured photos always stay 100% true-color neutral.
 
 | iPad Pro 11-inch (M5) | iPhone 18 Pro | iPad mini (A20 Pro) |
 | :---: | :---: | :---: |
@@ -26,14 +26,14 @@ The **Scan Library** (`RootNavigationView`) is the home screen on iPhone and the
 
 | Control | Type | Scope | Operation & Options | Downstream Effect |
 | :--- | :--- | :--- | :--- | :--- |
-| **New Field Capture** | Primary Card Button | All (LiDAR or Demo) | Opens `LiveCaptureView` full-screen for simultaneous Dual Camera + LiDAR capture (or Simulator/Demo fallback on non-LiDAR devices). | Creates a new immutable `.pcscan` bundle on finish. |
-| **Import Cloud** | Button | All (highlighted for iPad mini) | Opens iOS Files picker for `.las`, `.e57`, `.pts`, `.rcp`, `.rcs`, `.ply`, `.xyz`, `.csv`. | Imports external reality capture into a `.pcscan` bundle with WKT2 CRS preserved. |
-| **IFC Templates** | Button / Toolbar Icon | All | Opens `IFCSchemaTemplateSheet` to load or activate a contracted Revit/BIM `.ifc` schema template. | Normalizes parameter containers and naming rules for all authored elements. |
+| **Scan Space** | Action Tile Card | All (LiDAR or Demo) | Opens `LiveCaptureView` full-screen for simultaneous Dual Camera + LiDAR, RoomPlan Pass, or Object Capture (or Simulator/Demo fallback). | Creates a new immutable `.pcscan` bundle on finish. |
+| **Import Cloud** | Action Tile Card | All (highlighted for iPad mini) | Opens iOS Files picker for `.las`, `.e57`, `.pts`, `.rcp`, `.rcs`, `.ply`, `.xyz`, `.csv`. | Imports external reality capture into a `.pcscan` bundle with WKT2 CRS preserved. |
+| **IFC Schema Templates** | Key/Value Card | All | Opens `IFCSchemaTemplateSheet` to load or activate a contracted Revit/BIM `.ifc` schema template. | Normalizes parameter containers and naming rules for all authored elements. |
 | **Upload Queue** *(Cloud Icon)* | Toolbar Button | All | Opens `UploadQueueSheetView` showing queued/completed SHA-256 upload packages. | Tracks background transfers to Forma / next-stage storage. |
-| **Units Toggle (`ft/in` / `m`)** | Toolbar Button | All | Switches global AEC measurement & dimension display between US Imperial (`ft/in`) and Metric (`m`/`mm`). | Updates all HUD callouts, dimensions, and measurement lists immediately (internal storage stays metric). |
-| **`+` Menu** | Toolbar Menu | All | Quick access to **Import Cloud**, **Manage IFC Templates**, or **Generate Synthetic Room / QA/QC Commercial Floorplate** demo scans. | Populates test or field bundles without leaving the library. |
-| **Scan Row** | List Selection | All | Opens the scan in `ScanViewerView` (lands on `Hygiene` if 0 IFC objects, or `Verify` if `≥ 1` IFC object exists). | Loads `edited_points.bin`, IFC elements, CRS, and mesh. |
-| **Swipe Left → Delete** | Swipe Action | All | Permanently deletes the `.pcscan` bundle directory from Documents storage. | Frees device storage immediately. |
+| **Appearance & Units Menu** | Toolbar Menu | All | Switches theme (`Auto` default: Light Daylight / Night HPS Dark, `HPS Dark`, `Daylight`) and measurement units (`ft/in` or `m`/`mm`). | Updates UI chrome and callouts immediately without tinting point clouds or photos. |
+| **`+` Menu** | Toolbar Menu | All | Quick access to **New Live Scan**, **Import Cloud**, **Import Revit IFC Schema Template (.ifc)**, **Manage IFC Templates**, or synthetic demo scans. | Populates test or field bundles without leaving the Workbench. |
+| **Saved Capture Row** | Hairline Row | All | Opens the scan in `ScanViewerView` (lands on `Hygiene` if 0 IFC objects, or `Verify` if `≥ 1` IFC object exists). Long-press / context menu supports Delete. | Loads `edited_points.bin`, IFC elements, CRS, and mesh. |
+| **Floating Active Capture Bar** | Bottom Pill (`SonosFloatingActiveBar`) | All | High-contrast floating pill pinned at the bottom showing the active/latest capture name, stage badge, point count, and **Open ↗**. | Jumps directly back into the active capture in one tap. |
 
 ---
 

@@ -124,7 +124,7 @@
         "assets/ipad-pro-11-m5/verify_preview.png",
         "assets/iphone-18-pro/hygiene.png"
       ],
-      "interactiveCount": 10,
+      "interactiveCount": 13,
       "informativeCount": 5
     },
     {
@@ -410,8 +410,8 @@
       "pageId": "scan-library",
       "tab": "library",
       "kind": "interactive",
-      "name": "New Field Capture",
-      "detail": "Primary Card Button · All (LiDAR or Demo) · Opens `LiveCaptureView` full-screen for simultaneous Dual Camera + LiDAR capture (or Simulator/Demo fallback on non-LiDAR devices). · Creates a new immutable `.pcscan` bundle on finish."
+      "name": "Scan Space",
+      "detail": "Action Tile Card · All (LiDAR or Demo) · Opens `LiveCaptureView` full-screen for simultaneous Dual Camera + LiDAR, RoomPlan Pass, or Object Capture (or Simulator/Demo fallback). · Creates a new immutable `.pcscan` bundle on finish."
     },
     {
       "id": "scan-library:interactive:1",
@@ -419,15 +419,15 @@
       "tab": "library",
       "kind": "interactive",
       "name": "Import Cloud",
-      "detail": "Button · All (highlighted for iPad mini) · Opens iOS Files picker for `.las`, `.e57`, `.pts`, `.rcp`, `.rcs`, `.ply`, `.xyz`, `.csv`. · Imports external reality capture into a `.pcscan` bundle with WKT2 CRS preserved."
+      "detail": "Action Tile Card · All (highlighted for iPad mini) · Opens iOS Files picker for `.las`, `.e57`, `.pts`, `.rcp`, `.rcs`, `.ply`, `.xyz`, `.csv`. · Imports external reality capture into a `.pcscan` bundle with WKT2 CRS preserved."
     },
     {
       "id": "scan-library:interactive:2",
       "pageId": "scan-library",
       "tab": "library",
       "kind": "interactive",
-      "name": "IFC Templates",
-      "detail": "Button / Toolbar Icon · All · Opens `IFCSchemaTemplateSheet` to load or activate a contracted Revit/BIM `.ifc` schema template. · Normalizes parameter containers and naming rules for all authored elements."
+      "name": "IFC Schema Templates",
+      "detail": "Key/Value Card · All · Opens `IFCSchemaTemplateSheet` to load or activate a contracted Revit/BIM `.ifc` schema template. · Normalizes parameter containers and naming rules for all authored elements."
     },
     {
       "id": "scan-library:interactive:3",
@@ -442,8 +442,8 @@
       "pageId": "scan-library",
       "tab": "library",
       "kind": "interactive",
-      "name": "Units Toggle (`ft/in` / `m`)",
-      "detail": "Toolbar Button · All · Switches global AEC measurement & dimension display between US Imperial (`ft/in`) and Metric (`m`/`mm`). · Updates all HUD callouts, dimensions, and measurement lists immediately (internal storage stays metric)."
+      "name": "Appearance & Units Menu",
+      "detail": "Toolbar Menu · All · Switches theme (`Auto` default: Light Daylight / Night HPS Dark, `HPS Dark`, `Daylight`) and measurement units (`ft/in` or `m`/`mm`). · Updates UI chrome and callouts immediately without tinting point clouds or photos."
     },
     {
       "id": "scan-library:interactive:5",
@@ -451,23 +451,23 @@
       "tab": "library",
       "kind": "interactive",
       "name": "`+` Menu",
-      "detail": "Toolbar Menu · All · Quick access to Import Cloud, Manage IFC Templates, or Generate Synthetic Room / QA/QC Commercial Floorplate demo scans. · Populates test or field bundles without leaving the library."
+      "detail": "Toolbar Menu · All · Quick access to New Live Scan, Import Cloud, Import Revit IFC Schema Template (.ifc), Manage IFC Templates, or synthetic demo scans. · Populates test or field bundles without leaving the Workbench."
     },
     {
       "id": "scan-library:interactive:6",
       "pageId": "scan-library",
       "tab": "library",
       "kind": "interactive",
-      "name": "Scan Row",
-      "detail": "List Selection · All · Opens the scan in `ScanViewerView` (lands on `Hygiene` if 0 IFC objects, or `Verify` if `≥ 1` IFC object exists). · Loads `edited_points.bin`, IFC elements, CRS, and mesh."
+      "name": "Saved Capture Row",
+      "detail": "Hairline Row · All · Opens the scan in `ScanViewerView` (lands on `Hygiene` if 0 IFC objects, or `Verify` if `≥ 1` IFC object exists). Long-press / context menu supports Delete. · Loads `edited_points.bin`, IFC elements, CRS, and mesh."
     },
     {
       "id": "scan-library:interactive:7",
       "pageId": "scan-library",
       "tab": "library",
       "kind": "interactive",
-      "name": "Swipe Left → Delete",
-      "detail": "Swipe Action · All · Permanently deletes the `.pcscan` bundle directory from Documents storage. · Frees device storage immediately."
+      "name": "Floating Active Capture Bar",
+      "detail": "Bottom Pill (`SonosFloatingActiveBar`) · All · High-contrast floating pill pinned at the bottom showing the active/latest capture name, stage badge, point count, and Open ↗. · Jumps directly back into the active capture in one tap."
     },
     {
       "id": "scan-library:informative:8",
@@ -538,8 +538,8 @@
       "pageId": "live-capture",
       "tab": "capture",
       "kind": "interactive",
-      "name": "Finish & Save",
-      "detail": "Action Button · All · Finalizes `raw_points.bin`, `edited_points.bin`, `mesh.bin`, `keyframes/` (Metric HEIC with embedded depth + gravity), `worldmap.arworldmap`, and optional auto-stitch off `@MainActor`. · Returns to Library and opens the new `.pcscan` bundle."
+      "name": "Finish & Save (Live Readout & Stage 1 → Stage 2 Handoff)",
+      "detail": "Action Button + Sheet · All · Tapping Finish immediately opens `CaptureFinalizationHandoffView` (`CaptureFinalizationState`) showing live step-by-step progress across all 3 capture modes (`ARWorldMap` lock, `RoomBuilder` beautification with a 4 s `Use Live Room Draft Now` escape hatch, off-main-thread IFC4 shell materialization / voxel extraction). On Stage 1 `RoomPlan Pass` completion, offers 1-tap `Save & Start Stage 2 MEP LiDAR (1cm)` (staying right in the room and relocalizing directly into the saved `ARWorldMap`), `Save & Open in 3D IFC Viewer`, or `Discard & Rescan`. · Eliminates silent processing waits and streamlines room envelope → dense MEP capture in one continuous walk."
     },
     {
       "id": "live-capture:interactive:3",
@@ -650,11 +650,35 @@
       "pageId": "viewer-hud",
       "tab": "viewer",
       "kind": "interactive",
-      "name": "HPS Dark / Daylight / Auto Theme Toggle (`AppAppearanceTheme`)",
-      "detail": "Toolbar Button · Library & Viewer · Cycles between `HPS Dark` (`~2100K` Sodium Amber `#F59E0B` on Deep Obsidian Slate `#0D0F14` default), `Daylight` (sunlit high-contrast drafting blueprint mode with darker grid lines), and `Auto`. · Optimizes legibility in dark mechanical rooms and bright outdoor jobsites."
+      "name": "`[3D \\",
+      "detail": "Split \\ · 2D]` Floating Mode Pill (`SonosSegmentedPill`) · Top-Center Canvas Control · All · Switches cleanly between interactive 3D orbit, dual-pane Split (3D + synchronized 2D Ortho Plan separated by a hairline metric readout), and full 2D top-down orthographic plan. · Enables instant plan/elevation QA while keeping true-color RGB points untouched."
     },
     {
       "id": "viewer-hud:interactive:5",
+      "pageId": "viewer-hud",
+      "tab": "viewer",
+      "kind": "interactive",
+      "name": "3-Detent Draggable Sonos Sheet (`SonosBottomSheetContainer`)",
+      "detail": "Bottom Sheet (iPhone) · iPhone / Compact Width · Grabber-controlled rounded sheet with Peek (status + primary CTA), Half (workbench tabs + controls), and Expanded (full authoring stack) detents; drags never conflict with 3D orbit gestures. · Maximizes usable 3D canvas real estate on portrait phones."
+    },
+    {
+      "id": "viewer-hud:interactive:6",
+      "pageId": "viewer-hud",
+      "tab": "viewer",
+      "kind": "interactive",
+      "name": "Overflow Viewer Menu (`•••`)",
+      "detail": "Toolbar Menu · All · Consolidates Appearance (`Auto`, `HPS Dark`, `Daylight`), Units (`ft/in` or `m`), Datum & CRS, Posed Field Photos, IFC Schema Templates, buildingSMART IFC Catalog, and Field Help (`⌘/`). · Keeps the top bar minimal and leaves the 3D canvas uncluttered."
+    },
+    {
+      "id": "viewer-hud:interactive:7",
+      "pageId": "viewer-hud",
+      "tab": "viewer",
+      "kind": "interactive",
+      "name": "System Auto / HPS Dark / Daylight Theme (`AppAppearanceTheme`)",
+      "detail": "Menu Option · Library & Viewer · Defaults to `Auto` (Light Sonos `#F7F7F7` / `#111111` by day, Night HPS `#0B0C0E` / `#F59E0B` UI chrome at night). Raw RGB points, meshes, thumbnails, and photos stay strictly color-neutral, and 3D overlays use neutral drafting cyan/steel/white colors. · Optimizes field legibility without tinting reality-capture geometry."
+    },
+    {
+      "id": "viewer-hud:interactive:8",
       "pageId": "viewer-hud",
       "tab": "viewer",
       "kind": "interactive",
@@ -662,7 +686,7 @@
       "detail": "Hardware Stack · iPad / Pencil Pro · In CAD Precision Mode, Finger = Orbit/Pan and Apple Pencil = Precision 3D Pick/Measure/Crop. Hover shows a live cyan snap reticle + `(X, Y, Z · AFF)` readout. Pencil Pro Squeeze opens the floating Quick Palette; Double-Tap toggles the Quick 3D Ruler. · Prevents accidental orbits when picking points or dragging crop handles on site."
     },
     {
-      "id": "viewer-hud:interactive:6",
+      "id": "viewer-hud:interactive:9",
       "pageId": "viewer-hud",
       "tab": "viewer",
       "kind": "interactive",
@@ -670,7 +694,7 @@
       "detail": "Indirect Pointer / Keyboard · iPadOS · Right-click any IFC element for a native context menu (Edit IFC, Focus, Flip Normal, Detect Openings, Remove). `Option+Drag`/`Option+Scroll` pans, `Shift+Scroll` orbits. Shortcuts: `⌘1`–`⌘5` tabs, `H` Home, `O` Ortho/Persp, `Space` Quick Ruler, `1/2/3/7` standard views, `Esc` cancel, `Delete` remove selected IFC (disabled while modal sheets are open). · Desktop-grade CAD speed on Magic Keyboard & mouse setups."
     },
     {
-      "id": "viewer-hud:interactive:7",
+      "id": "viewer-hud:interactive:10",
       "pageId": "viewer-hud",
       "tab": "viewer",
       "kind": "interactive",
@@ -678,7 +702,7 @@
       "detail": "Toolbar Button · iPad / Regular Width · Shows or hides the right-hand workflow Inspector panel for full-screen 3D inspection. · Maximizes canvas area on iPad Pro & iPad mini."
     },
     {
-      "id": "viewer-hud:interactive:8",
+      "id": "viewer-hud:interactive:11",
       "pageId": "viewer-hud",
       "tab": "viewer",
       "kind": "interactive",
@@ -686,7 +710,7 @@
       "detail": "Status Tab Bar + Ribbon · All · Replaces plain tabs with `WorkflowTabBarView` (`Hygiene` → `Datum` → `Model` → `Verify` → `Deliver`) displaying live health dots/spinners (green = ready, amber = needs action, spinning = background job) plus `OperationalStatusStripView` showing capture stage (`Envelope`, `Envelope + MEP`, `LiDAR`, `DEMO`), `X/Y BIM Ready`, and a 1-tap Next Action pill (`Add LiDAR MEP`, `Classify IFC`, `Infill N`, `Align Datum`, `Deliver`). · Communicates end-to-end operational readiness and launches Stage 2 relocalized MEP capture in one tap."
     },
     {
-      "id": "viewer-hud:interactive:9",
+      "id": "viewer-hud:interactive:12",
       "pageId": "viewer-hud",
       "tab": "viewer",
       "kind": "interactive",
@@ -694,7 +718,7 @@
       "detail": "Canvas Gesture · All · In `Select / Edit`, taps select an IFC element; in `Create New`, taps place 3/5/7-pt planar seeds; in `Datum`, taps pick survey control points. · Highlights core (cyan) / fringe (magenta) points in Metal `flagsBuffer`."
     },
     {
-      "id": "viewer-hud:informative:10",
+      "id": "viewer-hud:informative:13",
       "pageId": "viewer-hud",
       "tab": "viewer",
       "kind": "informative",
@@ -702,7 +726,7 @@
       "detail": "`N pts · W × D × H` · Live count of displayed points and 3D bounding dimensions in active units. · Reflects active crop/cleanup edits."
     },
     {
-      "id": "viewer-hud:informative:11",
+      "id": "viewer-hud:informative:14",
       "pageId": "viewer-hud",
       "tab": "viewer",
       "kind": "informative",
@@ -710,7 +734,7 @@
       "detail": "`ENGCRS · Aligned` / `EPSG:XXXX` · Active OGC WKT2 Coordinate Reference System badge. · Green = WKT2 valid & aligned; Amber = local unaligned origin."
     },
     {
-      "id": "viewer-hud:informative:12",
+      "id": "viewer-hud:informative:15",
       "pageId": "viewer-hud",
       "tab": "viewer",
       "kind": "informative",
@@ -718,15 +742,15 @@
       "detail": "Camera icon + `N` · Number of posed `2016×1512` field photos attached to this scan (tap to open gallery). · Required for UV texture baking, Vision priors, and occlusion-aware PoC QA."
     },
     {
-      "id": "viewer-hud:informative:13",
+      "id": "viewer-hud:informative:16",
       "pageId": "viewer-hud",
       "tab": "viewer",
       "kind": "informative",
       "name": "3D Measurement Callouts",
-      "detail": "Yellow floating pills · Projected screen-space distance labels (`ft/in` or `m`) pinned to 3D measurement midpoints. · Updates live as you orbit/zoom."
+      "detail": "Neutral high-contrast pills · Projected screen-space distance labels (`ft/in` or `m`) pinned to 3D measurement midpoints with crisp inverse ink (`#1A1A1A` on light paper, `#F0F0F0` in dark studio). · Updates live as you orbit/zoom without amber tint bleed."
     },
     {
-      "id": "viewer-hud:informative:14",
+      "id": "viewer-hud:informative:17",
       "pageId": "viewer-hud",
       "tab": "viewer",
       "kind": "informative",

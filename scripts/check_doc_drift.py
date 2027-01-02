@@ -97,6 +97,8 @@ def main() -> int:
         "PencilQuickPaletteView",
         "StandardizedFieldPickerRow",
         "StandardIFCPropertyComposerView",
+        "CaptureFinalizationState",
+        "CaptureFinalizationHandoffView",
     ]
     for sym in required_symbols:
         if sym not in all_swift_text:

@@ -22,11 +22,11 @@ public enum ScanThumbnailRenderer {
         var rgba = Array(repeating: UInt8(0), count: pixelCount * 4)
         var depthBuf = Array(repeating: Float.greatestFiniteMagnitude, count: pixelCount)
 
-        // Blueprint dark navy background
+        // Neutral matte studio charcoal backdrop (keeps raw point RGB 100% untouched)
         for i in 0 ..< pixelCount {
             let p = i * 4
-            rgba[p] = 16
-            rgba[p + 1] = 20
+            rgba[p] = 24
+            rgba[p + 1] = 26
             rgba[p + 2] = 30
             rgba[p + 3] = 255
         }

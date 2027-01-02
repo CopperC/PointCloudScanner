@@ -7,6 +7,18 @@ import UIKit
 #if canImport(RoomPlan) && !targetEnvironment(simulator)
     import RoomPlan
 
+    private final class RoomPlanOnceFlag: @unchecked Sendable {
+        private let lock = NSLock()
+        private var fired = false
+        func tryFire() -> Bool {
+            lock.lock()
+            defer { lock.unlock() }
+            if fired { return false }
+            fired = true
+            return true
+        }
+    }
+
     /// Native Apple RoomPlan bridge owning a live `RoomCaptureView` (real-time 3D wireframe floorplan + coaching UI)
     /// and finalizing via `RoomBuilder` so RoomPlan Pass captures walls, floors, doors, windows, openings,
     /// and casework cleanly without competing with `LiDARCaptureManager`'s `ARSession`.
@@ -15,6 +27,7 @@ import UIKit
         public let roomCaptureView: RoomCaptureView
         private var latestRoom: CapturedRoom?
         private var completionHandler: (@MainActor ([RoomPlanPriorObject]) -> Void)?
+        private var activeBuildOnce: RoomPlanOnceFlag?
 
         public var captureSession: RoomCaptureSession { roomCaptureView.captureSession }
         public var arSession: ARSession { roomCaptureView.captureSession.arSession }
@@ -47,27 +60,32 @@ import UIKit
 
         public func cancel() {
             completionHandler = nil
+            activeBuildOnce = nil
             latestRoom = nil
             roomCaptureView.captureSession.stop(pauseARSession: true)
         }
 
+        /// Immediately finishes finalization with the latest live `CapturedRoom` draft if `RoomBuilder` stalls.
+        public func skipBeautificationAndUseLiveDraft() {
+            guard let once = activeBuildOnce, once.tryFire(), let cb = completionHandler else { return }
+            completionHandler = nil
+            activeBuildOnce = nil
+            cb(Self.convert(room: latestRoom))
+        }
+
         public func stopAndExportPriorsWithWorldMap(
+            onStageUpdate: (@MainActor (_ stage: String, _ detailBytes: Int?) -> Void)? = nil,
             completion: @escaping @MainActor ([RoomPlanPriorObject], Data?) -> Void
         ) {
-            final class OnceFlag: @unchecked Sendable {
-                private let lock = NSLock()
-                private var fired = false
-                func tryFire() -> Bool {
-                    lock.lock()
-                    defer { lock.unlock() }
-                    if fired { return false }
-                    fired = true
-                    return true
-                }
-            }
-            let once = OnceFlag()
+            let mapOnce = RoomPlanOnceFlag()
+            onStageUpdate?("worldmap_start", nil)
             let proceed: @MainActor (Data?) -> Void = { [weak self] mapData in
-                guard let self else { return }
+                guard let self else {
+                    completion([], mapData)
+                    return
+                }
+                onStageUpdate?("worldmap_done", mapData?.count)
+                onStageUpdate?("roombuilder_start", nil)
                 stopAndExportPriors { priors in
                     completion(priors, mapData)
                 }
@@ -76,27 +94,30 @@ import UIKit
                 let data = worldMap.flatMap {
                     try? NSKeyedArchiver.archivedData(withRootObject: $0, requiringSecureCoding: true)
                 }
-                if once.tryFire() {
+                if mapOnce.tryFire() {
                     Task { @MainActor in proceed(data) }
                 }
             }
             Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(1200))
-                if once.tryFire() {
+                try? await Task.sleep(for: .milliseconds(1500))
+                if mapOnce.tryFire() {
                     proceed(nil)
                 }
             }
         }
 
         public func stopAndExportPriors(completion: @escaping @MainActor ([RoomPlanPriorObject]) -> Void) {
+            let buildOnce = RoomPlanOnceFlag()
+            activeBuildOnce = buildOnce
             completionHandler = completion
-            roomCaptureView.captureSession.stop(pauseARSession: true)
             let snapshot = latestRoom
-            // Give RoomBuilder enough headroom (3.5 s) before falling back to the latest live room
+            roomCaptureView.captureSession.stop(pauseARSession: true)
+            // Safety fallback (7.0 s) so RoomBuilder can never trap the field user indefinitely
             Task { @MainActor [weak self] in
-                try? await Task.sleep(for: .milliseconds(3500))
-                guard let self, let cb = completionHandler else { return }
+                try? await Task.sleep(for: .milliseconds(7000))
+                guard let self, buildOnce.tryFire(), let cb = completionHandler else { return }
                 completionHandler = nil
+                activeBuildOnce = nil
                 cb(Self.convert(room: latestRoom ?? snapshot))
             }
         }
@@ -121,8 +142,9 @@ import UIKit
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 let built = await (try? RoomBuilder(options: [.beautifyObjects]).capturedRoom(from: data)) ?? latestRoom
-                guard let cb = completionHandler else { return }
+                guard let once = activeBuildOnce, once.tryFire(), let cb = completionHandler else { return }
                 completionHandler = nil
+                activeBuildOnce = nil
                 cb(Self.convert(room: built))
             }
         }
@@ -206,7 +228,9 @@ import UIKit
 
         public func start() {}
         public func cancel() {}
+        public func skipBeautificationAndUseLiveDraft() {}
         public func stopAndExportPriorsWithWorldMap(
+            onStageUpdate: (@MainActor (_ stage: String, _ detailBytes: Int?) -> Void)? = nil,
             completion: @escaping @MainActor ([RoomPlanPriorObject], Data?) -> Void
         ) {
             completion([], nil)

@@ -45,6 +45,8 @@ public struct LiveCaptureView: View {
     public let resumeWorldMapData: Data?
     public let appendTargetScanName: String?
     public let onSave: (CapturedScanPayload) -> Void
+    public let onSaveAsync: ((CapturedScanPayload) async -> Void)?
+    public let onAppendMEPAsync: ((CapturedScanPayload) async -> Void)?
 
     @Environment(\.dismiss) private var dismiss
     @State private var captureManager = LiDARCaptureManager()
@@ -56,15 +58,21 @@ public struct LiveCaptureView: View {
     @State private var jobsite = JobsiteMetadata()
     @State private var colorMode: PointColorMode = .rgb
     @State private var use3DMapOverview = false
+    @State private var activeAppendTargetName: String?
+    @State private var isCommittingHandoff = false
 
     public init(
         resumeWorldMapData: Data? = nil,
         appendTargetScanName: String? = nil,
-        onSave: @escaping (CapturedScanPayload) -> Void
+        onSave: @escaping (CapturedScanPayload) -> Void,
+        onSaveAsync: ((CapturedScanPayload) async -> Void)? = nil,
+        onAppendMEPAsync: ((CapturedScanPayload) async -> Void)? = nil
     ) {
         self.resumeWorldMapData = resumeWorldMapData
         self.appendTargetScanName = appendTargetScanName
         self.onSave = onSave
+        self.onSaveAsync = onSaveAsync
+        self.onAppendMEPAsync = onAppendMEPAsync
     }
 
     private var isARLockedOverlay: Bool {
@@ -114,6 +122,7 @@ public struct LiveCaptureView: View {
             }
             .onAppear {
                 syncViewport(size: geo.size)
+                activeAppendTargetName = appendTargetScanName
                 if appendTargetScanName != nil {
                     captureManager.prepareRelocalizedMEPAppend(worldMapData: resumeWorldMapData)
                 } else {
@@ -125,13 +134,11 @@ public struct LiveCaptureView: View {
                     pendingQuality = quality
                     scanName = captureManager.isLiDARSupported ? "Site Capture" : captureManager.demoPreset.rawValue
                     jobsite.trade = captureManager.demoPreset == .mechanicalRoom ? .mechanical : .general
-                    showSaveSheet = true
                 }
                 captureManager.onThermalEmergencyPause = { points, quality in
                     pendingPoints = points
                     pendingQuality = quality
                     scanName = "Emergency Thermal Snapshot"
-                    showSaveSheet = true
                 }
             }
             .onChange(of: showSettings) { _, isPresented in
@@ -150,8 +157,33 @@ public struct LiveCaptureView: View {
         .sheet(isPresented: $showSettings) {
             captureSettingsSheet
         }
-        .sheet(isPresented: $showSaveSheet) {
-            saveFieldCaptureSheet
+        .sheet(isPresented: Binding(
+            get: { captureManager.finalizationPhase.isPresented || showSaveSheet },
+            set: { isPresented in
+                if !isPresented {
+                    showSaveSheet = false
+                    captureManager.dismissFinalization()
+                }
+            }
+        )) {
+            CaptureFinalizationHandoffView(
+                phase: captureManager.finalizationPhase,
+                isAppendingMEP: activeAppendTargetName != nil,
+                isCommitting: isCommittingHandoff,
+                didAutoPauseForBudget: captureManager.didAutoPauseForBudget,
+                scanName: $scanName,
+                jobsite: $jobsite,
+                onSkipBeautify: { captureManager.skipRoomPlanBeautification() },
+                onSaveAndStartMEP: {
+                    Task { await commitStage1AndStartStage2MEP() }
+                },
+                onSaveAndOpenViewer: {
+                    Task { await commitSaveOrMergeAndDismiss() }
+                },
+                onDiscardAndRescan: {
+                    discardAndRestartCamera()
+                }
+            )
         }
         .onDisappear {
             captureManager.reset()
@@ -346,15 +378,15 @@ public struct LiveCaptureView: View {
 
     private var alertBanners: some View {
         VStack(spacing: 6) {
-            if let targetName = appendTargetScanName {
+            if let targetName = activeAppendTargetName {
                 Label(
-                    "Stage 2 MEP Pass → Relocalizing into \(targetName) (\(captureManager.configuration.profile.shortTitle))",
+                    "Stage 2 MEP Pass → Point at a scanned wall to relocalize into \(targetName), then scan pipes & equipment (\(captureManager.configuration.profile.shortTitle))",
                     systemImage: "point.3.connected.trianglepath.dotted"
                 )
                 .font(.caption2.bold())
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
-                .background(Color.cyan.opacity(0.9), in: Capsule())
+                .background(FieldPalette.laserCyan.opacity(0.92), in: Capsule())
                 .foregroundStyle(.black)
             }
 
@@ -470,7 +502,7 @@ public struct LiveCaptureView: View {
                     case .objectCapture: captureManager.isObjectCaptureSupported
                     }
                 }
-                if availableModes.count > 1, appendTargetScanName == nil {
+                if availableModes.count > 1, activeAppendTargetName == nil {
                     Picker("Capture Mode", selection: Binding(
                         get: { captureManager.sessionMode },
                         set: { captureManager.selectSessionMode($0) }
@@ -581,11 +613,10 @@ public struct LiveCaptureView: View {
                                 guard !points.isEmpty else { return }
                                 pendingPoints = points
                                 pendingQuality = captureManager.lastCaptureQuality
-                                scanName = captureManager.sessionMode == .roomPlanPass
+                                scanName = activeAppendTargetName ?? (captureManager.sessionMode == .roomPlanPass
                                     ? "RoomPlan Capture"
-                                    : (captureManager.isLiDARSupported ? "Site Capture" : captureManager.demoPreset.rawValue)
+                                    : (captureManager.isLiDARSupported ? "Site Capture" : captureManager.demoPreset.rawValue))
                                 jobsite.trade = captureManager.demoPreset == .mechanicalRoom ? .mechanical : .general
-                                showSaveSheet = true
                             }
                         } label: {
                             Label("Finish", systemImage: "stop.circle.fill")
@@ -621,88 +652,72 @@ public struct LiveCaptureView: View {
         .padding(.bottom, 12)
     }
 
-    private var saveFieldCaptureSheet: some View {
-        NavigationStack {
-            Form {
-                if captureManager.didAutoPauseForBudget {
-                    Section {
-                        Label("Capture auto-paused at the device's safe point budget to protect your scan.", systemImage: "checkmark.shield.fill")
-                            .font(.caption)
-                            .foregroundStyle(FieldPalette.safetyVermilion)
-                    }
-                }
+    private func buildCurrentPayload() -> CapturedScanPayload {
+        CapturedScanPayload(
+            name: scanName,
+            points: pendingPoints,
+            voxelSize: captureManager.configuration.voxelSizeMeters,
+            isSimulated: !captureManager.isLiDARSupported,
+            jobsite: jobsite,
+            keyframes: captureManager.capturedKeyframes,
+            captureQuality: pendingQuality,
+            mesh: captureManager.lastCapturedMesh,
+            roomPlanPriors: captureManager.lastRoomPlanPriors,
+            worldMapData: captureManager.lastWorldMapData,
+            useAdaptiveWallCoarsening: captureManager.configuration.enableAdaptiveWallCoarsening
+        )
+    }
 
-                Section("Capture Summary & QA") {
-                    LabeledContent("Metric Points", value: pendingPoints.count.formatted())
-                    LabeledContent("Posed Field Photos", value: "\(captureManager.capturedKeyframes.count)")
-                    LabeledContent("Profile", value: pendingQuality.captureProfileName)
-                    LabeledContent("RGB / Lighting") {
-                        Text(pendingQuality.isTexturedMeshEligible ? "Optimal" : "Low-Light (No Mesh RGB)")
-                            .font(.caption.bold())
-                            .foregroundStyle(pendingQuality.isTexturedMeshEligible ? FieldPalette.laserEmerald : FieldPalette.safetyVermilion)
-                    }
-                    LabeledContent("Orientation", value: pendingQuality.usedGravityAndHeading ? "True North (LoGeoRef20)" : "Gravity Only")
-                    if pendingQuality.flyingPixelsRejectedCount > 0 {
-                        LabeledContent("Flying Pixels Filtered", value: pendingQuality.flyingPixelsRejectedCount.formatted())
-                    }
-                    if let carved = pendingQuality.rayCarvedVoxelCount, carved > 0 {
-                        LabeledContent("Ray-Carved Ghosts", value: carved.formatted())
-                    }
-                    if let triCount = captureManager.lastCapturedMesh?.triangleCount, triCount > 0 {
-                        LabeledContent("Mesh Triangles", value: triCount.formatted())
-                    }
-                    if !captureManager.lastRoomPlanPriors.isEmpty {
-                        LabeledContent("RoomPlan Priors", value: "\(captureManager.lastRoomPlanPriors.count) objects")
-                    }
-                }
-
-                Section("Jobsite Metadata") {
-                    TextField("Capture Name (e.g. Mech Room 2B)", text: $scanName)
-                    TextField("Project Name", text: $jobsite.projectName)
-                    TextField("Building / Level (e.g. Bldg A, Level 2)", text: $jobsite.buildingLevel)
-                    TextField("Room / Zone (e.g. Electrical Closet)", text: $jobsite.roomZone)
-                    Picker("Primary Trade", selection: $jobsite.trade) {
-                        ForEach(AECTrade.allCases) { trade in
-                            Text(trade.rawValue).tag(trade)
-                        }
-                    }
-                    TextField("Field / Punch-List Notes", text: $jobsite.fieldNotes, axis: .vertical)
-                        .lineLimit(2 ... 5)
-                }
-            }
-            .navigationTitle(appendTargetScanName != nil ? "Merge LiDAR MEP Pass" : "Save Field Capture")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Discard", role: .destructive) {
-                        showSaveSheet = false
-                        captureManager.reset()
-                        dismiss()
-                    }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(appendTargetScanName != nil ? "Merge" : "Save") {
-                        let payload = CapturedScanPayload(
-                            name: scanName,
-                            points: pendingPoints,
-                            voxelSize: captureManager.configuration.voxelSizeMeters,
-                            isSimulated: !captureManager.isLiDARSupported,
-                            jobsite: jobsite,
-                            keyframes: captureManager.capturedKeyframes,
-                            captureQuality: pendingQuality,
-                            mesh: captureManager.lastCapturedMesh,
-                            roomPlanPriors: captureManager.lastRoomPlanPriors,
-                            worldMapData: captureManager.lastWorldMapData,
-                            useAdaptiveWallCoarsening: captureManager.configuration.enableAdaptiveWallCoarsening
-                        )
-                        showSaveSheet = false
-                        onSave(payload)
-                        dismiss()
-                    }
-                }
-            }
+    private func commitStage1AndStartStage2MEP() async {
+        guard !isCommittingHandoff else { return }
+        isCommittingHandoff = true
+        let payload = buildCurrentPayload()
+        let savedMap = captureManager.lastWorldMapData
+        let trimmed = scanName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let resolvedName = trimmed.isEmpty ? "RoomPlan Envelope" : trimmed
+        if let onSaveAsync {
+            await onSaveAsync(payload)
+        } else {
+            onSave(payload)
         }
-        .presentationDetents([.medium, .large])
+        isCommittingHandoff = false
+        showSaveSheet = false
+        pendingPoints = []
+        activeAppendTargetName = resolvedName
+        captureManager.dismissFinalization()
+        captureManager.prepareRelocalizedMEPAppend(worldMapData: savedMap)
+    }
+
+    private func commitSaveOrMergeAndDismiss() async {
+        guard !isCommittingHandoff else { return }
+        isCommittingHandoff = true
+        let payload = buildCurrentPayload()
+        if activeAppendTargetName != nil, let onAppendMEPAsync {
+            await onAppendMEPAsync(payload)
+        } else if let onSaveAsync {
+            await onSaveAsync(payload)
+        } else {
+            onSave(payload)
+        }
+        isCommittingHandoff = false
+        showSaveSheet = false
+        captureManager.dismissFinalization()
+        dismiss()
+    }
+
+    private func discardAndRestartCamera() {
+        let prevMode = captureManager.sessionMode
+        let prevAppendTarget = activeAppendTargetName
+        let prevMap = captureManager.lastWorldMapData
+        showSaveSheet = false
+        pendingPoints = []
+        captureManager.reset()
+        if prevAppendTarget != nil {
+            captureManager.prepareRelocalizedMEPAppend(worldMapData: prevMap)
+        } else {
+            captureManager.selectSessionMode(prevMode)
+            captureManager.startPreviewIfNeeded()
+        }
     }
 
     private var captureSettingsSheet: some View {

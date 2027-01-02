@@ -239,7 +239,7 @@ struct SelectedBIMElementCardView: View {
             }
         }
         .padding(10)
-        .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+        .sonosInspectorCard(cornerRadius: 12)
         .overlay(
             RoundedRectangle(cornerRadius: 10)
                 .stroke(Color.accentColor.opacity(0.55), lineWidth: 1)
@@ -362,7 +362,7 @@ struct UnifiedBIMObjectListView: View {
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 6)
-            .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
+            .sonosInspectorCard(cornerRadius: 10)
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {

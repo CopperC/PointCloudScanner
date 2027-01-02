@@ -65,7 +65,7 @@ struct DatumTabInspectorView: View {
                 .controlSize(.small)
             }
             .padding(10)
-            .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+            .sonosInspectorCard(cornerRadius: 12)
 
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
@@ -96,7 +96,7 @@ struct DatumTabInspectorView: View {
                 .controlSize(.small)
             }
             .padding(10)
-            .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+            .sonosInspectorCard(cornerRadius: 12)
 
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
@@ -183,7 +183,7 @@ struct DatumTabInspectorView: View {
                 }
             }
             .padding(10)
-            .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+            .sonosInspectorCard(cornerRadius: 12)
         }
     }
 

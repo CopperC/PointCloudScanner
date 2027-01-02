@@ -1013,6 +1013,7 @@ public final class LiDARCaptureManager: NSObject {
     private var arSession: ARSession?
     private var defaultARSession: ARSession?
     public private(set) var roomPlanBridge: RoomPlanHybridBridge?
+    public private(set) var finalizationPhase: CaptureFinalizationPhase = .idle
     private var demoTimer: Timer?
     private var demoVoxelGrid = SpatialVoxelGrid(voxelSize: 0.02)
     private var demoSourcePoints: [PointVertex] = []
@@ -1311,6 +1312,14 @@ public final class LiDARCaptureManager: NSObject {
         trackingStatus = isPaused ? "Paused" : (isLiDARSupported ? "Scanning (LiDAR)" : "Simulated LiDAR Capture")
     }
 
+    public func skipRoomPlanBeautification() {
+        roomPlanBridge?.skipBeautificationAndUseLiveDraft()
+    }
+
+    public func dismissFinalization() {
+        finalizationPhase = .idle
+    }
+
     public func stopCapture(completion: @escaping @MainActor ([PointVertex]) -> Void) {
         isCapturing = false
         isPaused = false
@@ -1319,18 +1328,47 @@ public final class LiDARCaptureManager: NSObject {
         UIApplication.shared.isIdleTimerDisabled = false
         if isTorchOn { toggleTorch() }
         setWhiteBalanceLocked(false)
+        let startedAt = Date()
 
         if isLiDARSupported, sessionMode == .objectCapture {
             trackingStatus = "Reconstructing Object..."
+            var steps = CaptureFinalizationState.initialSteps(for: .objectCapture)
+            let shotCount = objectCaptureBridge.capturedImageCount
+            steps = CaptureFinalizationState.updatingStep(steps, id: "shots", status: .completed, detail: "\(shotCount) shots captured")
+            steps = CaptureFinalizationState.updatingStep(steps, id: "reconstruct", status: .active, detail: "Packaging photogrammetry / over-capture…")
+            finalizationPhase = .processing(mode: .objectCapture, startedAt: startedAt, steps: steps, canSkipBeautify: false)
+
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 let result = await objectCaptureBridge.finishAndReconstruct()
                 lastObjectCaptureResult = result
                 if let result {
+                    steps = CaptureFinalizationState.updatingStep(
+                        steps,
+                        id: "reconstruct",
+                        status: .completed,
+                        detail: result.usdzURL != nil ? "On-device USDZ reconstructed" : "Over-capture ready for Mac/Cloud"
+                    )
+                    steps = CaptureFinalizationState.updatingStep(
+                        steps,
+                        id: "validate",
+                        status: .completed,
+                        detail: "\(result.capturedImageCount) shots verified"
+                    )
+                    finalizationPhase = .readyForHandoff(
+                        summary: CaptureFinalizationSummary(
+                            mode: .objectCapture,
+                            keyframeCount: result.capturedImageCount,
+                            elapsedSeconds: Date().timeIntervalSince(startedAt),
+                            usdzURL: result.usdzURL
+                        ),
+                        steps: steps
+                    )
                     trackingStatus = "Object Capture Complete (\(result.capturedImageCount) shots)"
                 } else {
                     emptyCaptureWarning = "Object Capture stopped before finishing reconstruction."
                     trackingStatus = "Object Capture Stopped"
+                    finalizationPhase = .failed(mode: .objectCapture, message: emptyCaptureWarning ?? "Object Capture stopped early.")
                 }
                 completion([])
             }
@@ -1339,39 +1377,136 @@ public final class LiDARCaptureManager: NSObject {
 
         if isLiDARSupported, sessionMode == .roomPlanPass {
             let bridge = roomPlanBridge
-            roomPlanBridge = nil
+            let initialSteps = CaptureFinalizationState.initialSteps(for: .roomPlanPass, roomElementCount: liveRoomPlanObjectCount)
+            var currentSteps = initialSteps
             trackingStatus = "Processing RoomPlan + WorldMap..."
+            finalizationPhase = .processing(mode: .roomPlanPass, startedAt: startedAt, steps: currentSteps, canSkipBeautify: false)
+
             let finishRoomPlan: @MainActor ([RoomPlanPriorObject], Data?) -> Void = { [weak self] priors, mapData in
                 guard let self else { return }
+                // Release RoomPlanBridge only AFTER async WorldMap + RoomBuilder callbacks have delivered
+                roomPlanBridge = nil
                 lastRoomPlanPriors = priors
                 lastWorldMapData = mapData
-                let shell = RoomPlanIFCAuthoringEngine.buildIFCShell(from: priors, spacingMeters: 0.05)
-                let finalPoints = shell.points
-                var quality = CaptureQualitySummary(
-                    lightingQuality: .optimal,
-                    captureProfileName: "RoomPlan Pass",
-                    usedGravityAndHeading: configuration.useGravityAndHeading,
-                    peakThermalState: CaptureFrameFilters.thermalLabel(ProcessInfo.processInfo.thermalState),
-                    capturedRoomPlanObjectCount: priors.count,
-                    hasLiDARDetailPass: false
+
+                let walls = priors.filter { $0.suggestedSemanticClass == .wall || $0.suggestedSemanticClass == .floor }.count
+                let openings = priors.filter {
+                    $0.suggestedSemanticClass == .door || $0.suggestedSemanticClass == .window || $0.suggestedSemanticClass == .penetration
+                }.count
+                let fixtures = max(0, priors.count - walls - openings)
+
+                currentSteps = CaptureFinalizationState.updatingStep(
+                    currentSteps,
+                    id: "roombuilder",
+                    status: priors.isEmpty ? .warning : .completed,
+                    detail: "\(walls) walls/slabs · \(openings) openings · \(fixtures) fixtures"
                 )
-                quality.capturedRoomPlanObjectCount = priors.count
-                livePoints = finalPoints
-                livePatchBatch = nil
-                pointCount = finalPoints.count
-                lastCapturedMesh = nil
-                lastCaptureQuality = quality
-                liveRevision = UUID()
-                if finalPoints.isEmpty {
-                    emptyCaptureWarning = "No walls or room elements were detected. Pan slowly across walls and corners before tapping Finish."
-                    trackingStatus = "No room elements detected"
-                } else {
-                    trackingStatus = "RoomPlan: \(shell.groups.count) IFC elems, \(shell.openings.count) openings"
+                currentSteps = CaptureFinalizationState.updatingStep(
+                    currentSteps,
+                    id: "ifc_shell",
+                    status: .active,
+                    detail: "Generating IFC4 shell & hosted openings…"
+                )
+                finalizationPhase = .processing(mode: .roomPlanPass, startedAt: startedAt, steps: currentSteps, canSkipBeautify: false)
+
+                let useHeading = configuration.useGravityAndHeading
+                let peakThermal = CaptureFrameFilters.thermalLabel(ProcessInfo.processInfo.thermalState)
+                Task { @MainActor [weak self] in
+                    let shell = await Task.detached(priority: .userInitiated) {
+                        RoomPlanIFCAuthoringEngine.buildIFCShell(from: priors, spacingMeters: 0.05)
+                    }.value
+                    guard let self else { return }
+                    let finalPoints = shell.points
+                    var quality = CaptureQualitySummary(
+                        lightingQuality: .optimal,
+                        captureProfileName: "RoomPlan Pass",
+                        usedGravityAndHeading: useHeading,
+                        peakThermalState: peakThermal,
+                        capturedRoomPlanObjectCount: priors.count,
+                        hasLiDARDetailPass: false
+                    )
+                    quality.capturedRoomPlanObjectCount = priors.count
+                    livePoints = finalPoints
+                    livePatchBatch = nil
+                    pointCount = finalPoints.count
+                    lastCapturedMesh = nil
+                    lastCaptureQuality = quality
+                    liveRevision = UUID()
+                    if finalPoints.isEmpty {
+                        let msg = "No walls or room elements were detected. Pan slowly across walls and corners before tapping Finish."
+                        emptyCaptureWarning = msg
+                        trackingStatus = "No room elements detected"
+                        finalizationPhase = .failed(mode: .roomPlanPass, message: msg)
+                    } else {
+                        currentSteps = CaptureFinalizationState.updatingStep(
+                            currentSteps,
+                            id: "ifc_shell",
+                            status: .completed,
+                            detail: "\(shell.groups.count) IFC elements · \(shell.openings.count) openings"
+                        )
+                        trackingStatus = "RoomPlan: \(shell.groups.count) IFC elems, \(shell.openings.count) openings"
+                        finalizationPhase = .readyForHandoff(
+                            summary: CaptureFinalizationSummary(
+                                mode: .roomPlanPass,
+                                wallCount: walls,
+                                openingCount: openings,
+                                fixtureCount: fixtures,
+                                pointCount: finalPoints.count,
+                                worldMapBytes: mapData?.count ?? 0,
+                                elapsedSeconds: Date().timeIntervalSince(startedAt),
+                                isTexturedMeshEligible: true
+                            ),
+                            steps: currentSteps
+                        )
+                    }
+                    completion(finalPoints)
                 }
-                completion(finalPoints)
             }
+
             if let bridge {
-                bridge.stopAndExportPriorsWithWorldMap(completion: finishRoomPlan)
+                bridge.stopAndExportPriorsWithWorldMap(
+                    onStageUpdate: { [weak self] stage, bytes in
+                        guard let self else { return }
+                        switch stage {
+                        case "worldmap_done":
+                            if let bytes, bytes > 0 {
+                                let mb = Double(bytes) / 1_048_576.0
+                                currentSteps = CaptureFinalizationState.updatingStep(
+                                    currentSteps,
+                                    id: "worldmap",
+                                    status: .completed,
+                                    detail: String(format: "Locked (%.1f MB) — Stage 2 MEP Ready", mb)
+                                )
+                            } else {
+                                currentSteps = CaptureFinalizationState.updatingStep(
+                                    currentSteps,
+                                    id: "worldmap",
+                                    status: .warning,
+                                    detail: "Local frame only (no ARWorldMap returned)"
+                                )
+                            }
+                            finalizationPhase = .processing(mode: .roomPlanPass, startedAt: startedAt, steps: currentSteps, canSkipBeautify: false)
+                        case "roombuilder_start":
+                            currentSteps = CaptureFinalizationState.updatingStep(
+                                currentSteps,
+                                id: "roombuilder",
+                                status: .active,
+                                detail: "Refining \(liveRoomPlanObjectCount) detected room elements…"
+                            )
+                            finalizationPhase = .processing(mode: .roomPlanPass, startedAt: startedAt, steps: currentSteps, canSkipBeautify: false)
+                            Task { @MainActor [weak self] in
+                                try? await Task.sleep(for: .milliseconds(4000))
+                                guard let self,
+                                      case let .processing(mode, sAt, st, _) = finalizationPhase,
+                                      mode == .roomPlanPass else { return }
+                                finalizationPhase = .processing(mode: mode, startedAt: sAt, steps: st, canSkipBeautify: true)
+                            }
+                        default:
+                            break
+                        }
+                    },
+                    completion: finishRoomPlan
+                )
             } else {
                 finishRoomPlan([], nil)
             }
@@ -1380,6 +1515,9 @@ public final class LiDARCaptureManager: NSObject {
 
         if isLiDARSupported {
             let activeSession = arSession
+            var currentSteps = CaptureFinalizationState.initialSteps(for: .lidarCloud)
+            finalizationPhase = .processing(mode: .lidarCloud, startedAt: startedAt, steps: currentSteps, canSkipBeautify: false)
+
             // Harvest final ARMeshAnchors once on stop instead of deep-copying every delegate tick
             if let frameAnchors = activeSession?.currentFrame?.anchors {
                 backgroundProcessor.setFinalMeshAnchors(frameAnchors.compactMap { $0 as? ARMeshAnchor })
@@ -1387,6 +1525,21 @@ public final class LiDARCaptureManager: NSObject {
             let finishBlock: @MainActor (Data?) -> Void = { [weak self] mapData in
                 guard let self else { return }
                 lastWorldMapData = mapData
+                let mapMB = Double(mapData?.count ?? 0) / 1_048_576.0
+                currentSteps = CaptureFinalizationState.updatingStep(
+                    currentSteps,
+                    id: "worldmap",
+                    status: (mapData?.isEmpty == false) ? .completed : .warning,
+                    detail: (mapData?.isEmpty == false) ? String(format: "Locked (%.1f MB)", mapMB) : "Local anchor only"
+                )
+                currentSteps = CaptureFinalizationState.updatingStep(
+                    currentSteps,
+                    id: "extract",
+                    status: .active,
+                    detail: "Extracting voxel cloud & submap loop-closure stitch…"
+                )
+                finalizationPhase = .processing(mode: .lidarCloud, startedAt: startedAt, steps: currentSteps, canSkipBeautify: false)
+                let baseSteps = currentSteps
                 activeSession?.pause()
                 backgroundProcessor.stopAndExtract { [weak self] rawExtracted, mesh, quality in
                     Task { @MainActor in
@@ -1398,10 +1551,36 @@ public final class LiDARCaptureManager: NSObject {
                         self.lastCaptureQuality = quality
                         self.liveRevision = UUID()
                         if rawExtracted.isEmpty {
-                            self.emptyCaptureWarning = "No LiDAR points captured yet. Move slowly 0.8–3.0 m from surfaces before tapping Finish."
+                            let msg = "No LiDAR points captured yet. Move slowly 0.8–3.0 m from surfaces before tapping Finish."
+                            self.emptyCaptureWarning = msg
                             self.trackingStatus = "No points captured"
+                            self.finalizationPhase = .failed(mode: .lidarCloud, message: msg)
                         } else {
+                            var doneSteps = CaptureFinalizationState.updatingStep(
+                                baseSteps,
+                                id: "extract",
+                                status: .completed,
+                                detail: "\(rawExtracted.count.formatted()) metric points ready"
+                            )
+                            doneSteps = CaptureFinalizationState.updatingStep(
+                                doneSteps,
+                                id: "scorecard",
+                                status: .completed,
+                                detail: quality.isTexturedMeshEligible ? "RGB Optimal" : "Low-Light RGB"
+                            )
                             self.trackingStatus = "Captured \(rawExtracted.count.formatted()) points"
+                            self.finalizationPhase = .readyForHandoff(
+                                summary: CaptureFinalizationSummary(
+                                    mode: .lidarCloud,
+                                    pointCount: rawExtracted.count,
+                                    keyframeCount: self.capturedKeyframes.count,
+                                    meshTriangleCount: mesh?.triangleCount ?? 0,
+                                    worldMapBytes: mapData?.count ?? 0,
+                                    elapsedSeconds: Date().timeIntervalSince(startedAt),
+                                    isTexturedMeshEligible: quality.isTexturedMeshEligible
+                                ),
+                                steps: doneSteps
+                            )
                         }
                         completion(rawExtracted)
                     }
@@ -1432,7 +1611,28 @@ public final class LiDARCaptureManager: NSObject {
             pointCount = finalPoints.count
             lastCaptureQuality = quality
             liveRevision = UUID()
-            trackingStatus = "Captured \(finalPoints.count.formatted()) points"
+            if finalPoints.isEmpty {
+                let msg = "No simulated points captured yet. Wait a moment after pressing Start before tapping Finish."
+                emptyCaptureWarning = msg
+                trackingStatus = "No points captured"
+                finalizationPhase = .failed(mode: .lidarCloud, message: msg)
+            } else {
+                var steps = CaptureFinalizationState.initialSteps(for: .lidarCloud)
+                steps = CaptureFinalizationState.updatingStep(steps, id: "worldmap", status: .completed, detail: "Simulated local anchor")
+                steps = CaptureFinalizationState.updatingStep(steps, id: "extract", status: .completed, detail: "\(finalPoints.count.formatted()) points extracted")
+                steps = CaptureFinalizationState.updatingStep(steps, id: "scorecard", status: .completed, detail: quality.isTexturedMeshEligible ? "RGB Optimal" : "Low-Light RGB")
+                trackingStatus = "Captured \(finalPoints.count.formatted()) points"
+                finalizationPhase = .readyForHandoff(
+                    summary: CaptureFinalizationSummary(
+                        mode: .lidarCloud,
+                        pointCount: finalPoints.count,
+                        keyframeCount: capturedKeyframes.count,
+                        elapsedSeconds: Date().timeIntervalSince(startedAt),
+                        isTexturedMeshEligible: quality.isTexturedMeshEligible
+                    ),
+                    steps: steps
+                )
+            }
             completion(finalPoints)
         }
     }
@@ -1547,6 +1747,7 @@ public final class LiDARCaptureManager: NSObject {
         roomPlanBridge?.cancel()
         roomPlanBridge = nil
         objectCaptureBridge.cancel()
+        finalizationPhase = .idle
         emptyCaptureWarning = nil
         UIApplication.shared.isIdleTimerDisabled = false
         if isTorchOn { toggleTorch() }

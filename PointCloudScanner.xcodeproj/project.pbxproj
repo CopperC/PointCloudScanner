@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		00092495AB600796D82F9592 /* ScanViewerView+SonosChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 155DA34503F41FFC99409BDE /* ScanViewerView+SonosChrome.swift */; };
 		02829160FEEF8AB99F3F1D09 /* QAQCPressureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E37DF09F38C902F93BC769C9 /* QAQCPressureTests.swift */; };
 		0B1C0FE54155E8CF5C5A05CA /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92C28D6F397D9B99447E4220 /* AppTheme.swift */; };
 		1017B20453762BC32ABDE2D9 /* RealityGeometryIFC in Frameworks */ = {isa = PBXBuildFile; productRef = 201202868CDBFE15E91DF12F /* RealityGeometryIFC */; };
@@ -28,6 +29,7 @@
 		3769DC2D5FD4A5378760F424 /* SceneOverlayGeometryBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51FE7BAE9786BB16D698D624 /* SceneOverlayGeometryBuilder.swift */; };
 		3B9EFB31485C6971B0A565C4 /* ScanViewerView+HygieneTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB0AEE29C56D06B6D85FED7E /* ScanViewerView+HygieneTab.swift */; };
 		3DD6DDF1163C2B91BE748D08 /* RoomPlanHybridBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79E9161BB60C6C3263C089E3 /* RoomPlanHybridBridge.swift */; };
+		40C20288F07E2C9553085450 /* SonosDesignComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E70B4FB887A0BAA27D4EF01 /* SonosDesignComponents.swift */; };
 		450A274B57E4220B909D278E /* ifc_catalog.sqlite in Resources */ = {isa = PBXBuildFile; fileRef = 2EEDC36A0F8393D1A2B309C4 /* ifc_catalog.sqlite */; };
 		46A5F1B7D25F85BFBA365FA6 /* ScanLibraryViewModel+Hygiene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AE12084AF6EEC6E3B78812A /* ScanLibraryViewModel+Hygiene.swift */; };
 		479C82D1C95D2BEB3256CD70 /* IFCStandardCatalogBrowserSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82617CC07A53090E80DD8AF1 /* IFCStandardCatalogBrowserSheet.swift */; };
@@ -66,6 +68,7 @@
 		B8DFFA4239ED6EAB0447476B /* ScanUploadPipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E2E89DE70AE26C2AAA6E7DC /* ScanUploadPipeline.swift */; };
 		BF65378A1C6303C24E06EA67 /* IFCSchemaTemplateSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 355CA43F2BF9C7C592F80E66 /* IFCSchemaTemplateSheet.swift */; };
 		C1743E40DB3FDBA7D7F37727 /* ScanViewerView+RenderSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2AAD7B62CADF21732310E64 /* ScanViewerView+RenderSnapshot.swift */; };
+		C607EE0BF752EBBE4045419B /* CaptureFinalizationState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 660CF1CC920F3C741089377B /* CaptureFinalizationState.swift */; };
 		C66D7AA9D2F22FC0AE172291 /* ActivityReportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CC599C6A04EFEAD80E7B99C /* ActivityReportSheet.swift */; };
 		CBAB76F926D30A07FD2301E0 /* ScanThumbnailRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F8215C5163F6997AF08D02E /* ScanThumbnailRenderer.swift */; };
 		CDF7AF05C7A7A58D1CACF60E /* ScanLibraryViewModel+BIMAuthoring.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61D3D9D3C8E41CA852447B07 /* ScanLibraryViewModel+BIMAuthoring.swift */; };
@@ -76,6 +79,7 @@
 		E51704E29CD144CE152C74DD /* MetricKeyframeEncoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 940FBDEBFF94C3A2D1A52836 /* MetricKeyframeEncoder.swift */; };
 		E5A38C25B3A2CC8F01BEE333 /* PointClassification+SwiftUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DF4F95DEE9F268CC970448D /* PointClassification+SwiftUI.swift */; };
 		F2780B2320515896AB383E74 /* FieldCADErgonomicsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20D9DA7C356F7D53ECE57D8 /* FieldCADErgonomicsTests.swift */; };
+		F4FB63D5C0C9A584CA1DBC89 /* CaptureFinalizationHandoffView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DEE874E499CBE6EB62F0A63 /* CaptureFinalizationHandoffView.swift */; };
 		FAC4625A711B1F44667E08F0 /* Phase5And6Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30E4383A58B691819D809A13 /* Phase5And6Tests.swift */; };
 /* End PBXBuildFile section */
 
@@ -92,6 +96,7 @@
 /* Begin PBXFileReference section */
 		0204EBC65C1B2B90A67FDA9D /* LiveCaptureView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveCaptureView.swift; sourceTree = "<group>"; };
 		1278DAB7734931F264145A26 /* BIMElementInspectorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BIMElementInspectorSheet.swift; sourceTree = "<group>"; };
+		155DA34503F41FFC99409BDE /* ScanViewerView+SonosChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ScanViewerView+SonosChrome.swift"; sourceTree = "<group>"; };
 		1B9619C7A574F1CB08D8ADE2 /* ViewerTabStates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewerTabStates.swift; sourceTree = "<group>"; };
 		25A11F25927506FEDF4F4E20 /* help_index.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = help_index.json; sourceTree = "<group>"; };
 		25F6CE891E1FE882CA509149 /* ARCameraBackgroundView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ARCameraBackgroundView.swift; sourceTree = "<group>"; };
@@ -105,6 +110,7 @@
 		359365555D1FFFC777607F13 /* CoordinateSystemSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoordinateSystemSheet.swift; sourceTree = "<group>"; };
 		3732ACE5BEC71CBFEB9D2145 /* PencilQuickPaletteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PencilQuickPaletteView.swift; sourceTree = "<group>"; };
 		3CC599C6A04EFEAD80E7B99C /* ActivityReportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityReportSheet.swift; sourceTree = "<group>"; };
+		3DEE874E499CBE6EB62F0A63 /* CaptureFinalizationHandoffView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureFinalizationHandoffView.swift; sourceTree = "<group>"; };
 		3FBA80BF10AFC9577F0044D3 /* IFCTemplateCatalogSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IFCTemplateCatalogSession.swift; sourceTree = "<group>"; };
 		42507615312873F4678257AE /* OrbitCameraController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbitCameraController.swift; sourceTree = "<group>"; };
 		458649CBA59D8F011B58059A /* PhaseCMEPAndFieldCaptureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhaseCMEPAndFieldCaptureTests.swift; sourceTree = "<group>"; };
@@ -118,6 +124,7 @@
 		5E2E89DE70AE26C2AAA6E7DC /* ScanUploadPipeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanUploadPipeline.swift; sourceTree = "<group>"; };
 		5F3397D091BFA5997B6D2DA7 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		61D3D9D3C8E41CA852447B07 /* ScanLibraryViewModel+BIMAuthoring.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ScanLibraryViewModel+BIMAuthoring.swift"; sourceTree = "<group>"; };
+		660CF1CC920F3C741089377B /* CaptureFinalizationState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureFinalizationState.swift; sourceTree = "<group>"; };
 		67E79648FBE4CAAD1C8A0281 /* PointCloudRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PointCloudRenderer.swift; sourceTree = "<group>"; };
 		686BAB923DB43815F1B435D0 /* StandardizedFieldPickerRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StandardizedFieldPickerRow.swift; sourceTree = "<group>"; };
 		6958452DB9E6D81EC277B514 /* ThermalPowerGovernor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThermalPowerGovernor.swift; sourceTree = "<group>"; };
@@ -127,6 +134,7 @@
 		77D5C3F08C84E471428D27D4 /* ScanViewerView+ModelTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ScanViewerView+ModelTab.swift"; sourceTree = "<group>"; };
 		79E9161BB60C6C3263C089E3 /* RoomPlanHybridBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomPlanHybridBridge.swift; sourceTree = "<group>"; };
 		7A2BAA7D94B28F5B2014531B /* ScanViewerView+DeliverTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ScanViewerView+DeliverTab.swift"; sourceTree = "<group>"; };
+		7E70B4FB887A0BAA27D4EF01 /* SonosDesignComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SonosDesignComponents.swift; sourceTree = "<group>"; };
 		7F8215C5163F6997AF08D02E /* ScanThumbnailRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanThumbnailRenderer.swift; sourceTree = "<group>"; };
 		816CB57DF95DD2647CF7B60D /* UploadQueueSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UploadQueueSheetView.swift; sourceTree = "<group>"; };
 		82617CC07A53090E80DD8AF1 /* IFCStandardCatalogBrowserSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IFCStandardCatalogBrowserSheet.swift; sourceTree = "<group>"; };
@@ -214,6 +222,7 @@
 			isa = PBXGroup;
 			children = (
 				25F6CE891E1FE882CA509149 /* ARCameraBackgroundView.swift */,
+				660CF1CC920F3C741089377B /* CaptureFinalizationState.swift */,
 				75BFD50E750AB125A40F90F7 /* CaptureFrameFilters.swift */,
 				E868F50F766DC7DD9B258DA3 /* LiDARCaptureManager.swift */,
 				ED2B27A51D5186A21BCCDDC3 /* MetalCapturePipeline.swift */,
@@ -228,6 +237,7 @@
 		6699D586313E9E83BC07A103 /* Capture */ = {
 			isa = PBXGroup;
 			children = (
+				3DEE874E499CBE6EB62F0A63 /* CaptureFinalizationHandoffView.swift */,
 				0204EBC65C1B2B90A67FDA9D /* LiveCaptureView.swift */,
 			);
 			path = Capture;
@@ -300,6 +310,7 @@
 			isa = PBXGroup;
 			children = (
 				92C28D6F397D9B99447E4220 /* AppTheme.swift */,
+				7E70B4FB887A0BAA27D4EF01 /* SonosDesignComponents.swift */,
 			);
 			path = Theme;
 			sourceTree = "<group>";
@@ -385,6 +396,7 @@
 				DB0AEE29C56D06B6D85FED7E /* ScanViewerView+HygieneTab.swift */,
 				77D5C3F08C84E471428D27D4 /* ScanViewerView+ModelTab.swift */,
 				F2AAD7B62CADF21732310E64 /* ScanViewerView+RenderSnapshot.swift */,
+				155DA34503F41FFC99409BDE /* ScanViewerView+SonosChrome.swift */,
 				5455BC7CE7AAB13048DC1FC3 /* ScanViewerView+VerifyTab.swift */,
 				686BAB923DB43815F1B435D0 /* StandardizedFieldPickerRow.swift */,
 				FEFD263138136E6B33AD7F2C /* UnifiedBIMObjectListView.swift */,
@@ -509,6 +521,8 @@
 				9E272724369F19C337A6DE92 /* BIMElementInspectorSheet.swift in Sources */,
 				25D8EB7D52F80DCDA9154E0D /* BulkBIMElementInspectorSheet.swift in Sources */,
 				2BF6FD7A0ECCF8761BEA5BC4 /* BulkBIMFieldRowViews.swift in Sources */,
+				F4FB63D5C0C9A584CA1DBC89 /* CaptureFinalizationHandoffView.swift in Sources */,
+				C607EE0BF752EBBE4045419B /* CaptureFinalizationState.swift in Sources */,
 				8E3958303D07424CDC7E859C /* CaptureFrameFilters.swift in Sources */,
 				4B620CE5B409D0A6C097A286 /* CoordinateSystemSheet.swift in Sources */,
 				CF4DF41A3D7141A1F1E56AC3 /* CropBoxGripMath.swift in Sources */,
@@ -548,11 +562,13 @@
 				3B9EFB31485C6971B0A565C4 /* ScanViewerView+HygieneTab.swift in Sources */,
 				88C1871001B90098D053F023 /* ScanViewerView+ModelTab.swift in Sources */,
 				C1743E40DB3FDBA7D7F37727 /* ScanViewerView+RenderSnapshot.swift in Sources */,
+				00092495AB600796D82F9592 /* ScanViewerView+SonosChrome.swift in Sources */,
 				1D2DE9C8CDD115433EAF9889 /* ScanViewerView+VerifyTab.swift in Sources */,
 				973DD62B1DD6FC26494B9290 /* ScanViewerView.swift in Sources */,
 				3769DC2D5FD4A5378760F424 /* SceneOverlayGeometryBuilder.swift in Sources */,
 				2BD54FED7878EB3DE9EB73B5 /* Shaders.metal in Sources */,
 				8FEFFCF0B0EFDD3A53DC9A91 /* SharedARCameraState.swift in Sources */,
+				40C20288F07E2C9553085450 /* SonosDesignComponents.swift in Sources */,
 				6EF25438B4433924551666B0 /* StandardizedFieldPickerRow.swift in Sources */,
 				80616DB846F761C6D730FDBB /* ThermalPowerGovernor.swift in Sources */,
 				A57CE76EE695D75BFC6950B0 /* UnifiedBIMObjectListView.swift in Sources */,

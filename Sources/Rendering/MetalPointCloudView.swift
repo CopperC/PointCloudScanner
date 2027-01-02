@@ -7,17 +7,20 @@ public struct MetalPointCloudView: UIViewRepresentable {
     public let callbacks: MetalViewportCallbacks
     public let sharedARCameraState: SharedARCameraState?
     public let preferredFPS: Int
+    public let initialCameraPreset: CameraViewPreset?
 
     public init(
         snapshot: RenderSceneSnapshot,
         callbacks: MetalViewportCallbacks = MetalViewportCallbacks(),
         sharedARCameraState: SharedARCameraState? = nil,
-        preferredFPS: Int = 60
+        preferredFPS: Int = 60,
+        initialCameraPreset: CameraViewPreset? = nil
     ) {
         self.snapshot = snapshot
         self.callbacks = callbacks
         self.sharedARCameraState = sharedARCameraState
         self.preferredFPS = preferredFPS
+        self.initialCameraPreset = initialCameraPreset
     }
 
     public func makeCoordinator() -> Coordinator {
@@ -134,13 +137,22 @@ public struct MetalPointCloudView: UIViewRepresentable {
         } else if coordinator.lastScanRevision != snapshot.scanRevision {
             coordinator.lastScanRevision = snapshot.scanRevision
             renderer.updatePoints(snapshot.points, fitCamera: true)
+            if let preset = initialCameraPreset {
+                let bounds = snapshot.points.isEmpty ? nil : renderer.bounds
+                renderer.camera.setStandardView(preset, bounds: bounds, autoOrtho: preset.isOrthogonalFace)
+                renderer.notifyCameraChanged()
+            }
             needsRedraw = true
         }
 
         if coordinator.lastFitTrigger != snapshot.fitTrigger {
             coordinator.lastFitTrigger = snapshot.fitTrigger
             if !snapshot.points.isEmpty {
-                renderer.camera.fit(bounds: renderer.bounds)
+                if let preset = initialCameraPreset {
+                    renderer.camera.setStandardView(preset, bounds: renderer.bounds, autoOrtho: preset.isOrthogonalFace)
+                } else {
+                    renderer.camera.fit(bounds: renderer.bounds)
+                }
                 renderer.notifyCameraChanged()
                 needsRedraw = true
             }

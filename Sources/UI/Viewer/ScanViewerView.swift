@@ -10,12 +10,13 @@ public struct ScanViewerView: View {
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.colorScheme) private var colorScheme
-    @AppStorage(AppAppearanceTheme.storageKey) private var themeRaw = AppAppearanceTheme.hpsDark.rawValue
+    @AppStorage(AppAppearanceTheme.storageKey) private var themeRaw = AppAppearanceTheme.systemAuto.rawValue
     @AppStorage("pencilPrecisionMode") private var pencilPrecisionMode = true
 
     @State private var selectedTool: ViewerToolTab = .hygiene
     @State private var didSelectInitialTab = false
     @State private var isInspectorSidebarVisible = true
+    @State private var sheetDetent: SonosSheetDetent = .half
     @State private var hygieneState = HygieneTabState()
     @State private var modelState = ModelTabState()
     @State private var verifyState = VerifyTabState()
@@ -30,44 +31,71 @@ public struct ScanViewerView: View {
                 HStack(spacing: 0) {
                     viewportCanvas
                     if isInspectorSidebarVisible {
-                        Divider()
+                        Rectangle()
+                            .fill(tokens.hairline)
+                            .frame(width: 1)
                         inspectorSidebar
-                            .frame(width: min(400, max(280, geo.size.width * 0.36)))
-                            .background(Color(.secondarySystemBackground))
+                            .frame(width: min(400, max(300, geo.size.width * 0.35)))
+                            .background(tokens.sheetBackground)
                     }
                 }
+                .background(tokens.pageBackground)
             } else {
-                VStack(spacing: 0) {
+                ZStack(alignment: .bottom) {
                     viewportCanvas
-                        .frame(maxWidth: geo.size.width)
-                    compactBottomPanel(maxHeight: min(340, max(240, geo.size.height * 0.46)))
-                        .frame(maxWidth: geo.size.width)
-                        .background(Color(.secondarySystemBackground))
+                        .frame(maxWidth: geo.size.width, maxHeight: geo.size.height)
+                    SonosBottomSheetContainer(
+                        detent: $sheetDetent,
+                        containerHeight: geo.size.height,
+                        tokens: tokens
+                    ) {
+                        SonosOperationalHeaderView(
+                            status: currentOperationalStatus,
+                            tokens: tokens,
+                            onNextAction: handleOperationalNextAction
+                        )
+                    } content: {
+                        VStack(spacing: 12) {
+                            WorkflowTabBarView(
+                                selectedTool: $selectedTool,
+                                status: currentOperationalStatus,
+                                showLabels: true,
+                                tokens: tokens
+                            )
+                            toolContent
+                        }
+                    }
                 }
+                .background(tokens.pageBackground)
             }
         }
         .navigationTitle(scan.name)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(tokens.pageBackground, for: .navigationBar)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    themeRaw = activeTheme.nextTheme.rawValue
-                } label: {
-                    Image(systemName: activeTheme.systemImage)
-                }
-                .hoverEffect(.highlight)
-                .accessibilityLabel("Switch Appearance Theme: \(activeTheme.displayName)")
-            }
+            if document.undoController.canUndo || document.undoController.canRedo {
+                ToolbarItem(placement: .topBarTrailing) {
+                    HStack(spacing: 2) {
+                        Button {
+                            document.undo()
+                        } label: {
+                            Image(systemName: "arrow.uturn.backward")
+                                .font(.system(size: 14))
+                        }
+                        .disabled(!document.undoController.canUndo)
+                        .accessibilityLabel(document.undoController.undoActionName.map { "Undo \($0)" } ?? "Undo")
 
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    modalState.isShowingHelpSheet = true
-                } label: {
-                    Image(systemName: "questionmark.circle")
+                        Button {
+                            document.redo()
+                        } label: {
+                            Image(systemName: "arrow.uturn.forward")
+                                .font(.system(size: 14))
+                        }
+                        .disabled(!document.undoController.canRedo)
+                        .accessibilityLabel(document.undoController.redoActionName.map { "Redo \($0)" } ?? "Redo")
+                    }
+                    .foregroundStyle(tokens.primaryInk)
                 }
-                .hoverEffect(.highlight)
-                .accessibilityLabel("Field Help")
-                .keyboardShortcut("/", modifiers: [.command])
             }
 
             if horizontalSizeClass == .regular {
@@ -79,11 +107,78 @@ public struct ScanViewerView: View {
                     } label: {
                         Image(systemName: "sidebar.right")
                             .symbolVariant(isInspectorSidebarVisible ? .fill : .none)
+                            .foregroundStyle(tokens.primaryInk)
                     }
                     .hoverEffect(.highlight)
                     .accessibilityLabel("Toggle Inspector Sidebar")
                     .keyboardShortcut("i", modifiers: [.command])
                 }
+            }
+
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Section("Appearance") {
+                        ForEach(AppAppearanceTheme.allCases) { themeOption in
+                            Button {
+                                themeRaw = themeOption.rawValue
+                            } label: {
+                                Label(
+                                    themeOption.displayName,
+                                    systemImage: activeTheme == themeOption ? "checkmark" : themeOption.systemImage
+                                )
+                            }
+                        }
+                    }
+                    Section("Units") {
+                        Button {
+                            unitSystem = .imperial
+                        } label: {
+                            Label("Imperial (ft / in)", systemImage: unitSystem == .imperial ? "checkmark" : "ruler")
+                        }
+                        Button {
+                            unitSystem = .metric
+                        } label: {
+                            Label("Metric (m / mm)", systemImage: unitSystem == .metric ? "checkmark" : "ruler")
+                        }
+                    }
+                    Section("Capture Tools") {
+                        Button {
+                            modalState.isShowingCRSSheet = true
+                        } label: {
+                            Label("Datum & CRS (\(document.datum.activeSpatialReference.shortBadge))", systemImage: "globe")
+                        }
+                        if !document.activeKeyframes.isEmpty {
+                            Button {
+                                modalState.isShowingKeyframeGallery = true
+                            } label: {
+                                Label("Posed Field Photos (\(document.activeKeyframes.count))", systemImage: "camera.viewfinder")
+                            }
+                        }
+                        Button {
+                            modalState.isShowingTemplatesSheet = true
+                        } label: {
+                            Label("IFC Schema Templates", systemImage: "doc.badge.gearshape")
+                        }
+                        Button {
+                            modalState.isShowingIFCCatalogSheet = true
+                        } label: {
+                            Label("buildingSMART IFC Catalog", systemImage: "books.vertical")
+                        }
+                    }
+                    Divider()
+                    Button {
+                        modalState.isShowingHelpSheet = true
+                    } label: {
+                        Label("Field Help", systemImage: "questionmark.circle")
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(tokens.primaryInk)
+                        .frame(minWidth: 36, minHeight: 36)
+                }
+                .hoverEffect(.highlight)
+                .accessibilityLabel("Viewer Menu")
             }
         }
         .background(iPadKeyboardShortcuts)
@@ -230,68 +325,140 @@ public struct ScanViewerView: View {
     }
 
     private var activeTheme: AppAppearanceTheme {
-        AppAppearanceTheme(rawValue: themeRaw) ?? .hpsDark
+        AppAppearanceTheme(rawValue: themeRaw) ?? .systemAuto
+    }
+
+    private var tokens: SonosThemeTokens {
+        activeTheme.tokens(for: colorScheme)
+    }
+
+    private var primaryRenderSnapshot: RenderSceneSnapshot {
+        ViewerRenderSnapshotBuilder.buildSnapshot(
+            document: document,
+            context: .init(
+                selectedTool: selectedTool,
+                hygiene: hygieneState,
+                model: modelState,
+                verify: verifyState,
+                isPickingControlPoint: modalState.isPickingControlPoint,
+                viewportClearColor: activeTheme.viewportClearColor(systemColorScheme: colorScheme),
+                isDarkViewport: activeTheme.isDarkViewport(systemColorScheme: colorScheme),
+                pencilPrecisionMode: pencilPrecisionMode
+            )
+        )
+    }
+
+    private var primaryCanvasCallbacks: MetalViewportCallbacks {
+        MetalViewportCallbacks(
+            onTapPoint: handleViewportTap(_:),
+            onTapBIMTarget: { tapped in
+                if selectedTool == .model, modelState.interactionMode == .selectEdit, modelState.isMultiSelectMode {
+                    if let tapped {
+                        if modelState.multiSelectedTargets.contains(tapped) {
+                            modelState.multiSelectedTargets.remove(tapped)
+                        } else {
+                            modelState.multiSelectedTargets.insert(tapped)
+                        }
+                    }
+                } else {
+                    document.bim.selectedBIMTarget = tapped
+                }
+            },
+            onProjectionUpdate: { verifyState.projectedLabels = $0 },
+            onCameraEyeChanged: { verifyState.latestCameraEye = $0 },
+            onCameraOrientationChanged: { verifyState.cameraOrientation = $0 },
+            onCropBoxDragged: { updatedBox, activeHandle in
+                hygieneState.applyCropBox(updatedBox)
+                hygieneState.activeCropHandle = activeHandle
+            },
+            onHoveredCropHandleChanged: { hovered in
+                hygieneState.hoveredCropHandle = hovered
+            },
+            onHover3DPoint: { hovered in
+                verifyState.hovered3DPoint = hovered
+            },
+            onPencilSqueeze: { _ in
+                withAnimation(.snappy(duration: 0.18)) {
+                    verifyState.isShowingPencilPalette.toggle()
+                }
+            },
+            onPencilDoubleTap: {
+                toggleQuickRuler()
+            },
+            onContextMenuAction: { action in
+                handleContextMenuAction(action)
+            }
+        )
+    }
+
+    private var viewportModeCornerLabel: String {
+        switch verifyState.inspectViewMode {
+        case .overlay: "3D IFC + Cloud"
+        case .ifcPreview: "3D IFC Preview"
+        case .mesh: "3D Mesh"
+        case .pointCloudOnly: "3D Point Cloud"
+        }
+    }
+
+    private var splitDividerSummary: String {
+        let pts = document.hygiene.activePoints.count.formatted()
+        let status = currentOperationalStatus
+        let bimText = status.bimTotalCount > 0
+            ? "\(status.bimReadyCount)/\(status.bimTotalCount) BIM Ready"
+            : status.stage.shortBadge
+        return "\(pts) PTS • \(bimText)"
     }
 
     private var viewportCanvas: some View {
         let isCompact = horizontalSizeClass != .regular
         let theme = activeTheme
+        let bottomControlInset: CGFloat = isCompact ? 168 : 12
         return ZStack(alignment: .top) {
-            MetalPointCloudView(
-                snapshot: ViewerRenderSnapshotBuilder.buildSnapshot(
-                    document: document,
-                    context: .init(
-                        selectedTool: selectedTool,
-                        hygiene: hygieneState,
-                        model: modelState,
-                        verify: verifyState,
-                        isPickingControlPoint: modalState.isPickingControlPoint,
-                        viewportClearColor: theme.viewportClearColor(systemColorScheme: colorScheme),
-                        isDarkViewport: theme.isDarkViewport(systemColorScheme: colorScheme),
-                        pencilPrecisionMode: pencilPrecisionMode
-                    )
-                ),
-                callbacks: MetalViewportCallbacks(
-                    onTapPoint: handleViewportTap(_:),
-                    onTapBIMTarget: { tapped in
-                        if selectedTool == .model, modelState.interactionMode == .selectEdit, modelState.isMultiSelectMode {
-                            if let tapped {
-                                if modelState.multiSelectedTargets.contains(tapped) {
-                                    modelState.multiSelectedTargets.remove(tapped)
-                                } else {
-                                    modelState.multiSelectedTargets.insert(tapped)
-                                }
-                            }
-                        } else {
-                            document.bim.selectedBIMTarget = tapped
-                        }
-                    },
-                    onProjectionUpdate: { verifyState.projectedLabels = $0 },
-                    onCameraEyeChanged: { verifyState.latestCameraEye = $0 },
-                    onCameraOrientationChanged: { verifyState.cameraOrientation = $0 },
-                    onCropBoxDragged: { updatedBox, activeHandle in
-                        hygieneState.applyCropBox(updatedBox)
-                        hygieneState.activeCropHandle = activeHandle
-                    },
-                    onHoveredCropHandleChanged: { hovered in
-                        hygieneState.hoveredCropHandle = hovered
-                    },
-                    onHover3DPoint: { hovered in
-                        verifyState.hovered3DPoint = hovered
-                    },
-                    onPencilSqueeze: { _ in
-                        withAnimation(.snappy(duration: 0.18)) {
-                            verifyState.isShowingPencilPalette.toggle()
-                        }
-                    },
-                    onPencilDoubleTap: {
-                        toggleQuickRuler()
-                    },
-                    onContextMenuAction: { action in
-                        handleContextMenuAction(action)
+            if verifyState.canvasLayoutMode == .split {
+                VStack(spacing: 0) {
+                    ZStack(alignment: .bottomTrailing) {
+                        MetalPointCloudView(
+                            snapshot: primaryRenderSnapshot,
+                            callbacks: primaryCanvasCallbacks
+                        )
+                        SonosCanvasCornerTag(text: viewportModeCornerLabel, tokens: tokens)
+                            .padding(10)
                     }
-                )
-            )
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                    SonosSplitMetricDivider(text: splitDividerSummary, tokens: tokens)
+
+                    ZStack(alignment: .bottomTrailing) {
+                        MetalPointCloudView(
+                            snapshot: primaryRenderSnapshot,
+                            callbacks: MetalViewportCallbacks(
+                                onTapPoint: handleViewportTap(_:),
+                                onTapBIMTarget: { tapped in
+                                    document.bim.selectedBIMTarget = tapped
+                                }
+                            ),
+                            initialCameraPreset: .top
+                        )
+                        SonosCanvasCornerTag(text: "2D Ortho Plan", tokens: tokens)
+                            .padding(10)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding(.bottom, isCompact ? 156 : 0)
+                }
+            } else {
+                ZStack(alignment: .bottomTrailing) {
+                    MetalPointCloudView(
+                        snapshot: primaryRenderSnapshot,
+                        callbacks: primaryCanvasCallbacks
+                    )
+                    SonosCanvasCornerTag(
+                        text: verifyState.canvasLayoutMode == .twoD ? "2D Ortho Plan" : viewportModeCornerLabel,
+                        tokens: tokens
+                    )
+                    .padding(.trailing, isCompact ? 12 : 112)
+                    .padding(.bottom, bottomControlInset)
+                }
+            }
 
             GeometryReader { geo in
                 ForEach(document.activeMeasurements) { m in
@@ -299,12 +466,12 @@ public struct ScanViewerView: View {
                        pos.x >= 0, pos.x <= geo.size.width,
                        pos.y >= 0, pos.y <= geo.size.height {
                         Text(m.formattedDistance(unitSystem: unitSystem))
-                            .font(.caption2.bold())
-                            .foregroundStyle(.black)
+                            .font(.caption2.bold().monospacedDigit())
+                            .foregroundStyle(tokens.isDark ? Color(white: 0.08) : Color.white)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
-                            .background(Color.yellow, in: Capsule())
-                            .shadow(radius: 2)
+                            .background(tokens.isDark ? Color(white: 0.94) : Color(white: 0.10), in: Capsule())
+                            .shadow(color: .black.opacity(0.22), radius: 2)
                             .position(pos)
                     }
                 }
@@ -368,7 +535,15 @@ public struct ScanViewerView: View {
                         onToggleOrthographic: toggleOrthographicProjection
                     )
                 }
-                .padding(12)
+                .padding(.horizontal, 12)
+                .padding(.bottom, bottomControlInset)
+            }
+        }
+        .onChange(of: verifyState.canvasLayoutMode) { oldMode, newMode in
+            if newMode == .twoD {
+                verifyState.pendingCameraCommand = CameraCommand(kind: .preset(.top, autoOrtho: true))
+            } else if oldMode == .twoD, newMode == .threeD {
+                verifyState.pendingCameraCommand = CameraCommand(kind: .preset(.homeIso, autoOrtho: true))
             }
         }
     }
@@ -389,7 +564,7 @@ public struct ScanViewerView: View {
                 .frame(width: 18, height: 18)
                 .position(hover.screenPoint)
             Circle()
-                .fill(activeTheme.accentColor)
+                .fill(tokens.isDark ? Color.white : Color.black)
                 .frame(width: 4, height: 4)
                 .position(hover.screenPoint)
             Text(labelText)
@@ -404,143 +579,74 @@ public struct ScanViewerView: View {
 
     private var viewportHUD: some View {
         let scan = document.metadata
-        let hudBtnSize: CGFloat = horizontalSizeClass == .regular ? 44 : 36
+        let hudBtnSize: CGFloat = horizontalSizeClass == .regular ? 40 : 36
         return VStack(spacing: 8) {
-            HStack(spacing: 6) {
-                HStack(spacing: 4) {
-                    Label("\(document.hygiene.activePoints.count.formatted())", systemImage: "circle.grid.3x3.fill")
+            ZStack {
+                HStack(spacing: 6) {
                     if horizontalSizeClass == .regular {
-                        Text("•")
-                        Text(scan.dimensionsSummary(unitSystem: unitSystem))
-                    }
-                }
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-                .font(.caption2.monospacedDigit())
-                .padding(.horizontal, 9)
-                .padding(.vertical, 6)
-                .background(.ultraThinMaterial, in: Capsule())
-
-                Spacer(minLength: 4)
-
-                Button {
-                    modalState.isShowingCRSSheet = true
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "globe")
-                        Text(document.datum.activeSpatialReference.shortBadge)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
-                    }
-                    .font(.caption2.bold())
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 6)
-                    .background(
-                        document.datum.activeSpatialReference.isAligned
-                            ? FieldPalette.laserEmerald.opacity(0.28)
-                            : Color(.systemBackground).opacity(0.2),
-                        in: Capsule()
-                    )
-                    .background(.ultraThinMaterial, in: Capsule())
-                    .foregroundStyle(document.datum.activeSpatialReference.isAligned ? FieldPalette.laserEmerald : .primary)
-                }
-                .accessibilityLabel("Open Coordinate Reference System and Datum Alignment")
-
-                if !document.activeKeyframes.isEmpty {
-                    Button {
-                        modalState.isShowingKeyframeGallery = true
-                    } label: {
-                        HStack(spacing: 3) {
-                            Image(systemName: "camera.viewfinder")
-                            Text("\(document.activeKeyframes.count)")
-                                .font(.caption2.bold())
+                        HStack(spacing: 5) {
+                            Image(systemName: "circle.grid.3x3.fill")
+                                .font(.system(size: 10))
+                            Text("\(document.hygiene.activePoints.count.formatted()) pts")
+                                .lineLimit(1)
                         }
-                        .padding(.horizontal, 8)
+                        .font(.system(size: 11, weight: .medium).monospacedDigit())
+                        .foregroundStyle(tokens.primaryInk)
+                        .padding(.horizontal, 10)
                         .padding(.vertical, 6)
-                        .background(.ultraThinMaterial, in: Capsule())
+                        .background(tokens.cardBackground.opacity(0.92), in: Capsule())
+                        .overlay(Capsule().stroke(tokens.hairline, lineWidth: 1))
                     }
-                    .accessibilityLabel("Open posed field photos")
-                }
 
-                if document.undoController.canUndo || document.undoController.canRedo {
-                    HStack(spacing: 2) {
+                    Spacer(minLength: 4)
+
+                    HStack(spacing: 6) {
                         Button {
-                            document.undo()
+                            toggleQuickRuler()
                         } label: {
-                            Image(systemName: "arrow.uturn.backward")
-                                .font(.caption)
+                            Image(systemName: "ruler")
+                                .font(.system(size: 13, weight: .medium))
                                 .frame(width: hudBtnSize, height: hudBtnSize)
-                                .contentShape(Rectangle())
+                                .contentShape(Circle())
+                                .background(
+                                    verifyState.isQuickRulerActive ? FieldPalette.laserCyan : tokens.cardBackground.opacity(0.92),
+                                    in: Circle()
+                                )
+                                .overlay(Circle().stroke(tokens.hairline, lineWidth: 1))
+                                .foregroundStyle(verifyState.isQuickRulerActive ? .black : tokens.primaryInk)
                         }
                         .hoverEffect(.highlight)
-                        .disabled(!document.undoController.canUndo)
-                        .accessibilityLabel(
-                            document.undoController.undoActionName.map { "Undo \($0)" } ?? "Undo"
-                        )
+                        .accessibilityLabel("Toggle Quick 3D Ruler")
 
-                        Button {
-                            document.redo()
-                        } label: {
-                            Image(systemName: "arrow.uturn.forward")
-                                .font(.caption)
-                                .frame(width: hudBtnSize, height: hudBtnSize)
-                                .contentShape(Rectangle())
+                        if horizontalSizeClass == .regular {
+                            Button {
+                                withAnimation(.snappy(duration: 0.18)) {
+                                    verifyState.isShowingPencilPalette.toggle()
+                                }
+                            } label: {
+                                Image(systemName: "applepencil.tip")
+                                    .font(.system(size: 13, weight: .medium))
+                                    .frame(width: hudBtnSize, height: hudBtnSize)
+                                    .contentShape(Circle())
+                                    .background(
+                                        verifyState.isShowingPencilPalette ? tokens.primaryFill : tokens.cardBackground.opacity(0.92),
+                                        in: Circle()
+                                    )
+                                    .overlay(Circle().stroke(tokens.hairline, lineWidth: 1))
+                                    .foregroundStyle(verifyState.isShowingPencilPalette ? tokens.primaryFillText : tokens.primaryInk)
+                            }
+                            .hoverEffect(.highlight)
+                            .accessibilityLabel("Toggle Apple Pencil Quick Palette")
                         }
-                        .hoverEffect(.highlight)
-                        .disabled(!document.undoController.canRedo)
-                        .accessibilityLabel(
-                            document.undoController.redoActionName.map { "Redo \($0)" } ?? "Redo"
-                        )
                     }
-                    .background(.ultraThinMaterial, in: Capsule())
                 }
 
-                Button {
-                    toggleQuickRuler()
-                } label: {
-                    Image(systemName: "ruler")
-                        .font(.caption)
-                        .frame(width: hudBtnSize, height: hudBtnSize)
-                        .contentShape(Circle())
-                        .background(verifyState.isQuickRulerActive ? FieldPalette.laserCyan : Color.clear, in: Circle())
-                        .background(.ultraThinMaterial, in: Circle())
-                        .foregroundStyle(verifyState.isQuickRulerActive ? .black : .primary)
-                }
-                .hoverEffect(.highlight)
-                .accessibilityLabel("Toggle Quick 3D Ruler")
-
-                if horizontalSizeClass == .regular {
-                    Button {
-                        withAnimation(.snappy(duration: 0.18)) {
-                            verifyState.isShowingPencilPalette.toggle()
-                        }
-                    } label: {
-                        Image(systemName: "applepencil.tip")
-                            .font(.caption)
-                            .frame(width: hudBtnSize, height: hudBtnSize)
-                            .contentShape(Circle())
-                            .background(
-                                (verifyState.isShowingPencilPalette || pencilPrecisionMode) ? activeTheme.accentColor.opacity(verifyState.isShowingPencilPalette ? 0.95 : 0.22) : Color.clear,
-                                in: Circle()
-                            )
-                            .background(.ultraThinMaterial, in: Circle())
-                            .foregroundStyle(verifyState.isShowingPencilPalette ? activeTheme.accentForegroundColor : (pencilPrecisionMode ? activeTheme.accentColor : .primary))
-                    }
-                    .hoverEffect(.highlight)
-                    .accessibilityLabel("Toggle Apple Pencil Quick Palette")
-                }
-
-                Button {
-                    sendHomeFitCommand()
-                } label: {
-                    Image(systemName: "arrow.up.left.and.down.right.magnifyingglass")
-                        .font(.caption)
-                        .frame(width: hudBtnSize, height: hudBtnSize)
-                        .contentShape(Circle())
-                        .background(.ultraThinMaterial, in: Circle())
-                }
-                .hoverEffect(.highlight)
-                .accessibilityLabel("Fit camera to scan")
+                SonosSegmentedPill(
+                    items: ViewerCanvasLayoutMode.allCases,
+                    selection: $verifyState.canvasLayoutMode,
+                    title: { $0.rawValue },
+                    tokens: tokens
+                )
             }
 
             if modalState.isPickingControlPoint {
@@ -616,19 +722,20 @@ public struct ScanViewerView: View {
                             .font(.caption2.bold())
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
-                            .background(activeTheme.accentColor, in: Capsule())
-                            .foregroundStyle(activeTheme.accentForegroundColor)
+                            .background(tokens.primaryFill, in: Capsule())
+                            .foregroundStyle(tokens.primaryFillText)
                     }
                     Button {
                         document.bim.selectedBIMTarget = nil
                     } label: {
                         Image(systemName: "xmark.circle.fill")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(tokens.secondaryInk)
                     }
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 7)
-                .background(.ultraThinMaterial, in: Capsule())
+                .background(tokens.cardBackground.opacity(0.95), in: Capsule())
+                .overlay(Capsule().stroke(tokens.hairline, lineWidth: 1))
             }
         }
         .padding(12)
@@ -654,53 +761,29 @@ public struct ScanViewerView: View {
     private var inspectorSidebar: some View {
         let opStatus = currentOperationalStatus
         return VStack(spacing: 0) {
-            VStack(spacing: 8) {
+            VStack(spacing: 12) {
+                SonosOperationalHeaderView(
+                    status: opStatus,
+                    tokens: tokens,
+                    onNextAction: handleOperationalNextAction
+                )
                 WorkflowTabBarView(
                     selectedTool: $selectedTool,
                     status: opStatus,
-                    showLabels: false
-                )
-                OperationalStatusStripView(
-                    status: opStatus,
-                    onNextAction: handleOperationalNextAction
+                    showLabels: false,
+                    tokens: tokens
                 )
             }
-            .padding(10)
+            .padding(14)
 
-            Divider()
+            Rectangle()
+                .fill(tokens.hairline)
+                .frame(height: 1)
 
             ScrollView {
                 toolContent
                     .padding(14)
             }
-        }
-    }
-
-    private func compactBottomPanel(maxHeight: CGFloat) -> some View {
-        let opStatus = currentOperationalStatus
-        return VStack(spacing: 0) {
-            VStack(spacing: 6) {
-                WorkflowTabBarView(
-                    selectedTool: $selectedTool,
-                    status: opStatus,
-                    showLabels: true
-                )
-                OperationalStatusStripView(
-                    status: opStatus,
-                    onNextAction: handleOperationalNextAction
-                )
-            }
-            .padding(.horizontal, 10)
-            .padding(.top, 8)
-            .padding(.bottom, 6)
-
-            ScrollView {
-                toolContent
-                    .padding(.horizontal, 14)
-                    .padding(.bottom, 16)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .frame(maxHeight: maxHeight)
         }
     }
 

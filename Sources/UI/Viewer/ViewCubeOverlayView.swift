@@ -12,7 +12,12 @@ struct ViewCubeOverlayView: View {
     let onOrbitDelta: (Float, Float) -> Void
     let onToggleOrthographic: () -> Void
 
+    @Environment(\.colorScheme) private var colorScheme
     @State private var lastDragLocation: CGPoint?
+
+    private var tokens: SonosThemeTokens {
+        activeTheme.tokens(for: colorScheme)
+    }
 
     var body: some View {
         if isCompact {
@@ -68,10 +73,10 @@ struct ViewCubeOverlayView: View {
             .buttonStyle(.plain)
             .padding(.horizontal, 4)
             .padding(.vertical, 2)
-            .background(.ultraThinMaterial, in: Capsule())
+            .background(tokens.cardBackground.opacity(0.92), in: Capsule())
             .overlay(
                 Capsule()
-                    .stroke(Color.primary.opacity(0.14), lineWidth: 0.75)
+                    .stroke(tokens.hairline, lineWidth: 1)
             )
         }
     }
@@ -102,18 +107,18 @@ struct ViewCubeOverlayView: View {
                 ZStack(alignment: .topTrailing) {
                     interactiveCubeCanvas(size: 44, showFaceLabels: false)
                         .frame(width: 44, height: 44)
-                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
+                        .background(tokens.cardBackground.opacity(0.92), in: RoundedRectangle(cornerRadius: 12))
                         .overlay(
                             RoundedRectangle(cornerRadius: 12)
                                 .stroke(
-                                    orientation.isOrthographic ? activeTheme.accentColor : Color.primary.opacity(0.16),
-                                    lineWidth: orientation.isOrthographic ? 1.5 : 0.75
+                                    orientation.isOrthographic ? tokens.accent : tokens.hairline,
+                                    lineWidth: orientation.isOrthographic ? 1.5 : 1
                                 )
                         )
 
                     if orientation.isOrthographic {
                         Circle()
-                            .fill(activeTheme.accentColor)
+                            .fill(tokens.accent)
                             .frame(width: 8, height: 8)
                             .offset(x: 2, y: -2)
                     }
@@ -140,10 +145,10 @@ struct ViewCubeOverlayView: View {
                 Image(systemName: "house.fill")
                     .font(.system(size: 14, weight: .semibold))
                     .frame(width: 44, height: 44)
-                    .background(.ultraThinMaterial, in: Circle())
+                    .background(tokens.cardBackground.opacity(0.92), in: Circle())
                     .overlay(
                         Circle()
-                            .stroke(Color.primary.opacity(0.16), lineWidth: 0.75)
+                            .stroke(tokens.hairline, lineWidth: 1)
                     )
             }
             .buttonStyle(.plain)
@@ -155,17 +160,17 @@ struct ViewCubeOverlayView: View {
         let radius = size * 0.44
         let baseNorthAngle = orientation.yaw + Float(trueNorthAzimuthDegrees * .pi / 180.0)
         let cardinals: [(String, Float, Color)] = [
-            ("N", 0, activeTheme.accentColor),
-            ("E", .pi * 0.5, .secondary),
-            ("S", .pi, .secondary),
-            ("W", -.pi * 0.5, .secondary),
+            ("N", 0, tokens.accent),
+            ("E", .pi * 0.5, tokens.secondaryInk),
+            ("S", .pi, tokens.secondaryInk),
+            ("W", -.pi * 0.5, tokens.secondaryInk),
         ]
 
         return ZStack {
             Circle()
-                .fill(.ultraThinMaterial)
+                .fill(tokens.cardBackground.opacity(0.92))
             Circle()
-                .stroke(Color.primary.opacity(0.18), lineWidth: 1)
+                .stroke(tokens.hairline, lineWidth: 1)
 
             ForEach(cardinals, id: \.0) { label, offsetRad, color in
                 let angle = baseNorthAngle + offsetRad
@@ -187,7 +192,7 @@ struct ViewCubeOverlayView: View {
                 orientation: orientation,
                 canvasSize: canvasSize
             )
-            let isDark = activeTheme != .daylightHighContrast
+            let isDark = tokens.isDark
             for face in faces {
                 var path = Path()
                 path.move(to: face.corners[0])
@@ -198,21 +203,21 @@ struct ViewCubeOverlayView: View {
 
                 let shade = Double(max(0.35, min(1.0, 0.55 + face.viewNormalZ * 0.45)))
                 let fillColor = if isDark {
-                    Color(red: 0.10 * shade + 0.04, green: 0.12 * shade + 0.05, blue: 0.16 * shade + 0.06, opacity: 0.94)
+                    Color(red: 0.10 * shade + 0.04, green: 0.11 * shade + 0.045, blue: 0.13 * shade + 0.055, opacity: 0.96)
                 } else {
-                    Color(red: 0.80 * shade + 0.14, green: 0.83 * shade + 0.12, blue: 0.88 * shade + 0.10, opacity: 0.94)
+                    Color(red: 0.85 * shade + 0.12, green: 0.85 * shade + 0.12, blue: 0.86 * shade + 0.12, opacity: 0.96)
                 }
                 context.fill(path, with: .color(fillColor))
 
                 let borderColor = face.viewNormalZ > 0.75
-                    ? activeTheme.accentColor
-                    : (isDark ? Color.white.opacity(0.32) : Color.black.opacity(0.28))
+                    ? tokens.accent
+                    : (isDark ? Color.white.opacity(0.28) : Color.black.opacity(0.24))
                 context.stroke(path, with: .color(borderColor), lineWidth: face.viewNormalZ > 0.75 ? 1.5 : 1.0)
 
                 if showFaceLabels, face.viewNormalZ > 0.15 {
                     let text = Text(face.preset.shortLabel)
                         .font(.system(size: 8.5, weight: .bold, design: .monospaced))
-                        .foregroundStyle(face.viewNormalZ > 0.75 ? activeTheme.accentColor : Color.primary.opacity(0.85))
+                        .foregroundStyle(face.viewNormalZ > 0.75 ? tokens.accent : tokens.primaryInk.opacity(0.85))
                     context.draw(text, at: face.center, anchor: .center)
                 }
             }

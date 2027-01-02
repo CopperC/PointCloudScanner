@@ -6,9 +6,10 @@ struct WorkflowTabBarView: View {
     @Binding var selectedTool: ViewerToolTab
     let status: ScanOperationalStatus
     let showLabels: Bool
+    var tokens: SonosThemeTokens = .light
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 3) {
             ForEach(ViewerToolTab.allCases) { tab in
                 let isSelected = selectedTool == tab
                 let tabState = status.state(for: tab)
@@ -26,31 +27,40 @@ struct WorkflowTabBarView: View {
                         }
                         if showLabels {
                             Text(tab.rawValue)
-                                .font(.system(size: 10, weight: isSelected ? .bold : .medium))
+                                .font(.system(size: 10, weight: isSelected ? .semibold : .medium))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.75)
                         }
                     }
                     .frame(maxWidth: .infinity, minHeight: 44)
-                    .padding(.vertical, 4)
-                    .padding(.horizontal, 4)
+                    .padding(.vertical, 3)
+                    .padding(.horizontal, 3)
                     .background(
-                        isSelected ? Color.accentColor.opacity(0.18) : Color.clear,
-                        in: RoundedRectangle(cornerRadius: 8)
+                        isSelected
+                            ? (tokens.isDark ? tokens.accent.opacity(0.18) : tokens.cardBackground)
+                            : Color.clear,
+                        in: RoundedRectangle(cornerRadius: 9, style: .continuous)
                     )
                     .overlay(
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(isSelected ? Color.accentColor.opacity(0.5) : Color.clear, lineWidth: 1)
+                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                            .stroke(
+                                isSelected ? (tokens.isDark ? tokens.accent.opacity(0.55) : tokens.hairline) : Color.clear,
+                                lineWidth: 1
+                            )
                     )
-                    .foregroundStyle(isSelected ? Color.accentColor : .primary)
+                    .foregroundStyle(isSelected ? (tokens.isDark ? tokens.accent : tokens.primaryInk) : tokens.secondaryInk)
                 }
                 .buttonStyle(.plain)
                 .hoverEffect(.highlight)
                 .accessibilityLabel("\(tab.rawValue) — \(tabState?.summary ?? "")")
             }
         }
-        .padding(4)
-        .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+        .padding(3)
+        .background(tokens.pageBackground, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .stroke(tokens.hairline, lineWidth: 1)
+        )
     }
 
     @ViewBuilder
@@ -74,71 +84,95 @@ struct WorkflowTabBarView: View {
                 .frame(width: 6, height: 6)
         case .pending:
             Circle()
-                .fill(Color.secondary.opacity(0.35))
+                .fill(tokens.tertiaryInk.opacity(0.45))
                 .frame(width: 5, height: 5)
         }
+    }
+}
+
+/// Sonos-style inspector header: status dot + bold summary + tabular readiness +
+/// full-width high-contrast primary action pill (`#111111` in Daylight, `#F59E0B` in Night HPS).
+struct SonosOperationalHeaderView: View {
+    let status: ScanOperationalStatus
+    let tokens: SonosThemeTokens
+    let onNextAction: (RecommendedNextAction) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Circle()
+                    .fill(statusDotColor)
+                    .frame(width: 8, height: 8)
+
+                if let op = status.activeOperationLabel {
+                    HStack(spacing: 6) {
+                        ProgressView()
+                            .scaleEffect(0.62)
+                        Text(op)
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(tokens.primaryInk)
+                            .lineLimit(1)
+                    }
+                } else {
+                    Text(status.stage.shortBadge)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(tokens.primaryInk)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 8)
+
+                Text(readinessText)
+                    .font(.system(size: 12.5, weight: .medium).monospacedDigit())
+                    .foregroundStyle(tokens.secondaryInk)
+                    .lineLimit(1)
+            }
+
+            Button {
+                onNextAction(status.nextAction)
+            } label: {
+                Label(status.nextAction.title, systemImage: status.nextAction.systemImage)
+            }
+            .buttonStyle(SonosPrimaryButtonStyle(tokens: tokens))
+            .hoverEffect(.lift)
+        }
+    }
+
+    private var statusDotColor: Color {
+        if status.activeOperationLabel != nil {
+            return FieldPalette.laserCyan
+        }
+        if status.bimTotalCount > 0, status.bimReadyCount == status.bimTotalCount {
+            return FieldPalette.laserEmerald
+        }
+        switch status.stage {
+        case .envelopeOnly:
+            return tokens.accent
+        case .envelopePlusMEP, .lidarCloud:
+            return FieldPalette.laserEmerald
+        case .imported, .demo:
+            return tokens.secondaryInk
+        }
+    }
+
+    private var readinessText: String {
+        guard status.bimTotalCount > 0 else { return "No IFC Yet" }
+        let pct = Int((Double(status.bimReadyCount) / Double(status.bimTotalCount) * 100.0).rounded())
+        return "\(pct)% BIM Ready"
     }
 }
 
 /// One-line operational status ribbon pairing capture stage, live background activity,
 /// BIM readiness, and a 1-tap contextual next-action pill.
 struct OperationalStatusStripView: View {
-    @AppStorage(AppAppearanceTheme.storageKey) private var themeRaw = AppAppearanceTheme.hpsDark.rawValue
+    @AppStorage(AppAppearanceTheme.storageKey) private var themeRaw = AppAppearanceTheme.systemAuto.rawValue
+    @Environment(\.colorScheme) private var colorScheme
     let status: ScanOperationalStatus
     let onNextAction: (RecommendedNextAction) -> Void
 
     var body: some View {
-        let activeTheme = AppAppearanceTheme(rawValue: themeRaw) ?? .hpsDark
-        HStack(spacing: 6) {
-            Text(status.stage.shortBadge)
-                .font(.system(size: 10, weight: .bold))
-                .padding(.horizontal, 7)
-                .padding(.vertical, 3)
-                .background(stageColor.opacity(0.18), in: Capsule())
-                .foregroundStyle(stageColor)
-                .lineLimit(1)
-
-            if let op = status.activeOperationLabel {
-                HStack(spacing: 4) {
-                    ProgressView()
-                        .scaleEffect(0.55)
-                    Text(op)
-                        .font(.system(size: 10, weight: .semibold))
-                        .lineLimit(1)
-                }
-                .foregroundStyle(FieldPalette.laserCyan)
-            } else {
-                Text("\(status.bimReadyCount)/\(status.bimTotalCount) BIM Ready")
-                    .font(.system(size: 10, weight: .medium).monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-
-            Spacer(minLength: 4)
-
-            Button {
-                onNextAction(status.nextAction)
-            } label: {
-                Label(status.nextAction.title, systemImage: status.nextAction.systemImage)
-                    .font(.system(size: 10, weight: .bold))
-                    .lineLimit(1)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(activeTheme.accentColor, in: Capsule())
-                    .foregroundStyle(activeTheme.accentForegroundColor)
-            }
-            .buttonStyle(.plain)
-            .hoverEffect(.highlight)
-        }
-    }
-
-    private var stageColor: Color {
-        switch status.stage {
-        case .envelopeOnly: .purple
-        case .envelopePlusMEP: .teal
-        case .lidarCloud: .green
-        case .imported: .indigo
-        case .demo: .blue
-        }
+        let activeTheme = AppAppearanceTheme(rawValue: themeRaw) ?? .systemAuto
+        let tokens = activeTheme.tokens(for: colorScheme)
+        SonosOperationalHeaderView(status: status, tokens: tokens, onNextAction: onNextAction)
     }
 }

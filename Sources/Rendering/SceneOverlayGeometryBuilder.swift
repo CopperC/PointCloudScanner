@@ -21,8 +21,8 @@ enum SceneOverlayGeometryBuilder {
     static func buildFloorGrid(halfExtent: Int = 5, isDarkViewport: Bool = true) -> [OverlayLineVertex] {
         var lines: [OverlayLineVertex] = []
         let y: Float = -0.01
-        let axisColor: (UInt8, UInt8, UInt8, UInt8) = isDarkViewport ? (110, 125, 150, 130) : (64, 78, 98, 165)
-        let minorColor: (UInt8, UInt8, UInt8, UInt8) = isDarkViewport ? (75, 85, 102, 70) : (105, 120, 140, 88)
+        let axisColor: (UInt8, UInt8, UInt8, UInt8) = isDarkViewport ? (86, 94, 108, 115) : (148, 154, 164, 95)
+        let minorColor: (UInt8, UInt8, UInt8, UInt8) = isDarkViewport ? (58, 64, 76, 62) : (186, 192, 200, 52)
         for i in -halfExtent ... halfExtent {
             let f = Float(i)
             let c = i == 0 ? axisColor : minorColor
@@ -50,10 +50,11 @@ enum SceneOverlayGeometryBuilder {
             )
         }
 
+        let measureTickColor: (UInt8, UInt8, UInt8, UInt8) = scene.isDarkViewport ? (235, 240, 248, 255) : (26, 30, 36, 255)
         for m in scene.measurements {
-            appendSegment(from: m.start, to: m.end, color: (255, 214, 10, 255), to: &lines)
-            appendCrosshair(at: m.start, radius: 0.045, color: (255, 149, 0, 255), to: &lines)
-            appendCrosshair(at: m.end, radius: 0.045, color: (255, 149, 0, 255), to: &lines)
+            appendSegment(from: m.start, to: m.end, color: (36, 166, 224, 255), to: &lines)
+            appendCrosshair(at: m.start, radius: 0.045, color: measureTickColor, to: &lines)
+            appendCrosshair(at: m.end, radius: 0.045, color: measureTickColor, to: &lines)
         }
 
         if let pending = scene.pendingMeasurementStart {
@@ -108,7 +109,7 @@ enum SceneOverlayGeometryBuilder {
                 appendCrosshair(at: pt, radius: 0.06, color: (64, 240, 255, 255), to: &lines)
             }
             for pt in plane.primaryAuxPickedPoints {
-                appendCrosshair(at: pt, radius: 0.065, color: (255, 196, 48, 255), to: &lines)
+                appendCrosshair(at: pt, radius: 0.065, color: (116, 160, 255, 255), to: &lines)
             }
             for pt in plane.secondaryAuxPickedPoints {
                 appendCrosshair(at: pt, radius: 0.065, color: (244, 92, 198, 255), to: &lines)
@@ -238,7 +239,7 @@ enum SceneOverlayGeometryBuilder {
                     }
                     let qMin = summary.worldQuadCorners(atNormalOffset: minOff, fallbackBounds: group.bounds)
                     let qMax = summary.worldQuadCorners(atNormalOffset: maxOff, fallbackBounds: group.bounds)
-                    let prismColor: (UInt8, UInt8, UInt8, UInt8) = isSelected ? (255, 198, 64, 225) : (c.x, c.y, c.z, 155)
+                    let prismColor: (UInt8, UInt8, UInt8, UInt8) = isSelected ? (64, 200, 245, 225) : (c.x, c.y, c.z, 155)
                     if abs(minOff) > 0.005 {
                         appendQuadOutline(qMin, color: prismColor, dashed: !isIFCPreviewOnly, to: &lines)
                     }
@@ -275,12 +276,12 @@ enum SceneOverlayGeometryBuilder {
         if visibility.showPrimaryAP, plane.coreThicknessMeters > 1e-4 {
             let q1 = plane.quadCorners(atOffset: plane.ap1Offset)
             let q2 = plane.quadCorners(atOffset: plane.ap2Offset)
-            appendQuadFill(q1, color: (255, 184, 28, 38), to: &triangles)
-            appendQuadFill(q2, color: (255, 184, 28, 38), to: &triangles)
-            appendQuadOutline(q1, color: (255, 196, 48, 235), dashed: false, to: &lines)
-            appendQuadOutline(q2, color: (255, 196, 48, 235), dashed: false, to: &lines)
+            appendQuadFill(q1, color: (116, 160, 255, 36), to: &triangles)
+            appendQuadFill(q2, color: (116, 160, 255, 36), to: &triangles)
+            appendQuadOutline(q1, color: (116, 160, 255, 230), dashed: false, to: &lines)
+            appendQuadOutline(q2, color: (116, 160, 255, 230), dashed: false, to: &lines)
             for i in 0 ..< 4 {
-                appendSegment(from: q1[i], to: q2[i], color: (255, 196, 48, 175), to: &lines)
+                appendSegment(from: q1[i], to: q2[i], color: (116, 160, 255, 175), to: &lines)
             }
         }
 
@@ -522,7 +523,7 @@ enum SceneOverlayGeometryBuilder {
             let tip = faceCenter + handle.outwardNormal * stem
             let r = CropBoxGripMath.gripRadius(for: box, isHighlighted: isHighlighted)
             let color: (UInt8, UInt8, UInt8, UInt8) = isHighlighted
-                ? (255, 179, 0, 255)
+                ? (34, 211, 238, 255)
                 : handle.baseColorRGBA
             let fillColor: (UInt8, UInt8, UInt8, UInt8) = (color.0, color.1, color.2, isHighlighted ? 235 : 185)
 
@@ -537,8 +538,8 @@ enum SceneOverlayGeometryBuilder {
 
             if isHighlighted {
                 let quad = handle.faceQuadCorners(in: box)
-                appendQuadFill(quad, color: (255, 179, 0, 42), to: &triangles)
-                appendQuadOutline(quad, color: (255, 179, 0, 245), dashed: false, to: &lines)
+                appendQuadFill(quad, color: (34, 211, 238, 42), to: &triangles)
+                appendQuadOutline(quad, color: (34, 211, 238, 245), dashed: false, to: &lines)
             }
         }
     }

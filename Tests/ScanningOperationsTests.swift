@@ -317,4 +317,61 @@ final class ScanningOperationsTests: XCTestCase {
         XCTAssertTrue(offload.isOverCaptureEnabled)
         XCTAssertFalse(offload.respectsOnDeviceImageLimit)
     }
+
+    func testCaptureFinalizationStateLifecycleAndHandoffSummary() {
+        var steps = CaptureFinalizationState.initialSteps(for: .roomPlanPass, roomElementCount: 15)
+        XCTAssertEqual(steps.count, 3)
+        XCTAssertEqual(steps[0].status, .active)
+        XCTAssertEqual(steps[1].status, .pending)
+        XCTAssertTrue(steps[1].title.contains("15"))
+
+        steps = CaptureFinalizationState.updatingStep(steps, id: "worldmap", status: .completed, detail: "Locked (1.2 MB)")
+        XCTAssertEqual(steps[0].status, .completed)
+        XCTAssertEqual(steps[0].detail, "Locked (1.2 MB)")
+
+        let processing = CaptureFinalizationPhase.processing(mode: .roomPlanPass, startedAt: Date(), steps: steps, canSkipBeautify: false)
+        XCTAssertTrue(processing.isPresented)
+        XCTAssertFalse(CaptureFinalizationPhase.idle.isPresented)
+
+        let summary = CaptureFinalizationSummary(
+            mode: .roomPlanPass,
+            wallCount: 6,
+            openingCount: 3,
+            fixtureCount: 6,
+            pointCount: 14500,
+            worldMapBytes: 1_250_000,
+            elapsedSeconds: 2.8
+        )
+        XCTAssertTrue(summary.hasWorldMap)
+        let handoff = CaptureFinalizationPhase.readyForHandoff(summary: summary, steps: steps)
+        XCTAssertTrue(handoff.isPresented)
+
+        let noMapSummary = CaptureFinalizationSummary(mode: .roomPlanPass, worldMapBytes: 0)
+        XCTAssertFalse(noMapSummary.hasWorldMap)
+    }
+
+    @MainActor
+    func testLiDARCaptureManagerStopCaptureSimulatedProducesHandoffState() {
+        let manager = LiDARCaptureManager()
+        XCTAssertEqual(manager.finalizationPhase, .idle)
+
+        let done = expectation(description: "stopCapture completes")
+        manager.stopCapture { points in
+            XCTAssertTrue(points.isEmpty)
+            done.fulfill()
+        }
+        wait(for: [done], timeout: 2.0)
+
+        if case let .failed(mode, _) = manager.finalizationPhase {
+            XCTAssertEqual(mode, .lidarCloud)
+        } else {
+            XCTFail("Expected .failed phase when stopping simulated capture with 0 points, got \(manager.finalizationPhase)")
+        }
+
+        manager.dismissFinalization()
+        XCTAssertEqual(manager.finalizationPhase, .idle)
+
+        manager.reset()
+        XCTAssertEqual(manager.finalizationPhase, .idle)
+    }
 }

@@ -47,6 +47,20 @@ enum InspectViewMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+enum ViewerCanvasLayoutMode: String, CaseIterable, Identifiable {
+    case threeD = "3D"
+    case split = "Split"
+    case twoD = "2D"
+
+    var id: String { rawValue }
+}
+
+enum SonosSheetDetent: CaseIterable, Equatable {
+    case peek
+    case half
+    case expanded
+}
+
 enum RelateInteractionMode: String, CaseIterable, Identifiable {
     case selectEdit = "Select / Edit"
     case createNew = "Create New"
@@ -154,6 +168,7 @@ struct ModelTabState {
 struct VerifyTabState {
     var subMode: VerifySubMode = .preview
     var inspectViewMode: InspectViewMode = .overlay
+    var canvasLayoutMode: ViewerCanvasLayoutMode = .threeD
     var isQuickRulerActive = false
     var colorMode: PointColorMode = .rgb
     var pointDeviations: [UInt8] = []

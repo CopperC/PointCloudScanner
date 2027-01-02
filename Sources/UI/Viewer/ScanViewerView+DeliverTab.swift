@@ -69,7 +69,7 @@ struct DeliverTabInspectorView: View {
                     .buttonStyle(.bordered)
                 }
                 .padding(10)
-                .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+                .sonosInspectorCard(cornerRadius: 12)
             }
 
             if let exportError = state.exportError {
@@ -144,7 +144,7 @@ struct DeliverTabInspectorView: View {
                 }
             }
             .padding(10)
-            .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+            .sonosInspectorCard(cornerRadius: 12)
 
             Divider()
 
