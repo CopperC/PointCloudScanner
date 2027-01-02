@@ -144,8 +144,8 @@
     "semantic_hash": ""
   },
   "Sources/Resources/help_index.json": {
-    "mtime": 1798872088.9219494,
-    "seen": 1798872256.273509,
+    "mtime": 1798873338.7540982,
+    "seen": 1798873632.882955,
     "ast_hash": "c29f80981637435cf34f57ef2c561900",
     "semantic_hash": ""
   },
@@ -240,9 +240,9 @@
     "semantic_hash": ""
   },
   "Sources/UI/Viewer/ScanViewerView+ModelTab.swift": {
-    "mtime": 1798872075.0886173,
-    "seen": 1798872256.2735329,
-    "ast_hash": "1d4924bab52c86dd22d6703ec5c5e330",
+    "mtime": 1798873291.1909811,
+    "seen": 1798873632.8829792,
+    "ast_hash": "764c988a19852dc262b684890c809e16",
     "semantic_hash": ""
   },
   "Sources/UI/Viewer/ScanViewerView+VerifyTab.swift": {
@@ -252,9 +252,9 @@
     "semantic_hash": ""
   },
   "Sources/UI/Viewer/ScanViewerView.swift": {
-    "mtime": 1798869507.2144063,
-    "seen": 1798869737.045345,
-    "ast_hash": "0a26516fd224d8c0339fe02db7945475",
+    "mtime": 1798873291.201055,
+    "seen": 1798873632.8829818,
+    "ast_hash": "43da19a4acfb391c9ce7a6d4f0b2380b",
     "semantic_hash": ""
   },
   "Sources/Upload/ScanUploadPipeline.swift": {
@@ -300,20 +300,20 @@
     "semantic_hash": ""
   },
   "docs/appendices/sbom/SBOM.cdx.json": {
-    "mtime": 1798872089.6333144,
-    "seen": 1798872256.2735481,
-    "ast_hash": "5b7d502a593562934964039d60653fed",
+    "mtime": 1798873615.7318547,
+    "seen": 1798873632.882994,
+    "ast_hash": "bc21d5d9dec8627c0c9fd3aa3847d1f9",
     "semantic_hash": ""
   },
   "docs/appendices/sbom/SBOM.spdx.json": {
-    "mtime": 1798872089.633992,
-    "seen": 1798872256.2735481,
-    "ast_hash": "b8cf6f208aa061f876743449e04dfff6",
+    "mtime": 1798873615.7323992,
+    "seen": 1798873632.882995,
+    "ast_hash": "1029dbcb08e11908b836e8e8a858658f",
     "semantic_hash": ""
   },
   "docs/help/help_index.json": {
-    "mtime": 1798872088.9213967,
-    "seen": 1798872256.273549,
+    "mtime": 1798873338.7532008,
+    "seen": 1798873632.882995,
     "ast_hash": "c29f80981637435cf34f57ef2c561900",
     "semantic_hash": ""
   },
@@ -372,9 +372,9 @@
     "semantic_hash": ""
   },
   "docs/appendices/SBOM_APPENDIX.md": {
-    "mtime": 1798872089.6341166,
-    "seen": 1798872256.273559,
-    "ast_hash": "334e420a55258d02017e6fde8638f29d",
+    "mtime": 1798873615.732573,
+    "seen": 1798873632.883005,
+    "ast_hash": "897dc0278224ee93d69ea102a1b7eabe",
     "semantic_hash": ""
   },
   "docs/help/00-getting-started.md": {
@@ -714,9 +714,9 @@
     "semantic_hash": ""
   },
   "Sources/Rendering/SceneOverlayGeometryBuilder.swift": {
-    "mtime": 1798871278.803584,
-    "seen": 1798871712.8978581,
-    "ast_hash": "624335e3a9ebf73ac9cd264b7850f275",
+    "mtime": 1798873306.2095056,
+    "seen": 1798873632.882953,
+    "ast_hash": "98050c0eb92b3f45bfe3600faa6fc393",
     "semantic_hash": ""
   },
   "Sources/UI/Viewer/ScanViewerView+RenderSnapshot.swift": {
