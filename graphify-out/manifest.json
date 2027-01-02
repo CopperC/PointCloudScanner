@@ -144,8 +144,8 @@
     "semantic_hash": ""
   },
   "Sources/Resources/help_index.json": {
-    "mtime": 1798873338.7540982,
-    "seen": 1798873632.882955,
+    "mtime": 1798874330.8470204,
+    "seen": 1798874540.36554,
     "ast_hash": "c29f80981637435cf34f57ef2c561900",
     "semantic_hash": ""
   },
@@ -192,9 +192,9 @@
     "semantic_hash": ""
   },
   "Sources/UI/Viewer/BIMElementInspectorSheet.swift": {
-    "mtime": 1798872019.8587136,
-    "seen": 1798872256.273524,
-    "ast_hash": "53224a592402223ac14ecaa4b6d39c34",
+    "mtime": 1798874279.8770487,
+    "seen": 1798874540.365556,
+    "ast_hash": "411476fda8b16a66a6e86db79bd1140c",
     "semantic_hash": ""
   },
   "Sources/UI/Viewer/BulkBIMElementInspectorSheet.swift": {
@@ -252,9 +252,9 @@
     "semantic_hash": ""
   },
   "Sources/UI/Viewer/ScanViewerView.swift": {
-    "mtime": 1798873291.201055,
-    "seen": 1798873632.8829818,
-    "ast_hash": "43da19a4acfb391c9ce7a6d4f0b2380b",
+    "mtime": 1798874279.8957882,
+    "seen": 1798874540.365568,
+    "ast_hash": "a9090a23652db05af4fb096981040ea0",
     "semantic_hash": ""
   },
   "Sources/Upload/ScanUploadPipeline.swift": {
@@ -264,9 +264,9 @@
     "semantic_hash": ""
   },
   "Tests/BIMFilterAndCurationTests.swift": {
-    "mtime": 1798871558.2686965,
-    "seen": 1798871712.897892,
-    "ast_hash": "c257241572382f8ebac9d5cf0a5a21e2",
+    "mtime": 1798874314.168067,
+    "seen": 1798874540.3655732,
+    "ast_hash": "9edf22d05e20c329e4eefb9e57e4e5b6",
     "semantic_hash": ""
   },
   "Tests/Phase2And3Tests.swift": {
@@ -300,20 +300,20 @@
     "semantic_hash": ""
   },
   "docs/appendices/sbom/SBOM.cdx.json": {
-    "mtime": 1798873615.7318547,
-    "seen": 1798873632.882994,
-    "ast_hash": "bc21d5d9dec8627c0c9fd3aa3847d1f9",
+    "mtime": 1798874331.5553179,
+    "seen": 1798874540.36558,
+    "ast_hash": "71d763b5b85bc5bc76b66f3d853bd95d",
     "semantic_hash": ""
   },
   "docs/appendices/sbom/SBOM.spdx.json": {
-    "mtime": 1798873615.7323992,
-    "seen": 1798873632.882995,
-    "ast_hash": "1029dbcb08e11908b836e8e8a858658f",
+    "mtime": 1798874331.5558774,
+    "seen": 1798874540.36558,
+    "ast_hash": "4e3e794e11c0cf9c7041cf5e5b9d8cea",
     "semantic_hash": ""
   },
   "docs/help/help_index.json": {
-    "mtime": 1798873338.7532008,
-    "seen": 1798873632.882995,
+    "mtime": 1798874330.846304,
+    "seen": 1798874540.365581,
     "ast_hash": "c29f80981637435cf34f57ef2c561900",
     "semantic_hash": ""
   },
@@ -372,9 +372,9 @@
     "semantic_hash": ""
   },
   "docs/appendices/SBOM_APPENDIX.md": {
-    "mtime": 1798873615.732573,
-    "seen": 1798873632.883005,
-    "ast_hash": "897dc0278224ee93d69ea102a1b7eabe",
+    "mtime": 1798874331.5561132,
+    "seen": 1798874540.365591,
+    "ast_hash": "61097a5a302e3e55dc4ed04b85966e18",
     "semantic_hash": ""
   },
   "docs/help/00-getting-started.md": {
@@ -660,9 +660,9 @@
     "semantic_hash": ""
   },
   "Sources/UI/Library/ScanLibraryViewModel+BIMAuthoring.swift": {
-    "mtime": 1798872006.1305852,
-    "seen": 1798872256.2735171,
-    "ast_hash": "9ae6647cc1ad5fde43ae67ee5b02f56e",
+    "mtime": 1798874261.7327821,
+    "seen": 1798874540.36555,
+    "ast_hash": "24d54b040c6108ccf2017d649405001c",
     "semantic_hash": ""
   },
   "Sources/UI/Library/ScanLibraryViewModel+DatumAndQA.swift": {
@@ -726,9 +726,9 @@
     "semantic_hash": ""
   },
   "Sources/UI/Viewer/UnifiedBIMObjectListView.swift": {
-    "mtime": 1798869528.1976116,
-    "seen": 1798869737.045346,
-    "ast_hash": "bd7e30016a50d15a547f44f920dc6585",
+    "mtime": 1798874433.321577,
+    "seen": 1798874540.36557,
+    "ast_hash": "7dd04b8b69ef894d055e50c04b3adb15",
     "semantic_hash": ""
   },
   "Sources/UI/Viewer/ViewerTabStates.swift": {
