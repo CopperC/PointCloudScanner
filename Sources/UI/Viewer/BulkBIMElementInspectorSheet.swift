@@ -1,3 +1,4 @@
+import RealityGeometryIFC
 import SwiftUI
 
 /// Revit-style Properties Palette for multi-object BIM data authoring:
@@ -14,10 +15,6 @@ public struct BulkBIMElementInspectorSheet: View {
     @State private var expandMEP = true
 
     @State private var newMissingNote = ""
-    @State private var newParamSet = "Revit_Shared_Params"
-    @State private var newParamName = ""
-    @State private var newParamValue = ""
-    @State private var newParamType: BIMParameterDataType = .text
 
     let unitSystem: MeasurementUnitSystem
     let activeTemplate: IFCSchemaTemplate?
@@ -197,7 +194,7 @@ public struct BulkBIMElementInspectorSheet: View {
                         Spacer()
                     }
                     .padding(8)
-                    .background(Color.green.opacity(0.14), in: RoundedRectangle(cornerRadius: 8))
+                    .background(FieldPalette.laserEmerald.opacity(0.14), in: RoundedRectangle(cornerRadius: 8))
                 }
                 .buttonStyle(.plain)
             }
@@ -205,17 +202,17 @@ public struct BulkBIMElementInspectorSheet: View {
             if aggregatedMissingCounts.isEmpty {
                 Label("No missing required BIM fields across selection", systemImage: "checkmark.circle.fill")
                     .font(.caption)
-                    .foregroundStyle(.green)
+                    .foregroundStyle(FieldPalette.laserEmerald)
             } else {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Missing BIM Data Hints")
                         .font(.caption2.bold())
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(FieldPalette.safetyVermilion)
                     ForEach(aggregatedMissingCounts, id: \.name) { entry in
                         HStack {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .font(.caption2)
-                                .foregroundStyle(.orange)
+                                .foregroundStyle(FieldPalette.safetyVermilion)
                             Text("\(entry.count) missing \(entry.name)")
                                 .font(.caption)
                             Spacer()
@@ -228,8 +225,36 @@ public struct BulkBIMElementInspectorSheet: View {
 
     // MARK: - Common Section
 
+    private func commonContext() -> IFCValueContext {
+        let first = activeItems.first
+        return IFCValueContext(
+            schemaTarget: first?.profile.schemaTarget ?? activeTemplate?.schemaTarget ?? .ifc4,
+            ifcEntity: first?.profile.ifcEntity ?? "IfcBuildingElementProxy",
+            semanticClass: first?.semanticClass ?? .object,
+            unitSystem: unitSystem,
+            activeTemplate: activeTemplate
+        )
+    }
+
+    private func disciplineContext(for semanticClass: SemanticClass, items: [BulkEditableBIMItem]) -> IFCValueContext {
+        let first = items.first
+        return IFCValueContext(
+            schemaTarget: first?.profile.schemaTarget ?? activeTemplate?.schemaTarget ?? .ifc4,
+            ifcEntity: first?.profile.ifcEntity ?? semanticClass.ifcEntity,
+            semanticClass: first?.semanticClass ?? semanticClass,
+            unitSystem: unitSystem,
+            activeTemplate: activeTemplate
+        )
+    }
+
+    private var commonEntityName: String? {
+        let entities = Set(activeItems.map(\.profile.ifcEntity))
+        return entities.count == 1 ? entities.first : nil
+    }
+
     private var commonSection: some View {
-        Section("Common IFC & Readiness Fields") {
+        let ctx = commonContext()
+        return Section("Common IFC & Readiness Fields") {
             bulkEnumRow(
                 label: "BIM Data Status",
                 summary: BIMBulkEditEngine.summarize(activeItems.map(\.profile.apsReadiness.infillStatus)),
@@ -244,26 +269,37 @@ public struct BulkBIMElementInspectorSheet: View {
                 allCases: APSAuthoringIntent.allCases,
                 titleFor: { $0.rawValue }
             )
+            if commonEntityName != nil {
+                bulkTextRow(
+                    label: "PredefinedType",
+                    summary: BIMBulkEditEngine.summarize(activeItems.map(\.profile.predefinedType)),
+                    edit: $patch.predefinedType,
+                    picklist: IFCStandardValueRegistry.picklist(for: .predefinedType, context: ctx)
+                )
+            }
             bulkTextRow(
                 label: "ObjectType",
                 summary: BIMBulkEditEngine.summarize(activeItems.map(\.profile.objectType)),
                 edit: $patch.objectType,
-                presets: templateObjectTypePresets()
+                picklist: IFCStandardValueRegistry.picklist(for: .objectType, context: ctx)
             )
             bulkTextRow(
                 label: "Building",
                 summary: BIMBulkEditEngine.summarize(activeItems.map(\.profile.spatialContainerBuilding)),
-                edit: $patch.spatialContainerBuilding
+                edit: $patch.spatialContainerBuilding,
+                picklist: IFCStandardValueRegistry.picklist(for: .building, context: ctx)
             )
             bulkTextRow(
                 label: "Level / Storey",
                 summary: BIMBulkEditEngine.summarize(activeItems.map(\.profile.spatialContainerStorey)),
-                edit: $patch.spatialContainerStorey
+                edit: $patch.spatialContainerStorey,
+                picklist: IFCStandardValueRegistry.picklist(for: .storey, context: ctx)
             )
             bulkTextRow(
                 label: "Zone / Room",
                 summary: BIMBulkEditEngine.summarize(activeItems.map(\.profile.spatialContainerZone)),
-                edit: $patch.spatialContainerZone
+                edit: $patch.spatialContainerZone,
+                picklist: IFCStandardValueRegistry.picklist(for: .zone, context: ctx)
             )
             bulkTextRow(
                 label: "Notes",
@@ -296,6 +332,7 @@ public struct BulkBIMElementInspectorSheet: View {
     @ViewBuilder
     private var wallSectionContent: some View {
         let profiles = wallItems.map(\.profile)
+        let wallCtx = disciplineContext(for: .wall, items: wallItems)
         bulkEnumRow(
             label: "Assembly Preset",
             summary: BulkValueSummary(commonValue: nil, distinctValues: []),
@@ -335,19 +372,19 @@ public struct BulkBIMElementInspectorSheet: View {
             label: "Fire Rating",
             summary: BIMBulkEditEngine.summarize(profiles.map { $0.wallCommon?.fireRating ?? "" }),
             edit: $patch.wallFireRating,
-            presets: mergedPresets(base: ["Non-Rated", "1 HR", "2 HR", "3 HR"], propertyName: "FireRating")
+            picklist: IFCStandardValueRegistry.picklist(for: .fireRating, context: wallCtx)
         )
         bulkTextRow(
             label: "Acoustic Rating",
             summary: BIMBulkEditEngine.summarize(profiles.map { $0.wallCommon?.acousticRating ?? "" }),
             edit: $patch.wallAcousticRating,
-            presets: ["STC 40", "STC 45", "STC 50", "STC 55"]
+            picklist: IFCStandardValueRegistry.picklist(for: .acousticRating, context: wallCtx)
         )
         bulkTextRow(
             label: "Material",
             summary: BIMBulkEditEngine.summarize(profiles.map { $0.revitWall?.structuralMaterial ?? "" }),
             edit: $patch.wallStructuralMaterial,
-            presets: ["Concrete Masonry Unit", "Metal Stud / Gypsum", "Cast-in-Place Concrete"]
+            picklist: IFCStandardValueRegistry.picklist(for: .wallMaterial, context: wallCtx)
         )
         bulkBoolRow(
             label: "IsExternal",
@@ -362,18 +399,21 @@ public struct BulkBIMElementInspectorSheet: View {
         bulkTextRow(
             label: "Base Constraint",
             summary: BIMBulkEditEngine.summarize(profiles.map { $0.revitWall?.baseConstraintLevel ?? "" }),
-            edit: $patch.wallBaseConstraint
+            edit: $patch.wallBaseConstraint,
+            picklist: IFCStandardValueRegistry.picklist(for: .wallBaseConstraint, context: wallCtx)
         )
         bulkTextRow(
             label: "Top Constraint",
             summary: BIMBulkEditEngine.summarize(profiles.map { $0.revitWall?.topConstraint ?? "" }),
-            edit: $patch.wallTopConstraint
+            edit: $patch.wallTopConstraint,
+            picklist: IFCStandardValueRegistry.picklist(for: .wallTopConstraint, context: wallCtx)
         )
     }
 
     @ViewBuilder
     private var slabSectionContent: some View {
         let profiles = slabItems.map(\.profile)
+        let slabCtx = disciplineContext(for: .floor, items: slabItems)
         bulkFloatRow(
             label: "Thickness",
             summary: BIMBulkEditEngine.summarize(profiles.compactMap { $0.slabCovering?.nominalThicknessMeters }),
@@ -385,7 +425,7 @@ public struct BulkBIMElementInspectorSheet: View {
             label: "Finish Material",
             summary: BIMBulkEditEngine.summarize(profiles.map { $0.slabCovering?.finishMaterial ?? "" }),
             edit: $patch.slabFinishMaterial,
-            presets: ["Concrete", "2'×4' ACT Grid", "Epoxy Flooring", "Gypsum Board"]
+            picklist: IFCStandardValueRegistry.picklist(for: .slabFinishMaterial, context: slabCtx)
         )
         bulkEnumRow(
             label: "Phase Status",
@@ -409,6 +449,7 @@ public struct BulkBIMElementInspectorSheet: View {
     @ViewBuilder
     private var openingSectionContent: some View {
         let profiles = openingItems.map(\.profile)
+        let openCtx = disciplineContext(for: .door, items: openingItems)
         bulkEnumRow(
             label: "Phase Status",
             summary: BIMBulkEditEngine.summarize(profiles.compactMap { $0.opening?.status }),
@@ -420,39 +461,43 @@ public struct BulkBIMElementInspectorSheet: View {
             label: "Fire Rating",
             summary: BIMBulkEditEngine.summarize(profiles.map { $0.opening?.fireRating ?? "" }),
             edit: $patch.openingFireRating,
-            presets: ["Non-Rated", "45 Min", "90 Min", "2 HR UL"]
+            picklist: IFCStandardValueRegistry.picklist(for: .fireRating, context: openCtx)
         )
         bulkTextRow(
             label: "Hardware / Glazing",
             summary: BIMBulkEditEngine.summarize(profiles.map { $0.opening?.specNotes ?? "" }),
-            edit: $patch.openingSpecNotes
+            edit: $patch.openingSpecNotes,
+            picklist: IFCStandardValueRegistry.picklist(for: .openingHardwareGlazing, context: openCtx)
         )
         bulkTextRow(
             label: "Sleeve / Firestop",
             summary: BIMBulkEditEngine.summarize(profiles.map { $0.opening?.sleeveSpec ?? "" }),
-            edit: $patch.openingSleeveSpec
+            edit: $patch.openingSleeveSpec,
+            picklist: IFCStandardValueRegistry.picklist(for: .penetrationFirestop, context: openCtx)
         )
     }
 
     @ViewBuilder
     private var mepSectionContent: some View {
         let profiles = mepItems.map(\.profile)
+        let mepCtx = disciplineContext(for: .pipe, items: mepItems)
         bulkTextRow(
             label: "System Class",
             summary: BIMBulkEditEngine.summarize(profiles.map { $0.mep?.systemClassification ?? "" }),
             edit: $patch.mepSystemClassification,
-            presets: ["Chilled Water Supply", "Domestic Cold Water", "Supply Air", "Return Air", "Power Conduit"]
+            picklist: IFCStandardValueRegistry.picklist(for: .mepSystemClassification, context: mepCtx)
         )
         bulkTextRow(
             label: "Type / Schedule",
             summary: BIMBulkEditEngine.summarize(profiles.map { $0.mep?.typeName ?? "" }),
-            edit: $patch.mepTypeName
+            edit: $patch.mepTypeName,
+            picklist: IFCStandardValueRegistry.picklist(for: .mepTypeSchedule, context: mepCtx)
         )
         bulkTextRow(
             label: "Material",
             summary: BIMBulkEditEngine.summarize(profiles.map { $0.mep?.material ?? "" }),
             edit: $patch.mepMaterial,
-            presets: ["Copper Type L", "Schedule 40 Steel", "Galvanized Sheet Metal", "EMT", "PVC"]
+            picklist: IFCStandardValueRegistry.picklist(for: .mepMaterial, context: mepCtx)
         )
         bulkEnumRow(
             label: "Phase Status",
@@ -471,61 +516,23 @@ public struct BulkBIMElementInspectorSheet: View {
     }
 
     private var sharedParameterSection: some View {
-        Section("Add Shared Parameter to All (\(activeItems.count))") {
-            TextField("Property Set", text: $newParamSet)
-                .font(.caption)
-            TextField("Parameter Name", text: $newParamName)
-            HStack(spacing: 8) {
-                TextField("Value", text: $newParamValue)
-                Picker("Type", selection: $newParamType) {
-                    ForEach(BIMParameterDataType.allCases) { t in
-                        Text(t.rawValue).tag(t)
-                    }
+        Section("Add Standard IFC / Shared Property (\(activeItems.count))") {
+            StandardIFCPropertyComposerView(
+                context: commonContext(),
+                actionTitle: "Stage IFC Property for All",
+                onCommit: { param in
+                    patch.addSharedParameter = param
                 }
-                .labelsHidden()
-                .frame(width: 96)
-            }
-            Button("Stage Shared Parameter") {
-                let name = newParamName.trimmingCharacters(in: .whitespacesAndNewlines)
-                guard !name.isEmpty else { return }
-                let pset = newParamSet.trimmingCharacters(in: .whitespacesAndNewlines)
-                patch.addSharedParameter = CustomBIMParameter(
-                    propertySetName: pset.isEmpty ? "Revit_Shared_Params" : pset,
-                    name: name,
-                    value: newParamValue.trimmingCharacters(in: .whitespacesAndNewlines),
-                    dataType: newParamType
-                )
-            }
-            .disabled(newParamName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            )
             if let staged = patch.addSharedParameter {
                 Text("Will add \(staged.propertySetName).\(staged.name) = \(staged.value)")
                     .font(.caption2)
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(FieldPalette.laserCyan)
             }
         }
     }
 
-    // MARK: - Reusable <Varies> Row Builders
-
-    private func templateObjectTypePresets() -> [String] {
-        guard let activeTemplate else { return [] }
-        let present = Set(activeItems.map(\.semanticClass))
-        var values: [String] = []
-        for cls in present {
-            if let rule = activeTemplate.classRule(for: cls) {
-                values.append(contentsOf: rule.availableObjectTypes)
-            }
-        }
-        return Array(Set(values)).sorted()
-    }
-
-    private func mergedPresets(base: [String], propertyName: String) -> [String] {
-        guard let activeTemplate else { return base }
-        let fromTemplate = activeTemplate.propertyRules
-            .filter { $0.propertyName == propertyName }
-            .flatMap(\.allowedValues)
-        return Array(Set(base + fromTemplate)).sorted()
-    }
+    // MARK: - Helpers
 
     private func disciplineBreakdownText() -> String {
         var counts: [SemanticClass: Int] = [:]

@@ -70,6 +70,8 @@ struct HygieneTabState {
     var outlierMinNeighbors = 4
     var filterConfidence: ConfidenceLevel = .medium
     var postCropBoundsPolicy: PostCropBIMBoundsPolicy = .lockAuthoredIntent
+    var activeCropHandle: CropBoxFaceHandle?
+    var hoveredCropHandle: CropBoxFaceHandle?
 
     var cropBox: BoundingBox3D? {
         guard cropEnabled else { return nil }
@@ -86,6 +88,15 @@ struct HygieneTabState {
         cropMaxY = bounds.maxY
         cropMinZ = bounds.minZ
         cropMaxZ = bounds.maxZ
+    }
+
+    mutating func applyCropBox(_ box: BoundingBox3D) {
+        cropMinX = box.minX
+        cropMaxX = box.maxX
+        cropMinY = box.minY
+        cropMaxY = box.maxY
+        cropMinZ = box.minZ
+        cropMaxZ = box.maxZ
     }
 }
 
@@ -155,12 +166,17 @@ struct VerifyTabState {
     var pendingMeasureStart: SIMD3<Float>?
     var projectedLabels: [UUID: CGPoint] = [:]
     var latestCameraEye: SIMD3<Float>?
+    var cameraOrientation = CameraOrientationState()
+    var pendingCameraCommand: CameraCommand?
+    var hovered3DPoint: Hovered3DPoint?
+    var isShowingPencilPalette = false
     var customQAToleranceMM: Float?
     var exportedLOACSVURL: URL?
 
     mutating func resetOnScanRevision() {
         pendingMeasureStart = nil
         pointDeviations = []
+        hovered3DPoint = nil
     }
 }
 
@@ -174,6 +190,8 @@ struct DeliverTabState {
     var lastOrthoPNGURL: URL?
     var lastOrthoPGWURL: URL?
     var lastOrthoSummary: String?
+    var isExporting = false
+    var isGeneratingOrtho = false
 
     mutating func resetOnScanRevision() {
         lastExportResult = nil
@@ -195,4 +213,17 @@ struct ViewerModalState {
     var isShowingRefIFCImporter = false
     var isShowingHelpSheet = false
     var activeActivityReport: ActivityReport?
+
+    var hasAnyModalPresented: Bool {
+        isShowingResumeCapture ||
+            isShowingKeyframeGallery ||
+            isShowingCRSSheet ||
+            inspectingBIMElement != nil ||
+            isShowingBulkInspector ||
+            isShowingTemplatesSheet ||
+            isShowingIFCCatalogSheet ||
+            isShowingRefIFCImporter ||
+            isShowingHelpSheet ||
+            activeActivityReport != nil
+    }
 }

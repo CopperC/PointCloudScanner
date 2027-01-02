@@ -46,9 +46,11 @@ public final class PointCloudRenderer: NSObject, MTKViewDelegate {
     private let pointPipeline: MTLRenderPipelineState
     private let linePipeline: MTLRenderPipelineState
     private let meshPipeline: MTLRenderPipelineState
+    private let cameraBackgroundPipeline: MTLRenderPipelineState
     private let meshSampler: MTLSamplerState
     private let depthState: MTLDepthStencilState
     private let translucentDepthState: MTLDepthStencilState
+    private let cameraDepthState: MTLDepthStencilState
 
     private var pointBuffer: MTLBuffer?
     private var flagsBuffer: MTLBuffer?
@@ -68,9 +70,14 @@ public final class PointCloudRenderer: NSObject, MTKViewDelegate {
     private var overlayLineVertexCount: Int = 0
     private var planeTriangleBuffer: MTLBuffer?
     private var planeTriangleVertexCount: Int = 0
+    private var lastFlagsDigest: Int?
+    private var lastOverlayDigest: Int?
+    private var lastDeviationDigest: Int?
+    private var lastGridIsDark: Bool = true
 
     public var camera = OrbitCameraController()
     public private(set) var scene = RenderSceneSnapshot()
+    public var sharedARCameraState: SharedARCameraState?
     public var bounds: BoundingBox3D = .empty
     public var onCameraChanged: ((OrbitCameraController, CGSize) -> Void)?
 
@@ -85,7 +92,9 @@ public final class PointCloudRenderer: NSObject, MTKViewDelegate {
               let lineVert = library.makeFunction(name: "lineVertexShader"),
               let lineFrag = library.makeFunction(name: "lineFragmentShader"),
               let meshVert = library.makeFunction(name: "meshVertexShader"),
-              let meshFrag = library.makeFunction(name: "meshFragmentShader") else {
+              let meshFrag = library.makeFunction(name: "meshFragmentShader"),
+              let camVert = library.makeFunction(name: "cameraBackgroundVertexShader"),
+              let camFrag = library.makeFunction(name: "cameraBackgroundFragmentShader") else {
             return nil
         }
 
@@ -123,6 +132,12 @@ public final class PointCloudRenderer: NSObject, MTKViewDelegate {
         meshDesc.colorAttachments[0].destinationRGBBlendFactor = .oneMinusSourceAlpha
         meshDesc.depthAttachmentPixelFormat = mtkView.depthStencilPixelFormat
 
+        let camDesc = MTLRenderPipelineDescriptor()
+        camDesc.vertexFunction = camVert
+        camDesc.fragmentFunction = camFrag
+        camDesc.colorAttachments[0].pixelFormat = mtkView.colorPixelFormat
+        camDesc.depthAttachmentPixelFormat = mtkView.depthStencilPixelFormat
+
         let samplerDesc = MTLSamplerDescriptor()
         samplerDesc.minFilter = .linear
         samplerDesc.magFilter = .linear
@@ -137,13 +152,19 @@ public final class PointCloudRenderer: NSObject, MTKViewDelegate {
         translucentDepthDesc.depthCompareFunction = .lessEqual
         translucentDepthDesc.isDepthWriteEnabled = false
 
+        let camDepthDesc = MTLDepthStencilDescriptor()
+        camDepthDesc.depthCompareFunction = .always
+        camDepthDesc.isDepthWriteEnabled = false
+
         var zeroByte: UInt8 = 0
         guard let pointPipeline = try? device.makeRenderPipelineState(descriptor: pointDesc),
               let linePipeline = try? device.makeRenderPipelineState(descriptor: lineDesc),
               let meshPipeline = try? device.makeRenderPipelineState(descriptor: meshDesc),
+              let cameraBackgroundPipeline = try? device.makeRenderPipelineState(descriptor: camDesc),
               let meshSampler = device.makeSamplerState(descriptor: samplerDesc),
               let depthState = device.makeDepthStencilState(descriptor: depthDesc),
               let translucentDepthState = device.makeDepthStencilState(descriptor: translucentDepthDesc),
+              let cameraDepthState = device.makeDepthStencilState(descriptor: camDepthDesc),
               let dummyFlags = device.makeBuffer(bytes: &zeroByte, length: 1, options: .storageModeShared) else {
             return nil
         }
@@ -151,27 +172,149 @@ public final class PointCloudRenderer: NSObject, MTKViewDelegate {
         self.pointPipeline = pointPipeline
         self.linePipeline = linePipeline
         self.meshPipeline = meshPipeline
+        self.cameraBackgroundPipeline = cameraBackgroundPipeline
         self.meshSampler = meshSampler
         self.depthState = depthState
         self.translucentDepthState = translucentDepthState
+        self.cameraDepthState = cameraDepthState
         dummyFlagsBuffer = dummyFlags
 
         super.init()
-        buildFloorGrid()
+        buildFloorGrid(isDarkViewport: true)
         mtkView.delegate = self
     }
 
-    public func apply(snapshot: RenderSceneSnapshot) {
+    @discardableResult
+    public func apply(snapshot: RenderSceneSnapshot) -> Bool {
+        let prev = scene
         scene = snapshot
-        updatePointFlags(labels: snapshot.pointLabels, planarSelection: snapshot.planarSelection)
-        updatePointDeviations(snapshot.pointDeviations)
-        rebuildOverlays()
+
+        let renderPropsChanged =
+            prev.colorMode != snapshot.colorMode ||
+            prev.pointSize != snapshot.pointSize ||
+            prev.minConfidence != snapshot.minConfidence ||
+            prev.showFloorGrid != snapshot.showFloorGrid ||
+            prev.showPointCloud != snapshot.showPointCloud ||
+            prev.showBIMObjects != snapshot.showBIMObjects ||
+            prev.cropPreviewBox != snapshot.cropPreviewBox ||
+            prev.meshDisplayMode != snapshot.meshDisplayMode ||
+            prev.transparentBackground != snapshot.transparentBackground ||
+            prev.viewportClearColor != snapshot.viewportClearColor ||
+            prev.isDarkViewport != snapshot.isDarkViewport ||
+            prev.externalViewProjectionMatrix != snapshot.externalViewProjectionMatrix ||
+            prev.scanRevision != snapshot.scanRevision ||
+            prev.meshRevision != snapshot.meshRevision
+
+        var dirty = renderPropsChanged
+
+        if lastGridIsDark != snapshot.isDarkViewport {
+            lastGridIsDark = snapshot.isDarkViewport
+            buildFloorGrid(isDarkViewport: snapshot.isDarkViewport)
+            dirty = true
+        }
+
+        let flagsDigest = computeFlagsDigest(snapshot)
+        if flagsDigest != lastFlagsDigest {
+            lastFlagsDigest = flagsDigest
+            updatePointFlags(labels: snapshot.pointLabels, planarSelection: snapshot.planarSelection)
+            dirty = true
+        }
+
+        let devDigest = computeDeviationDigest(snapshot.pointDeviations)
+        if devDigest != lastDeviationDigest {
+            lastDeviationDigest = devDigest
+            updatePointDeviations(snapshot.pointDeviations)
+            dirty = true
+        }
+
+        let overlayDigest = computeOverlayDigest(snapshot)
+        if overlayDigest != lastOverlayDigest {
+            lastOverlayDigest = overlayDigest
+            rebuildOverlays()
+            dirty = true
+        }
+        return dirty
+    }
+
+    private func computeFlagsDigest(_ snapshot: RenderSceneSnapshot) -> Int {
+        var h = Hasher()
+        h.combine(pointCount)
+        h.combine(snapshot.scanRevision)
+        h.combine(snapshot.pointLabels.count)
+        if let first = snapshot.pointLabels.first { h.combine(first) }
+        if let last = snapshot.pointLabels.last { h.combine(last) }
+        h.combine(snapshot.pointLabels.count > 2 ? snapshot.pointLabels[snapshot.pointLabels.count / 2] : 0)
+        h.combine(snapshot.groupIndices.count)
+        h.combine(snapshot.selectedGroupID)
+        h.combine(snapshot.multiSelectedBIMTargets)
+        h.combine(snapshot.previewHighlightIndices.count)
+        if let first = snapshot.previewHighlightIndices.first { h.combine(first) }
+        h.combine(snapshot.planarSelection?.polarity.rawValue)
+        h.combine(snapshot.planarSelection?.zoneMode.rawValue)
+        h.combine(snapshot.planarSelection?.coreIndices.count)
+        h.combine(snapshot.planarSelection?.fringeIndices.count)
+        h.combine(snapshot.planarSelection?.outerFootprintIndices.count)
+        h.combine(snapshot.planarSelection?.invertedIndices.count)
+        h.combine(snapshot.classifiedGroups.count)
+        return h.finalize()
+    }
+
+    private func computeDeviationDigest(_ bytes: [UInt8]) -> Int {
+        var h = Hasher()
+        h.combine(bytes.count)
+        h.combine(pointCount)
+        if let first = bytes.first { h.combine(first) }
+        if bytes.count > 2 { h.combine(bytes[bytes.count / 2]) }
+        if let last = bytes.last { h.combine(last) }
+        return h.finalize()
+    }
+
+    private func computeOverlayDigest(_ snapshot: RenderSceneSnapshot) -> Int {
+        var h = Hasher()
+        h.combine(snapshot.scanRevision)
+        h.combine(snapshot.showBIMObjects)
+        h.combine(snapshot.showTopologyOverlay)
+        h.combine(snapshot.cropPreviewBox)
+        h.combine(snapshot.activeCropHandle)
+        h.combine(snapshot.hoveredCropHandle)
+        h.combine(snapshot.measurements)
+        h.combine(snapshot.pendingMeasurementStart)
+        h.combine(snapshot.planarSelection?.coreIndices.count)
+        h.combine(snapshot.planarSelection?.normal.x)
+        h.combine(snapshot.planarSelection?.normal.y)
+        h.combine(snapshot.planarSelection?.normal.z)
+        h.combine(snapshot.planarSelection?.origin.x)
+        h.combine(snapshot.planarSelection?.polarity.rawValue)
+        h.combine(snapshot.planarSeedPicks)
+        h.combine(snapshot.planeVisibility.showCP)
+        h.combine(snapshot.planeVisibility.showPrimaryAP)
+        h.combine(snapshot.planeVisibility.showSecondaryAP)
+        h.combine(snapshot.planeVisibility.showNormal)
+        h.combine(snapshot.planeVisibility.showExtrusionPreview)
+        h.combine(snapshot.previewExtrusionThicknessMeters)
+        h.combine(snapshot.previewSemanticClass)
+        h.combine(snapshot.previewLocationLine)
+        h.combine(snapshot.structuralEdges.count)
+        h.combine(snapshot.structuralCorners.count)
+        h.combine(snapshot.wallOpenings.count)
+        h.combine(snapshot.mepRuns.count)
+        h.combine(snapshot.penetrations.count)
+        h.combine(snapshot.keyframes.count)
+        h.combine(snapshot.controlPoints.count)
+        h.combine(snapshot.trueNorthAzimuthDegrees)
+        h.combine(snapshot.sceneTopology?.analyzedPointCount)
+        h.combine(snapshot.classifiedGroups)
+        h.combine(snapshot.selectedBIMTarget)
+        h.combine(snapshot.multiSelectedBIMTargets)
+        return h.finalize()
     }
 
     public func updatePoints(_ points: [PointVertex], fitCamera: Bool) {
         cachedPoints = points
         pointCount = points.count
         pointBufferCapacity = points.count
+        lastFlagsDigest = nil
+        lastDeviationDigest = nil
         bounds = BoundingBox3D.compute(from: points)
 
         if points.isEmpty {
@@ -409,8 +552,8 @@ public final class PointCloudRenderer: NSObject, MTKViewDelegate {
         }
     }
 
-    private func buildFloorGrid() {
-        let lines = SceneOverlayGeometryBuilder.buildFloorGrid()
+    private func buildFloorGrid(isDarkViewport: Bool) {
+        let lines = SceneOverlayGeometryBuilder.buildFloorGrid(isDarkViewport: isDarkViewport)
         gridVertexCount = lines.count
         let byteCount = lines.count * MemoryLayout<OverlayLineVertex>.stride
         gridBuffer = lines.withUnsafeBytes { raw in
@@ -429,9 +572,10 @@ public final class PointCloudRenderer: NSObject, MTKViewDelegate {
 
     public func draw(in view: MTKView) {
         viewportSize = view.bounds.size
+        let clear = scene.viewportClearColor
         view.clearColor = scene.transparentBackground
             ? MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
-            : MTLClearColor(red: 0.07, green: 0.08, blue: 0.11, alpha: 1.0)
+            : MTLClearColor(red: Double(clear.x), green: Double(clear.y), blue: Double(clear.z), alpha: Double(clear.w))
         guard let drawable = view.currentDrawable,
               let passDesc = view.currentRenderPassDescriptor,
               let commandBuffer = commandQueue.makeCommandBuffer(),
@@ -439,10 +583,11 @@ public final class PointCloudRenderer: NSObject, MTKViewDelegate {
             return
         }
 
+        let arSnap = sharedARCameraState?.snapshot()
         let aspect = Float(max(view.drawableSize.width, 1) / max(view.drawableSize.height, 1))
         let cropMinVec = scene.cropPreviewBox.map { SIMD4<Float>($0.minX, $0.minY, $0.minZ, 1) } ?? .zero
         let cropMaxVec = scene.cropPreviewBox.map { SIMD4<Float>($0.maxX, $0.maxY, $0.maxZ, 1) } ?? .zero
-        let vpMatrix = scene.externalViewProjectionMatrix ?? camera.viewProjectionMatrix(aspect: aspect)
+        let vpMatrix = arSnap?.viewProjectionMatrix ?? scene.externalViewProjectionMatrix ?? camera.viewProjectionMatrix(aspect: aspect)
 
         var uniforms = PointUniforms(
             viewProjectionMatrix: vpMatrix,
@@ -457,6 +602,16 @@ public final class PointCloudRenderer: NSObject, MTKViewDelegate {
             cropMin: cropMinVec,
             cropMax: cropMaxVec
         )
+
+        if !scene.transparentBackground, let camTex = arSnap?.cameraTexture {
+            var uvTransform = arSnap?.displayTransform ?? matrix_identity_float3x3
+            encoder.setDepthStencilState(cameraDepthState)
+            encoder.setRenderPipelineState(cameraBackgroundPipeline)
+            encoder.setVertexBytes(&uvTransform, length: MemoryLayout<simd_float3x3>.stride, index: 0)
+            encoder.setFragmentTexture(camTex, index: 0)
+            encoder.setFragmentSamplerState(meshSampler, index: 0)
+            encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+        }
 
         encoder.setDepthStencilState(depthState)
 

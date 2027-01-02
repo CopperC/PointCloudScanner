@@ -21,11 +21,11 @@ screenshots:
 ---
 
 ## 1. `BIMElementInspectorSheet` (Single Element Authoring)
-- **Interactive Controls:** Class Reassignment Picker (26 buildingSMART IFC4 classes), Wall Assembly Preset Picker (`6" Generic`, `8" CMU`, `4 7/8" Partition`, etc.), `Location Line` (`Finish Face: Interior/Exterior`, `Centerline`), `Pset_*Common` fields (`Fire Rating`, `Acoustic Rating`, `Load Bearing`, `Status`), Revit `Base/Top Constraint`, `APS Automation Readiness` (`Match Existing` / `Create New` / `Demolish`, manual **`BIM Data Ready`** sign-off), and Custom Revit Shared Parameters (`Add` / `Delete`).
+- **Interactive Controls:** 2-line Class Reassignment Menu (26 buildingSMART IFC4 classes), **catalog-driven `PredefinedType` menu for every IFC entity** (from `ifc_catalog.sqlite`), **3-tier standardized dropdown pickers (`StandardizedFieldPickerRow`)** across `ObjectType`, Building, Storey, Zone, Fire Rating, Acoustic Rating, Materials, MEP Systems/Schedules, Constraints, and Firestop (**Project Template** → **buildingSMART Standard** → **NA `IBC/UL/ASTM/STC` or Metric `EI/Rw` Industry Presets** + optional `Custom…`), Wall Assembly Preset Picker, `Location Line`, `APS Automation Readiness`, and the 3-step **`StandardIFCPropertyComposerView`** (`Pset_*` → typed Property → standardized/boolean Value).
 - **Informative Elements:** Deterministic 22-char `IfcGloballyUniqueId`, computed `Qto_*BaseQuantities` (Length, Height, Area, Volume), and `Pset_ScanToBIMAccuracy` provenance (`ConstraintStatus`, `AsIsRMS_mm`, `RegularizedRMS_mm`).
 
 ## 2. `BulkBIMElementInspectorSheet` (Revit-Style `<Varies>` Multi-Edit)
-- **Interactive Controls:** Multi-selection summary header, discipline-grouped editors showing shared values or `<Varies>` dropdowns (pick any existing value across the selection or type a new value), batch **`BIM Data Ready`** toggle, and `Apply to N Elements`.
+- **Interactive Controls:** Multi-selection summary header, discipline-grouped editors pairing `<Varies>` distinct-value counts with the same **3-tier standardized picklists** (including bulk **`PredefinedType`** whenever all selected items share an `ifcEntity`), batch **`BIM Data Ready`** toggle, shared `StandardIFCPropertyComposerView` staging, and `Apply to N Elements`.
 - **Informative Elements:** Per-class breakdown counts and batch missing-data hints.
 
 ## 3. `CoordinateSystemSheet` (OGC WKT2 & Helmert Registration)

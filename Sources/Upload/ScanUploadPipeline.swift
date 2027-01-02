@@ -171,7 +171,9 @@ public struct HTTPMultipartUploadTransport: UploadTransport {
         let boundary = "Boundary-\(UUID().uuidString)"
         let payloadFileURL = package.packageDirectory.appendingPathComponent("upload_\(UUID().uuidString.prefix(8)).multipart")
         defer { try? FileManager.default.removeItem(at: payloadFileURL) }
-        _ = try MultipartFileBuilder.writeMultipartFile(package: package, boundary: boundary, to: payloadFileURL)
+        _ = try await Task.detached(priority: .utility) {
+            try MultipartFileBuilder.writeMultipartFile(package: package, boundary: boundary, to: payloadFileURL)
+        }.value
 
         onProgress(0.25)
 
@@ -252,7 +254,9 @@ public struct BackgroundFileUploadTransport: UploadTransport {
 
         let boundary = "Boundary-\(UUID().uuidString)"
         let payloadFileURL = package.packageDirectory.appendingPathComponent("bg_upload_\(UUID().uuidString.prefix(8)).multipart")
-        _ = try MultipartFileBuilder.writeMultipartFile(package: package, boundary: boundary, to: payloadFileURL)
+        _ = try await Task.detached(priority: .utility) {
+            try MultipartFileBuilder.writeMultipartFile(package: package, boundary: boundary, to: payloadFileURL)
+        }.value
         defer { try? FileManager.default.removeItem(at: payloadFileURL) }
 
         onProgress(0.1)
@@ -459,7 +463,9 @@ public final class UploadQueueManager {
             }
         }
         do {
-            let package = try ScanUploadPackage.build(input: input)
+            let package = try await Task.detached(priority: .utility) {
+                try ScanUploadPackage.build(input: input)
+            }.value
             updateJob(jobID) { job in
                 job.manifest = package.manifest
                 job.status = .uploading(0.05)

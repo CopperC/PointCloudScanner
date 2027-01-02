@@ -357,4 +357,78 @@ final class BIMFilterAndCurationTests: XCTestCase {
         }
         XCTAssertLessThanOrEqual(doc.undoController.pointBufferSnapshotCount, 3)
     }
+
+    @MainActor
+    func testTwoStageRoomPlanToLiDARMEPAndOperationalStatus() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("TwoStageTest-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let store = ScanBundleStore(rootDirectory: root)
+        let vm = ScanLibraryViewModel(store: store, uploadQueue: UploadQueueManager())
+        let wallTransform: [Float] = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1.35, -2.0, 1]
+        let priors: [RoomPlanPriorObject] = [
+            RoomPlanPriorObject(category: "wall", center: SIMD3(0, 1.35, -2.0), dimensions: SIMD3(4.0, 2.7, 0.15), transformColumns: wallTransform),
+            RoomPlanPriorObject(category: "door", isOpen: true, center: SIMD3(-0.8, 1.05, -2.0), dimensions: SIMD3(0.9, 2.1, 0.15), transformColumns: wallTransform),
+        ]
+        let envelopeQuality = CaptureQualitySummary(
+            lightingQuality: .optimal,
+            captureProfileName: "RoomPlan Pass",
+            capturedRoomPlanObjectCount: priors.count,
+            hasLiDARDetailPass: false
+        )
+        let payload1 = CapturedScanPayload(
+            name: "Mech Room Envelope",
+            points: [PointVertex(x: 0, y: 1, z: -2, r: 200, g: 200, b: 200)],
+            voxelSize: 0.05,
+            isSimulated: false,
+            jobsite: JobsiteMetadata(projectName: "Tower", buildingLevel: "B1", roomZone: "Mech 101"),
+            keyframes: [],
+            captureQuality: envelopeQuality,
+            roomPlanPriors: priors,
+            worldMapData: Data([0xDE, 0xAD, 0xBE, 0xEF])
+        )
+        await vm.saveCapturedScanAsync(payload: payload1)
+        let doc = try XCTUnwrap(vm.activeDocument)
+        XCTAssertEqual(doc.bim.activeGroups.count, 1)
+        XCTAssertEqual(doc.bim.activeOpenings.count, 1)
+        XCTAssertTrue(doc.hygiene.hasSavedWorldMap)
+
+        let stage1Status = ScanOperationalStatus.evaluate(document: doc, uploadQueue: vm.uploadQueue)
+        XCTAssertEqual(stage1Status.stage, .envelopeOnly)
+        XCTAssertTrue(stage1Status.canLaunchStage2MEP)
+        XCTAssertTrue(stage1Status.nextAction.launchesStage2MEP)
+        XCTAssertEqual(stage1Status.nextAction.title, "Add LiDAR MEP")
+
+        // Stage 2: Append relocalized LiDAR MEP pass
+        let mepPoints = [
+            PointVertex(x: 0.5, y: 2.1, z: -1.8, r: 220, g: 80, b: 80, confidence: 2),
+            PointVertex(x: 0.7, y: 2.1, z: -1.8, r: 220, g: 80, b: 80, confidence: 2),
+        ]
+        let preCount = doc.hygiene.activePoints.count
+        let payload2 = CapturedScanPayload(
+            name: "MEP Append",
+            points: mepPoints,
+            voxelSize: 0.01,
+            isSimulated: false,
+            jobsite: JobsiteMetadata(),
+            keyframes: [],
+            captureQuality: CaptureQualitySummary(captureProfileName: "Detail / MEP (1 cm)")
+        )
+        await doc.appendRelocalizedLiDARPass(payload: payload2)
+        XCTAssertEqual(doc.hygiene.activePoints.count, preCount + 2)
+        XCTAssertEqual(doc.bim.activeGroups.count, 1)
+        XCTAssertEqual(doc.bim.activeOpenings.count, 1)
+        XCTAssertEqual(doc.bim.activeLabels.suffix(2), [SemanticClass.unclassified.rawValue, SemanticClass.unclassified.rawValue])
+
+        let stage2Status = ScanOperationalStatus.evaluate(document: doc, uploadQueue: vm.uploadQueue)
+        XCTAssertEqual(stage2Status.stage, .envelopePlusMEP)
+        XCTAssertFalse(stage2Status.canLaunchStage2MEP)
+        XCTAssertFalse(stage2Status.nextAction.launchesStage2MEP)
+
+        // Undo restores Stage 1 envelope cleanly
+        doc.undo()
+        XCTAssertEqual(doc.hygiene.activePoints.count, preCount)
+        XCTAssertEqual(doc.bim.activeGroups.count, 1)
+    }
 }

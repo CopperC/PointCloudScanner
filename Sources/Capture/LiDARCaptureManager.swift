@@ -10,6 +10,7 @@ import UIKit
 public enum CaptureSessionMode: String, CaseIterable, Identifiable, Sendable {
     case lidarCloud = "LiDAR Cloud"
     case roomPlanPass = "RoomPlan Pass"
+    case objectCapture = "Object Capture"
 
     public var id: String { rawValue }
 }
@@ -142,23 +143,8 @@ private final class BackgroundDepthProcessor: @unchecked Sendable {
 
     func handleAnchorUpdates(_ anchors: [ARAnchor]) {
         var submapUpdates: [(UUID, simd_float4x4)] = []
-        var meshUpdates: [(UUID, MeshAnchorSnapshot)] = []
-        for anchor in anchors {
-            if let meshAnchor = anchor as? ARMeshAnchor {
-                if let snap = Self.snapshotMeshAnchor(meshAnchor) {
-                    meshUpdates.append((meshAnchor.identifier, snap))
-                }
-            } else {
-                submapUpdates.append((anchor.identifier, anchor.transform))
-            }
-        }
-        let frozenMesh = meshUpdates
-        if !frozenMesh.isEmpty {
-            stateLock.withLock { state in
-                for (id, snap) in frozenMesh {
-                    state.meshSnapshots[id] = snap
-                }
-            }
+        for anchor in anchors where !(anchor is ARMeshAnchor) {
+            submapUpdates.append((anchor.identifier, anchor.transform))
         }
         let frozenSubmap = submapUpdates
         guard !frozenSubmap.isEmpty else { return }
@@ -171,6 +157,18 @@ private final class BackgroundDepthProcessor: @unchecked Sendable {
                 voxelGrid.applyAnchorTransformUpdate(anchorID: id, newTransform: t)
             }
         }
+    }
+
+    /// Snapshots `ARMeshAnchor`s once at session completion rather than deep-copying every tick.
+    func setFinalMeshAnchors(_ meshAnchors: [ARMeshAnchor]) {
+        var snaps: [UUID: MeshAnchorSnapshot] = [:]
+        for anchor in meshAnchors {
+            if let snap = Self.snapshotMeshAnchor(anchor) {
+                snaps[anchor.identifier] = snap
+            }
+        }
+        let frozenSnaps = snaps
+        stateLock.withLock { $0.meshSnapshots = frozenSnaps }
     }
 
     private static func snapshotMeshAnchor(_ anchor: ARMeshAnchor) -> MeshAnchorSnapshot? {
@@ -328,6 +326,219 @@ private final class BackgroundDepthProcessor: @unchecked Sendable {
             temporalLagRejectedCount: state.temporalLagRejected,
             rimMaskedPixelsCount: state.rimMaskedPixels
         )
+    }
+
+    struct FrameGateDecision: Sendable {
+        let shouldUnproject: Bool
+        let config: CaptureConfiguration
+        let effectiveStride: Int
+        let fps: Double
+        let trackingStatus: String
+        let isLowLight: Bool
+    }
+
+    /// Evaluates pose-delta, velocity, tracking, and thermal gates synchronously inside `didUpdate`
+    /// without retaining `ARFrame` across async queues.
+    func evaluateFrameForGPU(
+        frame: ARFrame,
+        policy: ThermalMitigationPolicy,
+        onTelemetry: @escaping @Sendable (CaptureTelemetrySnapshot) -> Void
+    ) -> FrameGateDecision {
+        let thermal = ProcessInfo.processInfo.thermalState
+        let ambientLumens = frame.lightEstimate.map { Double($0.ambientIntensity) }
+
+        let decision = stateLock.withLock { state -> (
+            proceed: Bool,
+            config: CaptureConfiguration,
+            fps: Double,
+            prevTransform: simd_float4x4?,
+            lastIngestTransform: simd_float4x4?,
+            dtFrame: Double,
+            dtIngest: Double,
+            isLowLight: Bool,
+            flyingRejected: Int,
+            budgetReached: Bool
+        ) in
+            if thermal.rawValue > state.peakThermalState.rawValue {
+                state.peakThermalState = thermal
+            }
+            let isLow = ambientLumens.map { CaptureFrameFilters.isLowLight(ambientIntensityLumens: $0, config: state.configuration) } ?? false
+            if state.isCapturing, !state.isPaused, let lumens = ambientLumens {
+                state.totalLightSamples += 1
+                state.sumAmbientLumens += lumens
+                if let currentMin = state.minAmbientLumens {
+                    state.minAmbientLumens = min(currentMin, lumens)
+                } else {
+                    state.minAmbientLumens = lumens
+                }
+                if isLow { state.lowLightSamples += 1 }
+            }
+            guard state.isCapturing, !state.isPaused, !state.isBusy else {
+                return (false, state.configuration, state.smoothedFPS, nil, nil, 0, 0, isLow, state.flyingPixelsRejected, state.reachedBudget)
+            }
+            let now = frame.timestamp
+            let dtFrame = state.lastFrameTimestamp > 0 ? (now - state.lastFrameTimestamp) : 0
+            if dtFrame > 0 {
+                state.smoothedFPS = state.smoothedFPS == 0 ? (1.0 / dtFrame) : (0.85 * state.smoothedFPS + 0.15 * (1.0 / dtFrame))
+            }
+            let dtIngest = state.lastIngestTimestamp > 0 ? (now - state.lastIngestTimestamp) : 99.0
+            let prevTransform = state.lastFrameTransform
+            let lastIngest = state.lastIngestedTransform
+            state.lastFrameTimestamp = now
+            state.lastFrameTransform = frame.camera.transform
+            return (true, state.configuration, state.smoothedFPS, prevTransform, lastIngest, dtFrame, dtIngest, isLow, state.flyingPixelsRejected, state.reachedBudget)
+        }
+
+        let baseStride = max(decision.config.pixelStride, policy.minimumDepthStride)
+        let effectiveStride = CaptureFrameFilters.thermalAdjustedStride(baseStride: baseStride, thermalState: thermal)
+        guard decision.proceed else {
+            return FrameGateDecision(shouldUnproject: false, config: decision.config, effectiveStride: effectiveStride, fps: decision.fps, trackingStatus: "Ready", isLowLight: decision.isLowLight)
+        }
+
+        let trackingStatus: String
+        switch frame.camera.trackingState {
+        case .normal:
+            trackingStatus = decision.isLowLight ? "LiDAR Only (Low Light)" : "Scanning (LiDAR)"
+        case .notAvailable:
+            return FrameGateDecision(shouldUnproject: false, config: decision.config, effectiveStride: effectiveStride, fps: decision.fps, trackingStatus: "Unavailable", isLowLight: decision.isLowLight)
+        case let .limited(reason):
+            switch reason {
+            case .initializing: trackingStatus = "Initializing..."
+            case .excessiveMotion: trackingStatus = "Slow down movement"
+            case .insufficientFeatures: trackingStatus = "Aim at textured surfaces"
+            case .relocalizing: trackingStatus = "Relocalizing..."
+            @unknown default: trackingStatus = "Limited tracking"
+            }
+            onTelemetry(CaptureTelemetrySnapshot(
+                patchBatch: nil,
+                pointCount: -1,
+                fps: decision.fps,
+                trackingStatus: trackingStatus,
+                isVelocityWarning: reason == .excessiveMotion,
+                isLowLightWarning: decision.isLowLight,
+                ambientLumens: ambientLumens,
+                thermalState: thermal,
+                flyingPixelsRejected: decision.flyingRejected,
+                reachedPointBudget: decision.budgetReached
+            ))
+            return FrameGateDecision(shouldUnproject: false, config: decision.config, effectiveStride: effectiveStride, fps: decision.fps, trackingStatus: trackingStatus, isLowLight: decision.isLowLight)
+        }
+
+        let motionSample = PoseMotionSample(
+            previousTransform: decision.prevTransform,
+            lastIngestedTransform: decision.lastIngestTransform,
+            currentTransform: frame.camera.transform,
+            dtFrame: decision.dtFrame,
+            timeSinceLastIngest: decision.dtIngest
+        )
+        switch CaptureFrameFilters.evaluatePoseMotion(sample: motionSample, config: decision.config) {
+        case .skipVelocityTooFast:
+            let skipped = stateLock.withLock { state -> Int in
+                state.velocitySkipped += 1
+                return state.flyingPixelsRejected
+            }
+            onTelemetry(CaptureTelemetrySnapshot(
+                patchBatch: nil,
+                pointCount: -1,
+                fps: decision.fps,
+                trackingStatus: "Slow down for crisp edges",
+                isVelocityWarning: true,
+                isLowLightWarning: decision.isLowLight,
+                ambientLumens: ambientLumens,
+                thermalState: thermal,
+                flyingPixelsRejected: skipped,
+                reachedPointBudget: decision.budgetReached
+            ))
+            return FrameGateDecision(shouldUnproject: false, config: decision.config, effectiveStride: effectiveStride, fps: decision.fps, trackingStatus: trackingStatus, isLowLight: decision.isLowLight)
+        case .skipPoseUnchanged:
+            stateLock.withLock { $0.poseDeltaSkipped += 1 }
+            return FrameGateDecision(shouldUnproject: false, config: decision.config, effectiveStride: effectiveStride, fps: decision.fps, trackingStatus: trackingStatus, isLowLight: decision.isLowLight)
+        case .ingest:
+            stateLock.withLock { state in
+                state.lastIngestTimestamp = frame.timestamp
+                state.lastIngestedTransform = frame.camera.transform
+                state.isBusy = true
+            }
+            return FrameGateDecision(shouldUnproject: true, config: decision.config, effectiveStride: effectiveStride, fps: decision.fps, trackingStatus: trackingStatus, isLowLight: decision.isLowLight)
+        }
+    }
+
+    func markIdle() {
+        stateLock.withLock { $0.isBusy = false }
+    }
+
+    func ingestGPUCompactedSamples(
+        _ samples: [MetalWorldSample],
+        rejects: FrameRejectCounters,
+        meta: (camOrigin: SIMD3<Float>, timestamp: TimeInterval, ambientLumens: Double?, decision: FrameGateDecision, centerDepth: Float?),
+        onTelemetry: @escaping @Sendable (CaptureTelemetrySnapshot) -> Void
+    ) {
+        let thermal = ProcessInfo.processInfo.thermalState
+        let submap = stateLock.withLock { ($0.activeSubmapAnchorID, $0.activeSubmapInverseTransform) }
+        queue.async { [self] in
+            defer { stateLock.withLock { $0.isBusy = false } }
+            let cap = meta.decision.config.pointBudgetLimit
+            let dynamicHygiene = meta.decision.config.enableDynamicHygiene
+            let huber = meta.decision.config.enableHuberSurfelFusion
+            var reachedBudget = false
+            for (idx, s) in samples.enumerated() {
+                let pt = PointVertex(x: s.x, y: s.y, z: s.z, r: s.r, g: s.g, b: s.b, confidence: s.confidence)
+                if dynamicHygiene, s.confidence >= 2, (idx & 0x03) == 0 {
+                    voxelGrid.carveFreeSpace(from: meta.camOrigin, to: pt.position)
+                }
+                let patch = voxelGrid.insert(
+                    pt,
+                    context: VoxelInsertContext(
+                        sensorDepthMeters: s.depth,
+                        anchorID: submap.0,
+                        anchorInverseTransform: submap.1,
+                        maxSlots: cap,
+                        surfaceNormal: s.normal,
+                        cosIncidence: s.cosIncidence,
+                        enableHuberSurfel: huber
+                    )
+                )
+                if patch == nil {
+                    reachedBudget = true
+                    break
+                }
+            }
+            let didReachBudget = reachedBudget || voxelGrid.count >= cap
+            let totals = stateLock.withLock { state -> (flying: Int, grazing: Int, temporal: Int, rim: Int) in
+                state.flyingPixelsRejected += rejects.flyingRejected
+                state.grazingPixelsRejected += rejects.grazingRejected
+                state.temporalLagRejected += rejects.temporalRejected
+                state.rimMaskedPixels += rejects.rimMasked
+                if didReachBudget { state.reachedBudget = true }
+                return (state.flyingPixelsRejected, state.grazingPixelsRejected, state.temporalLagRejected, state.rimMaskedPixels)
+            }
+            let shouldPublish = stateLock.withLock { state -> Bool in
+                if didReachBudget || meta.timestamp - state.lastPublishTime >= 0.10 {
+                    state.lastPublishTime = meta.timestamp
+                    return true
+                }
+                return false
+            }
+            if shouldPublish {
+                let batch = voxelGrid.consumePendingPatchBatch()
+                onTelemetry(CaptureTelemetrySnapshot(
+                    patchBatch: batch,
+                    pointCount: voxelGrid.count,
+                    fps: meta.decision.fps,
+                    trackingStatus: meta.decision.trackingStatus,
+                    isVelocityWarning: false,
+                    isLowLightWarning: meta.decision.isLowLight,
+                    ambientLumens: meta.ambientLumens,
+                    thermalState: thermal,
+                    flyingPixelsRejected: totals.flying,
+                    grazingPixelsRejected: totals.grazing,
+                    temporalLagRejected: totals.temporal,
+                    rimMaskedPixels: totals.rim,
+                    centerTargetDepthMeters: meta.centerDepth,
+                    reachedPointBudget: didReachBudget
+                ))
+            }
+        }
     }
 
     func tryEnqueue(
@@ -644,14 +855,10 @@ private final class BackgroundDepthProcessor: @unchecked Sendable {
                 let upD = upRow?[col] ?? Float.nan
                 let downD = downRow?[col] ?? Float.nan
 
-                // #1 4-neighbor depth-discontinuity ("flying pixel") silhouette rejection
+                // #1 Zero-allocation 4-neighbor depth-discontinuity ("flying pixel") silhouette rejection
                 if config.enableFlyingPixelFilter {
-                    var neighbors: [Float] = []
-                    if leftD.isFinite { neighbors.append(leftD) }
-                    if rightD.isFinite { neighbors.append(rightD) }
-                    if upD.isFinite { neighbors.append(upD) }
-                    if downD.isFinite { neighbors.append(downD) }
-                    if CaptureFrameFilters.isFlyingPixel(centerDepth: d, neighbors: neighbors, config: config) {
+                    let neighbors4 = SIMD4<Float>(leftD, rightD, upD, downD)
+                    if CaptureFrameFilters.isFlyingPixel(centerDepth: d, neighbors4: neighbors4, config: config) {
                         stats.flyingRejected += 1
                         continue
                     }
@@ -770,7 +977,16 @@ public final class LiDARCaptureManager: NSObject {
     public private(set) var lastWorldMapData: Data?
     public var resumeWorldMapData: Data?
     public var isRoomPlanSupported: Bool { RoomPlanHybridBridge.isSupported }
+    public var isObjectCaptureSupported: Bool { ObjectCaptureBridge.isSupported }
+    public let sharedARCameraState: SharedARCameraState
+    public let thermalGovernor = ThermalPowerGovernor()
+    public let objectCaptureBridge = ObjectCaptureBridge()
+    public var objectCaptureTargetMode: ObjectCaptureTargetMode = .onDevice
     public var onAutoBudgetReached: (([PointVertex], CaptureQualitySummary) -> Void)?
+    public var onThermalEmergencyPause: (([PointVertex], CaptureQualitySummary) -> Void)?
+    public private(set) var lastObjectCaptureResult: ReconstructedObjectCaptureResult?
+    public private(set) var emptyCaptureWarning: String?
+    public var thermalBannerMessage: String? { thermalGovernor.policy.bannerMessage }
     public var demoPreset: SyntheticRoomPreset = .studioRoom
 
     public var pointBudgetRatio: Double {
@@ -782,14 +998,21 @@ public final class LiDARCaptureManager: NSObject {
     }
 
     private let backgroundProcessor = BackgroundDepthProcessor()
+    private let metalCapturePipeline: MetalCapturePipeline?
     private let viewportLock = OSAllocatedUnfairLock(initialState: (size: CGSize(width: 1170, height: 2532), orientation: UIInterfaceOrientation.portrait))
+    private let policyLock = OSAllocatedUnfairLock<ThermalMitigationPolicy>(
+        initialState: ThermalMitigationPolicy.evaluate(
+            thermalState: ProcessInfo.processInfo.thermalState,
+            isLowPowerMode: ProcessInfo.processInfo.isLowPowerModeEnabled
+        )
+    )
     private let ciContext = CIContext()
     private let lightImpact = UIImpactFeedbackGenerator(style: .light)
     private let warningHaptic = UINotificationFeedbackGenerator()
 
     private var arSession: ARSession?
     private var defaultARSession: ARSession?
-    private var roomPlanBridge: RoomPlanHybridBridge?
+    public private(set) var roomPlanBridge: RoomPlanHybridBridge?
     private var demoTimer: Timer?
     private var demoVoxelGrid = SpatialVoxelGrid(voxelSize: 0.02)
     private var demoSourcePoints: [PointVertex] = []
@@ -801,6 +1024,9 @@ public final class LiDARCaptureManager: NSObject {
     private var isStoppingForBudget = false
 
     override public init() {
+        let cameraState = SharedARCameraState()
+        sharedARCameraState = cameraState
+        metalCapturePipeline = MetalCapturePipeline(sharedCameraState: cameraState)
         let budget = CaptureConfiguration.recommendedPointBudget(isPad: UIDevice.current.userInterfaceIdiom == .pad)
         configuration = CaptureProfile.standardRoom.makeConfiguration(pointBudgetLimit: budget)
         #if targetEnvironment(simulator)
@@ -817,6 +1043,105 @@ public final class LiDARCaptureManager: NSObject {
             isTorchAvailable = device?.hasTorch ?? false
         #endif
         super.init()
+        let initialPolicy = thermalGovernor.policy
+        thermalState = thermalGovernor.thermalState
+        policyLock.withLock { $0 = initialPolicy }
+        thermalGovernor.onPolicyChanged = { [weak self] nextPolicy in
+            self?.handleThermalPolicyChange(nextPolicy)
+        }
+    }
+
+    private func handleThermalPolicyChange(_ nextPolicy: ThermalMitigationPolicy) {
+        policyLock.withLock { $0 = nextPolicy }
+        thermalState = thermalGovernor.thermalState
+
+        #if !targetEnvironment(simulator)
+            if isTorchOn {
+                if nextPolicy.torchMaxLevel <= 0.01 {
+                    toggleTorch()
+                } else if let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back),
+                          device.hasTorch {
+                    try? device.lockForConfiguration()
+                    try? device.setTorchModeOn(level: nextPolicy.torchMaxLevel)
+                    device.unlockForConfiguration()
+                }
+            }
+        #endif
+
+        if sessionMode == .objectCapture {
+            if !nextPolicy.allowSceneMesh || nextPolicy.shouldEmergencyPauseAndSnapshot {
+                objectCaptureBridge.pause()
+            }
+        } else if isLiDARSupported, isCapturing {
+            if nextPolicy.shouldEmergencyPauseAndSnapshot, !isStoppingForBudget {
+                isStoppingForBudget = true
+                warningHaptic.notificationOccurred(.warning)
+                stopCapture { [weak self] points in
+                    guard let self else { return }
+                    onThermalEmergencyPause?(points, lastCaptureQuality)
+                }
+                return
+            }
+            reconfigureLiveSession()
+        }
+    }
+
+    public func startPreviewIfNeeded() {
+        guard isLiDARSupported, sessionMode == .lidarCloud, !isCapturing else { return }
+        if let existing = defaultARSession {
+            arSession = existing
+            existing.delegate = self
+            existing.run(makeARConfiguration(), options: [])
+            return
+        }
+        let session = ARSession()
+        arSession = session
+        defaultARSession = session
+        session.delegate = self
+        session.run(makeARConfiguration(), options: [])
+    }
+
+    /// Configures a Stage 2 relocalized `LiDAR Cloud` pass (`MEP 1cm`) targeting an existing
+    /// RoomPlan envelope scan's `ARWorldMap` coordinate origin.
+    public func prepareRelocalizedMEPAppend(worldMapData: Data?) {
+        resumeWorldMapData = worldMapData
+        selectSessionMode(.lidarCloud)
+        applyProfile(.detailMEP)
+    }
+
+    /// Cleanly releases camera ownership across `ARSession`, `RoomCaptureSession`, and `ObjectCaptureSession`
+    /// before switching capture modes so no two frameworks contend for the rear sensor.
+    public func selectSessionMode(_ newMode: CaptureSessionMode) {
+        if newMode == sessionMode, newMode != .roomPlanPass || roomPlanBridge != nil {
+            return
+        }
+        arSession?.pause()
+        defaultARSession?.pause()
+        roomPlanBridge?.cancel()
+        objectCaptureBridge.cancel()
+        sharedARCameraState.clear()
+        emptyCaptureWarning = nil
+        lastObjectCaptureResult = nil
+        sessionMode = newMode
+
+        switch newMode {
+        case .lidarCloud:
+            roomPlanBridge = nil
+            trackingStatus = isLiDARSupported ? "LiDAR Ready — Tap Start" : "Ready"
+            startPreviewIfNeeded()
+        case .roomPlanPass:
+            #if canImport(RoomPlan) && !targetEnvironment(simulator)
+                if RoomPlanHybridBridge.isSupported {
+                    roomPlanBridge = RoomPlanHybridBridge()
+                    arSession = roomPlanBridge?.arSession
+                }
+            #endif
+            liveRoomPlanObjectCount = 0
+            trackingStatus = "RoomPlan Ready — Tap Start"
+        case .objectCapture:
+            roomPlanBridge = nil
+            trackingStatus = "Object Capture Ready — Tap Start"
+        }
     }
 
     public func applyProfile(_ profile: CaptureProfile) {
@@ -841,8 +1166,8 @@ public final class LiDARCaptureManager: NSObject {
                 if isTorchOn {
                     device.torchMode = .off
                     isTorchOn = false
-                } else {
-                    try device.setTorchModeOn(level: 1.0)
+                } else if thermalGovernor.policy.torchMaxLevel > 0.01 {
+                    try device.setTorchModeOn(level: thermalGovernor.policy.torchMaxLevel)
                     isTorchOn = true
                 }
                 device.unlockForConfiguration()
@@ -878,6 +1203,8 @@ public final class LiDARCaptureManager: NSObject {
     }
 
     public func startCapture() {
+        emptyCaptureWarning = nil
+        lastObjectCaptureResult = nil
         livePoints = []
         livePatchBatch = LivePointPatchBatch(totalCount: 0, patches: [])
         pointCount = 0
@@ -901,10 +1228,45 @@ public final class LiDARCaptureManager: NSObject {
         lightImpact.impactOccurred()
 
         if isLiDARSupported {
-            trackingStatus = resumeWorldMapData != nil ? "Relocalizing World Map..." : "Starting LiDAR..."
             lastCapturedMesh = nil
             lastRoomPlanPriors = []
             lastWorldMapData = nil
+
+            #if canImport(RealityKit) && !targetEnvironment(simulator)
+                if sessionMode == .objectCapture, isObjectCaptureSupported {
+                    defaultARSession?.pause()
+                    arSession?.pause()
+                    roomPlanBridge?.cancel()
+                    roomPlanBridge = nil
+                    sharedARCameraState.clear()
+                    trackingStatus = "Object Capture — Frame Equipment"
+                    objectCaptureBridge.start(targetMode: objectCaptureTargetMode)
+                    return
+                }
+            #endif
+
+            #if canImport(RoomPlan) && !targetEnvironment(simulator)
+                if sessionMode == .roomPlanPass, RoomPlanHybridBridge.isSupported {
+                    defaultARSession?.pause()
+                    arSession?.pause()
+                    objectCaptureBridge.cancel()
+                    sharedARCameraState.clear()
+                    let bridge = roomPlanBridge ?? RoomPlanHybridBridge()
+                    bridge.onLiveMetricsChanged = { [weak self] walls, openings, objects in
+                        guard let self else { return }
+                        liveRoomPlanObjectCount = walls + openings + objects
+                        trackingStatus = "RoomPlan: \(walls)W · \(openings)O · \(objects)Obj"
+                    }
+                    roomPlanBridge = bridge
+                    arSession = bridge.arSession
+                    liveRoomPlanObjectCount = 0
+                    trackingStatus = "RoomPlan Pass — Scan Room"
+                    bridge.start()
+                    return
+                }
+            #endif
+
+            trackingStatus = resumeWorldMapData != nil ? "Relocalizing World Map..." : "Starting LiDAR..."
             backgroundProcessor.configureAndStart(configuration: configuration)
             setWhiteBalanceLocked(configuration.lockWhiteBalanceDuringScan)
             startARSession()
@@ -936,6 +1298,15 @@ public final class LiDARCaptureManager: NSObject {
     public func togglePause() {
         guard isCapturing else { return }
         isPaused.toggle()
+        if sessionMode == .objectCapture {
+            if isPaused {
+                objectCaptureBridge.pause()
+            } else {
+                objectCaptureBridge.resume()
+            }
+            trackingStatus = isPaused ? "Paused" : "Object Capture"
+            return
+        }
         backgroundProcessor.setPaused(isPaused)
         trackingStatus = isPaused ? "Paused" : (isLiDARSupported ? "Scanning (LiDAR)" : "Simulated LiDAR Capture")
     }
@@ -949,50 +1320,102 @@ public final class LiDARCaptureManager: NSObject {
         if isTorchOn { toggleTorch() }
         setWhiteBalanceLocked(false)
 
-        if isLiDARSupported {
-            let activeSession = arSession
-            let finishExtract: @MainActor ([RoomPlanPriorObject]) -> Void = { [weak self] priors in
+        if isLiDARSupported, sessionMode == .objectCapture {
+            trackingStatus = "Reconstructing Object..."
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                let result = await objectCaptureBridge.finishAndReconstruct()
+                lastObjectCaptureResult = result
+                if let result {
+                    trackingStatus = "Object Capture Complete (\(result.capturedImageCount) shots)"
+                } else {
+                    emptyCaptureWarning = "Object Capture stopped before finishing reconstruction."
+                    trackingStatus = "Object Capture Stopped"
+                }
+                completion([])
+            }
+            return
+        }
+
+        if isLiDARSupported, sessionMode == .roomPlanPass {
+            let bridge = roomPlanBridge
+            roomPlanBridge = nil
+            trackingStatus = "Processing RoomPlan + WorldMap..."
+            let finishRoomPlan: @MainActor ([RoomPlanPriorObject], Data?) -> Void = { [weak self] priors, mapData in
                 guard let self else { return }
                 lastRoomPlanPriors = priors
-                let finishBlock: @MainActor (Data?) -> Void = { [weak self] mapData in
-                    guard let self else { return }
-                    lastWorldMapData = mapData
-                    activeSession?.pause()
-                    backgroundProcessor.stopAndExtract { [weak self] rawExtracted, mesh, quality in
-                        Task { @MainActor in
-                            guard let self else { return }
-                            let finalPoints = rawExtracted.isEmpty && !priors.isEmpty
-                                ? RoomPlanHybridBridge.synthesizeSurfacePoints(from: priors)
-                                : rawExtracted
-                            var enrichedQuality = quality
-                            enrichedQuality.capturedRoomPlanObjectCount = priors.count
-                            self.livePoints = finalPoints
-                            self.livePatchBatch = nil
-                            self.pointCount = finalPoints.count
-                            self.lastCapturedMesh = mesh
-                            self.lastCaptureQuality = enrichedQuality
-                            self.liveRevision = UUID()
-                            self.trackingStatus = "Captured \(finalPoints.count.formatted()) points"
-                            completion(finalPoints)
-                        }
-                    }
-                }
-                if let activeSession {
-                    activeSession.getCurrentWorldMap { worldMap, _ in
-                        let data = worldMap.flatMap { try? NSKeyedArchiver.archivedData(withRootObject: $0, requiringSecureCoding: true) }
-                        Task { @MainActor in
-                            finishBlock(data)
-                        }
-                    }
+                lastWorldMapData = mapData
+                let shell = RoomPlanIFCAuthoringEngine.buildIFCShell(from: priors, spacingMeters: 0.05)
+                let finalPoints = shell.points
+                var quality = CaptureQualitySummary(
+                    lightingQuality: .optimal,
+                    captureProfileName: "RoomPlan Pass",
+                    usedGravityAndHeading: configuration.useGravityAndHeading,
+                    peakThermalState: CaptureFrameFilters.thermalLabel(ProcessInfo.processInfo.thermalState),
+                    capturedRoomPlanObjectCount: priors.count,
+                    hasLiDARDetailPass: false
+                )
+                quality.capturedRoomPlanObjectCount = priors.count
+                livePoints = finalPoints
+                livePatchBatch = nil
+                pointCount = finalPoints.count
+                lastCapturedMesh = nil
+                lastCaptureQuality = quality
+                liveRevision = UUID()
+                if finalPoints.isEmpty {
+                    emptyCaptureWarning = "No walls or room elements were detected. Pan slowly across walls and corners before tapping Finish."
+                    trackingStatus = "No room elements detected"
                 } else {
-                    finishBlock(nil)
+                    trackingStatus = "RoomPlan: \(shell.groups.count) IFC elems, \(shell.openings.count) openings"
+                }
+                completion(finalPoints)
+            }
+            if let bridge {
+                bridge.stopAndExportPriorsWithWorldMap(completion: finishRoomPlan)
+            } else {
+                finishRoomPlan([], nil)
+            }
+            return
+        }
+
+        if isLiDARSupported {
+            let activeSession = arSession
+            // Harvest final ARMeshAnchors once on stop instead of deep-copying every delegate tick
+            if let frameAnchors = activeSession?.currentFrame?.anchors {
+                backgroundProcessor.setFinalMeshAnchors(frameAnchors.compactMap { $0 as? ARMeshAnchor })
+            }
+            let finishBlock: @MainActor (Data?) -> Void = { [weak self] mapData in
+                guard let self else { return }
+                lastWorldMapData = mapData
+                activeSession?.pause()
+                backgroundProcessor.stopAndExtract { [weak self] rawExtracted, mesh, quality in
+                    Task { @MainActor in
+                        guard let self else { return }
+                        self.livePoints = rawExtracted
+                        self.livePatchBatch = nil
+                        self.pointCount = rawExtracted.count
+                        self.lastCapturedMesh = mesh
+                        self.lastCaptureQuality = quality
+                        self.liveRevision = UUID()
+                        if rawExtracted.isEmpty {
+                            self.emptyCaptureWarning = "No LiDAR points captured yet. Move slowly 0.8–3.0 m from surfaces before tapping Finish."
+                            self.trackingStatus = "No points captured"
+                        } else {
+                            self.trackingStatus = "Captured \(rawExtracted.count.formatted()) points"
+                        }
+                        completion(rawExtracted)
+                    }
                 }
             }
-            if let bridge = roomPlanBridge {
-                roomPlanBridge = nil
-                bridge.stopAndExportPriors(completion: finishExtract)
+            if let activeSession {
+                activeSession.getCurrentWorldMap { worldMap, _ in
+                    let data = worldMap.flatMap { try? NSKeyedArchiver.archivedData(withRootObject: $0, requiringSecureCoding: true) }
+                    Task { @MainActor in
+                        finishBlock(data)
+                    }
+                }
             } else {
-                finishExtract([])
+                finishBlock(nil)
             }
         } else {
             let finalPoints = demoVoxelGrid.extractPoints()
@@ -1031,10 +1454,6 @@ public final class LiDARCaptureManager: NSObject {
                     }
                     return
                 }
-                let buffer = frame.capturedImage
-                let ciImage = CIImage(cvPixelBuffer: buffer)
-                let colorSpace = CGColorSpaceCreateDeviceRGB()
-                let jpegData = context.jpegRepresentation(of: ciImage, colorSpace: colorSpace)
                 let vpOrientation = self?.viewportLock.withLock { $0.orientation } ?? .portrait
                 let exifValue = switch vpOrientation {
                 case .portrait: 6
@@ -1042,7 +1461,8 @@ public final class LiDARCaptureManager: NSObject {
                 case .landscapeLeft: 3
                 default: 1
                 }
-                let taggedJPEG = jpegData.flatMap { Self.applyEXIFOrientation($0, orientation: exifValue) } ?? jpegData
+                let encoded = MetricKeyframeEncoder.encode(frame: frame, orientation: exifValue, ciContext: context)
+                let buffer = frame.capturedImage
                 let imgW = CVPixelBufferGetWidth(buffer)
                 let imgH = CVPixelBufferGetHeight(buffer)
                 let t = frame.camera.transform
@@ -1062,7 +1482,8 @@ public final class LiDARCaptureManager: NSObject {
                     k.columns.2.x, k.columns.2.y, k.columns.2.z,
                 ]
                 let keyframeID = UUID()
-                let filename = "keyframe_\(keyframeID.uuidString.prefix(8).lowercased()).jpg"
+                let ext = encoded?.fileExtension ?? "heic"
+                let filename = "keyframe_\(keyframeID.uuidString.prefix(8).lowercased()).\(ext)"
                 let keyframe = PosedKeyframe(
                     id: keyframeID,
                     filename: filename,
@@ -1079,8 +1500,8 @@ public final class LiDARCaptureManager: NSObject {
                 )
                 Task { @MainActor in
                     guard let self else { return }
-                    if let taggedJPEG {
-                        self.capturedKeyframes.append((keyframe: keyframe, jpegData: taggedJPEG))
+                    if let data = encoded?.data {
+                        self.capturedKeyframes.append((keyframe: keyframe, jpegData: data))
                         self.lightImpact.impactOccurred()
                     }
                     self.isCapturingKeyframe = false
@@ -1122,6 +1543,11 @@ public final class LiDARCaptureManager: NSObject {
         demoTimer?.invalidate()
         demoTimer = nil
         arSession?.pause()
+        defaultARSession?.pause()
+        roomPlanBridge?.cancel()
+        roomPlanBridge = nil
+        objectCaptureBridge.cancel()
+        emptyCaptureWarning = nil
         UIApplication.shared.isIdleTimerDisabled = false
         if isTorchOn { toggleTorch() }
         backgroundProcessor.reset()
@@ -1143,6 +1569,7 @@ public final class LiDARCaptureManager: NSObject {
         didFire80PercentHaptic = false
         isStoppingForBudget = false
         liveARViewProjectionMatrix = nil
+        sharedARCameraState.clear()
         liveRevision = UUID()
         trackingStatus = "Ready"
     }
@@ -1166,19 +1593,26 @@ public final class LiDARCaptureManager: NSObject {
 
     private func makeARConfiguration() -> ARWorldTrackingConfiguration {
         let config = ARWorldTrackingConfiguration()
+        let policy = thermalGovernor.policy
         config.worldAlignment = configuration.useGravityAndHeading ? .gravityAndHeading : .gravity
-        config.planeDetection = [.horizontal, .vertical]
+        // Keep planeDetection off so Scene Geometry preserves unflattened MEP/trim/jamb detail
+        config.planeDetection = []
         if configuration.useSmoothedDepth,
            ARWorldTrackingConfiguration.supportsFrameSemantics(.smoothedSceneDepth) {
             config.frameSemantics.insert(.smoothedSceneDepth)
-            if ARWorldTrackingConfiguration.supportsFrameSemantics(.sceneDepth) {
+            if configuration.enableRawSmoothDisagreementGate,
+               ARWorldTrackingConfiguration.supportsFrameSemantics(.sceneDepth) {
                 config.frameSemantics.insert(.sceneDepth)
             }
         } else if ARWorldTrackingConfiguration.supportsFrameSemantics(.sceneDepth) {
             config.frameSemantics.insert(.sceneDepth)
         }
-        // Always harvest `.meshWithClassification` on LiDAR devices for Neural Engine labels & mesh export
-        if ARWorldTrackingConfiguration.supportsSceneReconstruction(.meshWithClassification) {
+        // Thermal-gated Scene Reconstruction: drop classification at .fair and mesh at .serious/.critical
+        if !policy.allowSceneMesh {
+            config.sceneReconstruction = []
+        } else if policy.allowMeshClassification,
+                  configuration.enableSceneMeshOverlay || configuration.profile != .largeSpace,
+                  ARWorldTrackingConfiguration.supportsSceneReconstruction(.meshWithClassification) {
             config.sceneReconstruction = .meshWithClassification
         } else if ARWorldTrackingConfiguration.supportsSceneReconstruction(.mesh) {
             config.sceneReconstruction = .mesh
@@ -1191,25 +1625,10 @@ public final class LiDARCaptureManager: NSObject {
     }
 
     private func startARSession() {
-        #if canImport(RoomPlan) && !targetEnvironment(simulator)
-            if sessionMode == .roomPlanPass, RoomPlanHybridBridge.isSupported {
-                let bridge = RoomPlanHybridBridge()
-                bridge.onLivePriorCountChanged = { [weak self] count in
-                    self?.liveRoomPlanObjectCount = count
-                    self?.trackingStatus = "RoomPlan Pass (\(count) objects)"
-                }
-                roomPlanBridge = bridge
-                arSession = bridge.arSession
-                liveRoomPlanObjectCount = 0
-                trackingStatus = "RoomPlan Pass — Scan Room"
-                bridge.start()
-                return
-            }
-        #endif
-        // Default LiDAR Cloud mode: pure 60 Hz ARWorldTrackingConfiguration on the attached session
-        // with `.smoothedSceneDepth` + `.sceneDepth` + `.meshWithClassification` (zero delegate hijacking).
         roomPlanBridge = nil
+        objectCaptureBridge.cancel()
         let session = defaultARSession ?? arSession ?? ARSession()
+        defaultARSession = session
         arSession = session
         session.delegate = self
         session.run(makeARConfiguration(), options: resumeWorldMapData == nil ? [.resetTracking, .removeExistingAnchors] : [])
@@ -1299,8 +1718,10 @@ public final class LiDARCaptureManager: NSObject {
     }
 
     private func maybeAutoCaptureKeyframe(cameraTransform: simd_float4x4, timestamp: TimeInterval) {
+        let policy = thermalGovernor.policy
         guard isLiDARSupported, isCapturing, !isPaused,
               configuration.autoShutterEnabled,
+              policy.allowAutoShutter,
               !isVelocityWarningActive,
               !isLowLightWarningActive,
               !isCapturingKeyframe else {
@@ -1312,8 +1733,9 @@ public final class LiDARCaptureManager: NSObject {
             lastAutoKeyframeTime = timestamp
             return
         }
+        let effectiveDist = configuration.autoShutterDistanceMeters * max(1.0, policy.autoShutterDistanceMultiplier)
         let dist = simd_distance(pos, lastPos)
-        if dist >= configuration.autoShutterDistanceMeters, timestamp - lastAutoKeyframeTime >= 2.5 {
+        if dist >= effectiveDist, timestamp - lastAutoKeyframeTime >= 2.5 {
             lastAutoKeyframePosition = pos
             lastAutoKeyframeTime = timestamp
             captureKeyframePhoto(caption: "Auto Keyframe \(capturedKeyframes.count + 1)")
@@ -1343,6 +1765,7 @@ extension LiDARCaptureManager: ARSessionDelegate {
 
     public nonisolated func session(_ session: ARSession, didUpdate frame: ARFrame) {
         let vpState = viewportLock.withLock { $0 }
+        let policy = policyLock.withLock { $0 }
         let viewMat = frame.camera.viewMatrix(for: vpState.orientation)
         let projMat = frame.camera.projectionMatrix(
             for: vpState.orientation,
@@ -1354,19 +1777,65 @@ extension LiDARCaptureManager: ARSessionDelegate {
         let camTransform = frame.camera.transform
         let timestamp = frame.timestamp
         let isNormal = frame.camera.trackingState == .normal
+        let ambientLumens = frame.lightEstimate.map { Double($0.ambientIntensity) }
+        let camOrigin = SIMD3<Float>(camTransform.columns.3.x, camTransform.columns.3.y, camTransform.columns.3.z)
 
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            liveARViewProjectionMatrix = vpMatrix
-            if isNormal {
-                maybeDropSubmapAnchor(cameraTransform: camTransform)
-                maybeAutoCaptureKeyframe(cameraTransform: camTransform, timestamp: timestamp)
+        // Invert ARKit displayTransform so fullscreen quad UVs sample the rotated/cropped camera buffer cleanly
+        let dt = frame.displayTransform(for: vpState.orientation, viewportSize: vpState.size).inverted()
+        let uvTransform = simd_float3x3(
+            SIMD3(Float(dt.a), Float(dt.b), 0),
+            SIMD3(Float(dt.c), Float(dt.d), 0),
+            SIMD3(Float(dt.tx), Float(dt.ty), 1)
+        )
+
+        if let pipeline = metalCapturePipeline {
+            let decision = backgroundProcessor.evaluateFrameForGPU(frame: frame, policy: policy) { [weak self] telemetry in
+                Task { @MainActor in
+                    self?.applyTelemetry(telemetry)
+                }
+            }
+            let input = FrameProcessInput(
+                shouldUnproject: decision.shouldUnproject,
+                config: decision.config,
+                effectiveStride: decision.effectiveStride,
+                viewProjectionMatrix: vpMatrix,
+                displayTransform: uvTransform
+            )
+            let dispatched = pipeline.processCameraAndDepth(frame: frame, input: input) { [weak self] samples, rejects, centerDepth in
+                guard let self else { return }
+                backgroundProcessor.ingestGPUCompactedSamples(
+                    samples,
+                    rejects: rejects,
+                    meta: (camOrigin, timestamp, ambientLumens, decision, centerDepth)
+                ) { telemetry in
+                    Task { @MainActor in
+                        self.applyTelemetry(telemetry)
+                    }
+                }
+            }
+            if decision.shouldUnproject, !dispatched {
+                backgroundProcessor.markIdle()
+            }
+        } else {
+            // Fallback only if Metal compute pipeline failed to initialize
+            sharedARCameraState.update(
+                viewProjectionMatrix: vpMatrix,
+                cameraTexture: nil,
+                displayTransform: uvTransform
+            )
+            backgroundProcessor.tryEnqueue(frame: frame) { [weak self] telemetry in
+                Task { @MainActor in
+                    self?.applyTelemetry(telemetry)
+                }
             }
         }
 
-        backgroundProcessor.tryEnqueue(frame: frame) { [weak self] telemetry in
-            Task { @MainActor in
-                self?.applyTelemetry(telemetry)
+        // Only hop to MainActor when tracking is normal (skips 60 Hz SwiftUI invalidations)
+        if isNormal {
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                maybeDropSubmapAnchor(cameraTransform: camTransform)
+                maybeAutoCaptureKeyframe(cameraTransform: camTransform, timestamp: timestamp)
             }
         }
     }

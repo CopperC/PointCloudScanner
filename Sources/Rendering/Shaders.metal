@@ -261,3 +261,253 @@ fragment float4 meshFragmentShader(
     float shade = clamp(ambient + keyLight * 0.46 + fillLight * 0.24, 0.35, 1.15);
     return float4(baseColor * shade, 1.0);
 }
+
+// MARK: - Zero-Copy Live AR Camera Background Quad
+
+struct CameraQuadOut {
+    float4 position [[position]];
+    float2 texCoord;
+};
+
+vertex CameraQuadOut cameraBackgroundVertexShader(
+    uint vertexID [[vertex_id]],
+    constant float3x3 &uvTransform [[buffer(0)]]
+) {
+    // Fullscreen triangle-strip quad in NDC (-1..1) with top-left UV origin
+    const float2 positions[4] = {
+        float2(-1.0, -1.0),
+        float2( 1.0, -1.0),
+        float2(-1.0,  1.0),
+        float2( 1.0,  1.0)
+    };
+    const float2 baseUVs[4] = {
+        float2(0.0, 1.0),
+        float2(1.0, 1.0),
+        float2(0.0, 0.0),
+        float2(1.0, 0.0)
+    };
+    CameraQuadOut out;
+    out.position = float4(positions[vertexID], 0.0, 1.0);
+    float3 mapped = uvTransform * float3(baseUVs[vertexID], 1.0);
+    out.texCoord = mapped.xy;
+    return out;
+}
+
+fragment float4 cameraBackgroundFragmentShader(
+    CameraQuadOut in [[stage_in]],
+    texture2d<float> cameraTex [[texture(0)]],
+    sampler texSampler [[sampler(0)]]
+) {
+    return float4(cameraTex.sample(texSampler, in.texCoord).rgb, 1.0);
+}
+
+// MARK: - Zero-Copy YCbCr -> RGBA Compute Conversion (BT.709 Video Range)
+
+kernel void convertYCbCrToRGBA(
+    texture2d<float, access::read> yTex [[texture(0)]],
+    texture2d<float, access::read> cbcrTex [[texture(1)]],
+    texture2d<half, access::write> outRGBA [[texture(2)]],
+    uint2 gid [[thread_position_in_grid]]
+) {
+    uint outW = outRGBA.get_width();
+    uint outH = outRGBA.get_height();
+    if (gid.x >= outW || gid.y >= outH) return;
+
+    float2 uv = (float2(gid) + 0.5) / float2(outW, outH);
+    uint2 yCoord = min(uint2(uv * float2(yTex.get_width(), yTex.get_height())),
+                       uint2(yTex.get_width() - 1, yTex.get_height() - 1));
+    uint2 cCoord = min(uint2(uv * float2(cbcrTex.get_width(), cbcrTex.get_height())),
+                       uint2(cbcrTex.get_width() - 1, cbcrTex.get_height() - 1));
+
+    float y = yTex.read(yCoord).r;
+    float2 cbcr = cbcrTex.read(cCoord).rg - float2(0.5, 0.5);
+    float r = clamp(y + 1.402 * cbcr.y, 0.0, 1.0);
+    float g = clamp(y - 0.344136 * cbcr.x - 0.714136 * cbcr.y, 0.0, 1.0);
+    float b = clamp(y + 1.772 * cbcr.x, 0.0, 1.0);
+    outRGBA.write(half4(half(r), half(g), half(b), 1.0h), gid);
+}
+
+// MARK: - GPU LiDAR Depth Unprojection & Physics-Grade Hygiene Compaction
+
+struct MetalWorldSample {
+    packed_float3 position;
+    float depth;
+    packed_float3 normal;
+    float cosIncidence;
+    uchar4 colorAndConfidence;
+    uint hasNormal;
+    uint pad0;
+    uint pad1;
+    uint pad2;
+};
+
+struct MetalUnprojectUniforms {
+    float4x4 localToWorld;
+    float3x3 localToWorldRot;
+    uint2 depthSize;
+    uint2 ySize;
+    float fx;
+    float fy;
+    float cx;
+    float cy;
+    float scaleX;
+    float scaleY;
+    float minDepth;
+    float maxDepth;
+    float minCosIncidence;
+    float rimBorderFraction;
+    float flyingMaxGradient;
+    float flyingRelativeRatio;
+    float rawSmoothMaxDelta;
+    float rawSmoothRelativeRatio;
+    uint stride;
+    uint minConfidence;
+    uint enableRimMask;
+    uint enableRawSmoothGate;
+    uint enableFlyingPixelFilter;
+    uint enableGrazingGate;
+    uint enableHuberNormals;
+    uint hasConfidenceMap;
+    uint hasRawDepthMap;
+    uint hasRawConfidenceMap;
+    uint maxOutSamples;
+};
+
+struct MetalUnprojectStats {
+    atomic_uint outCount;
+    atomic_uint flyingRejected;
+    atomic_uint grazingRejected;
+    atomic_uint temporalRejected;
+    atomic_uint rimMasked;
+};
+
+kernel void unprojectLiDARDepth(
+    texture2d<float, access::read> depthTex [[texture(0)]],
+    texture2d<uint, access::read> confTex [[texture(1)]],
+    texture2d<float, access::read> rawDepthTex [[texture(2)]],
+    texture2d<uint, access::read> rawConfTex [[texture(3)]],
+    texture2d<float, access::read> yTex [[texture(4)]],
+    texture2d<float, access::read> cbcrTex [[texture(5)]],
+    constant MetalUnprojectUniforms &u [[buffer(0)]],
+    device MetalWorldSample *outSamples [[buffer(1)]],
+    device MetalUnprojectStats *stats [[buffer(2)]],
+    uint2 gid [[thread_position_in_grid]]
+) {
+    uint col = gid.x * u.stride;
+    uint row = gid.y * u.stride;
+    if (col >= u.depthSize.x || row >= u.depthSize.y) return;
+
+    float d = depthTex.read(uint2(col, row)).r;
+    if (!isfinite(d) || d < u.minDepth || d > u.maxDepth) return;
+
+    if (u.enableRimMask != 0) {
+        float clamped = clamp(u.rimBorderFraction, 0.0, 0.20);
+        uint marginX = uint(float(u.depthSize.x) * clamped);
+        uint marginY = uint(float(u.depthSize.y) * clamped);
+        if (col < marginX || col >= (u.depthSize.x - marginX) ||
+            row < marginY || row >= (u.depthSize.y - marginY)) {
+            atomic_fetch_add_explicit(&stats->rimMasked, 1u, memory_order_relaxed);
+            return;
+        }
+    }
+
+    uint conf = u.hasConfidenceMap != 0 ? confTex.read(uint2(col, row)).r : 2u;
+    if (conf < u.minConfidence) return;
+
+    if (u.enableRawSmoothGate != 0 && u.hasRawDepthMap != 0) {
+        float rawD = rawDepthTex.read(uint2(col, row)).r;
+        uint rawC = u.hasRawConfidenceMap != 0 ? rawConfTex.read(uint2(col, row)).r : conf;
+        float maxDelta = max(u.rawSmoothMaxDelta, d * u.rawSmoothRelativeRatio);
+        if (!isfinite(rawD) || rawD <= 0.0 || rawC == 0u || fabs(rawD - d) > maxDelta) {
+            atomic_fetch_add_explicit(&stats->temporalRejected, 1u, memory_order_relaxed);
+            return;
+        }
+    }
+
+    float leftD = (col >= u.stride) ? depthTex.read(uint2(col - u.stride, row)).r : NAN;
+    float rightD = (col + u.stride < u.depthSize.x) ? depthTex.read(uint2(col + u.stride, row)).r : NAN;
+    float upD = (row >= u.stride) ? depthTex.read(uint2(col, row - u.stride)).r : NAN;
+    float downD = (row + u.stride < u.depthSize.y) ? depthTex.read(uint2(col, row + u.stride)).r : NAN;
+
+    if (u.enableFlyingPixelFilter != 0) {
+        float threshold = max(u.flyingMaxGradient, d * u.flyingRelativeRatio);
+        bool flying =
+            (isfinite(leftD) && leftD > 0.0 && fabs(d - leftD) > threshold) ||
+            (isfinite(rightD) && rightD > 0.0 && fabs(d - rightD) > threshold) ||
+            (isfinite(upD) && upD > 0.0 && fabs(d - upD) > threshold) ||
+            (isfinite(downD) && downD > 0.0 && fabs(d - downD) > threshold);
+        if (flying) {
+            atomic_fetch_add_explicit(&stats->flyingRejected, 1u, memory_order_relaxed);
+            return;
+        }
+    }
+
+    float3 camPos = float3((float(col) - u.cx) * d / u.fx, (float(row) - u.cy) * d / u.fy, d);
+    float3 worldNormal = float3(0.0);
+    float cosInc = 1.0;
+    uint hasNormal = 0u;
+
+    if (u.enableGrazingGate != 0 || u.enableHuberNormals != 0) {
+        bool hasL = isfinite(leftD) && leftD > 0.0;
+        bool hasR = isfinite(rightD) && rightD > 0.0;
+        bool hasU = isfinite(upD) && upD > 0.0;
+        bool hasD = isfinite(downD) && downD > 0.0;
+        float3 pL = float3((float(col - u.stride) - u.cx) * leftD / u.fx, (float(row) - u.cy) * leftD / u.fy, leftD);
+        float3 pR = float3((float(col + u.stride) - u.cx) * rightD / u.fx, (float(row) - u.cy) * rightD / u.fy, rightD);
+        float3 pU = float3((float(col) - u.cx) * upD / u.fx, (float(row - u.stride) - u.cy) * upD / u.fy, upD);
+        float3 pD = float3((float(col) - u.cx) * downD / u.fx, (float(row + u.stride) - u.cy) * downD / u.fy, downD);
+
+        bool validDU = hasL || hasR;
+        bool validDV = hasU || hasD;
+        if (validDU && validDV) {
+            float3 du = (hasL && hasR) ? (pR - pL) : (hasR ? (pR - camPos) : (camPos - pL));
+            float3 dv = (hasU && hasD) ? (pD - pU) : (hasD ? (pD - camPos) : (camPos - pU));
+            float3 rawN = cross(du, dv);
+            float nLen = length(rawN);
+            float rayLen = length(camPos);
+            if (nLen > 1e-6 && rayLen > 1e-4) {
+                float3 n = rawN / nLen;
+                float3 toCam = -camPos / rayLen;
+                float c = dot(n, toCam);
+                if (c < 0.0) {
+                    n = -n;
+                    c = -c;
+                }
+                cosInc = min(1.0, c);
+                if (u.enableGrazingGate != 0 && cosInc < u.minCosIncidence) {
+                    atomic_fetch_add_explicit(&stats->grazingRejected, 1u, memory_order_relaxed);
+                    return;
+                }
+                worldNormal = u.localToWorldRot * n;
+                hasNormal = 1u;
+            }
+        }
+    }
+
+    uint outIdx = atomic_fetch_add_explicit(&stats->outCount, 1u, memory_order_relaxed);
+    if (outIdx >= u.maxOutSamples) return;
+
+    uint colorX = min(u.ySize.x - 1, uint(float(col) / u.scaleX));
+    uint colorY = min(u.ySize.y - 1, uint(float(row) / u.scaleY));
+    uint uvX = min(cbcrTex.get_width() - 1, colorX / 2);
+    uint uvY = min(cbcrTex.get_height() - 1, colorY / 2);
+
+    float luma = yTex.read(uint2(colorX, colorY)).r * 255.0;
+    float2 cbcr = cbcrTex.read(uint2(uvX, uvY)).rg * 255.0 - float2(128.0, 128.0);
+    uchar r = uchar(clamp(int(rint(luma + 1.402 * cbcr.y)), 0, 255));
+    uchar g = uchar(clamp(int(rint(luma - 0.344136 * cbcr.x - 0.714136 * cbcr.y)), 0, 255));
+    uchar b = uchar(clamp(int(rint(luma + 1.772 * cbcr.x)), 0, 255));
+
+    float3 wp = (u.localToWorld * float4(camPos, 1.0)).xyz;
+    MetalWorldSample sample;
+    sample.position = packed_float3(wp);
+    sample.depth = d;
+    sample.normal = packed_float3(worldNormal);
+    sample.cosIncidence = cosInc;
+    sample.colorAndConfidence = uchar4(r, g, b, uchar(min(conf, 255u)));
+    sample.hasNormal = hasNormal;
+    sample.pad0 = 0u;
+    sample.pad1 = 0u;
+    sample.pad2 = 0u;
+    outSamples[outIdx] = sample;
+}

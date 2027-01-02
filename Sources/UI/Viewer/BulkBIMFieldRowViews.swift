@@ -1,3 +1,4 @@
+import RealityGeometryIFC
 import SwiftUI
 
 extension BulkBIMElementInspectorSheet {
@@ -5,9 +6,10 @@ extension BulkBIMElementInspectorSheet {
         label: String,
         summary: BulkValueSummary<String>,
         edit: Binding<BulkFieldEdit<String>>,
+        picklist: StandardizedPicklistGroups? = nil,
         presets: [String] = []
     ) -> some View {
-        let placeholder = summary.isVaries ? "<Varies>" : (summary.commonValue?.isEmpty == true ? "(Empty)" : "Type value…")
+        let placeholder = summary.isVaries ? "<Varies>" : (summary.commonValue?.isEmpty == true ? "(Empty)" : "Select or type…")
         let textBinding = Binding<String>(
             get: {
                 if case let .set(v) = edit.wrappedValue { return v }
@@ -35,7 +37,29 @@ extension BulkBIMElementInspectorSheet {
                             }
                         }
                     }
-                    if !presets.isEmpty {
+                    if let picklist {
+                        if !picklist.templateValues.isEmpty {
+                            Section("Project Template") {
+                                ForEach(picklist.templateValues, id: \.self) { p in
+                                    Button(p) { edit.wrappedValue = .set(p) }
+                                }
+                            }
+                        }
+                        if !picklist.standardEnumValues.isEmpty {
+                            Section("buildingSMART Standard") {
+                                ForEach(picklist.standardEnumValues, id: \.self) { p in
+                                    Button(p) { edit.wrappedValue = .set(p) }
+                                }
+                            }
+                        }
+                        if !picklist.industryPresets.isEmpty {
+                            Section(picklist.industrySectionTitle) {
+                                ForEach(picklist.industryPresets, id: \.self) { p in
+                                    Button(p) { edit.wrappedValue = .set(p) }
+                                }
+                            }
+                        }
+                    } else if !presets.isEmpty {
                         Section("Common Presets") {
                             ForEach(presets, id: \.self) { p in
                                 Button(p) { edit.wrappedValue = .set(p) }
@@ -45,7 +69,8 @@ extension BulkBIMElementInspectorSheet {
                 } label: {
                     Text(edit.wrappedValue.isEdited ? "Edited ▾" : (summary.isVaries ? "<Varies> ▾" : "Pick ▾"))
                         .font(.caption2.bold())
-                        .foregroundStyle(edit.wrappedValue.isEdited ? Color.blue : (summary.isVaries ? Color.orange : Color.secondary))
+                        .foregroundStyle(edit.wrappedValue.isEdited ? FieldPalette.laserCyan : (summary.isVaries ? FieldPalette.safetyVermilion : .secondary))
+                        .frame(minHeight: 28)
                 }
             }
             TextField(placeholder, text: textBinding)
@@ -99,7 +124,7 @@ extension BulkBIMElementInspectorSheet {
             } label: {
                 Text(currentLabel)
                     .font(.caption.bold())
-                    .foregroundStyle(edit.wrappedValue.isEdited ? Color.blue : (summary.isVaries ? Color.orange : Color.primary))
+                    .foregroundStyle(edit.wrappedValue.isEdited ? FieldPalette.laserCyan : (summary.isVaries ? FieldPalette.safetyVermilion : .primary))
             }
         }
     }
@@ -180,7 +205,7 @@ extension BulkBIMElementInspectorSheet {
             } label: {
                 Text(display)
                     .font(.caption.bold().monospacedDigit())
-                    .foregroundStyle(edit.wrappedValue.isEdited ? Color.blue : (summary.isVaries ? Color.orange : Color.primary))
+                    .foregroundStyle(edit.wrappedValue.isEdited ? FieldPalette.laserCyan : (summary.isVaries ? FieldPalette.safetyVermilion : .primary))
             }
         }
     }

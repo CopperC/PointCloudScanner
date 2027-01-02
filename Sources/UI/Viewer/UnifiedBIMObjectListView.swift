@@ -195,14 +195,14 @@ struct SelectedBIMElementCardView: View {
                     .font(.caption2.bold())
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
-                    .background((isReady ? Color.green : Color.orange).opacity(0.2), in: Capsule())
-                    .foregroundStyle(isReady ? .green : .orange)
+                    .background((isReady ? FieldPalette.laserEmerald : FieldPalette.safetyVermilion).opacity(0.2), in: Capsule())
+                    .foregroundStyle(isReady ? FieldPalette.laserEmerald : FieldPalette.safetyVermilion)
             }
 
             if !isReady, !missingHints.isEmpty {
                 Text("Missing: \(missingHints.prefix(3).map(\.fieldName).joined(separator: ", "))\(missingHints.count > 3 ? " (+\(missingHints.count - 3))" : "")")
                     .font(.caption2)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(FieldPalette.safetyVermilion)
                     .lineLimit(2)
             }
 
@@ -388,7 +388,7 @@ struct UnifiedBIMObjectListView: View {
 
                     ForEach([BIMReadinessFilter.missingData, .bimDataReady, .readyToSignOff]) { mode in
                         let isOn = modelState.bimFilterCriteria.readiness == mode
-                        let chipColor: Color = mode == .missingData ? .orange : .green
+                        let chipColor: Color = mode == .missingData ? FieldPalette.safetyVermilion : FieldPalette.laserEmerald
                         Button {
                             modelState.bimFilterCriteria.readiness = isOn ? .all : mode
                         } label: {
@@ -641,17 +641,17 @@ struct UnifiedBIMObjectListView: View {
                 HStack(spacing: 4) {
                     Image(systemName: isReady ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
                         .font(.caption2)
-                        .foregroundStyle(isReady ? .green : .orange)
+                        .foregroundStyle(isReady ? FieldPalette.laserEmerald : FieldPalette.safetyVermilion)
                     if isReady {
                         Text("BIM Ready • \(subtitle)")
                             .lineLimit(1)
                     } else if !hintSummary.isEmpty {
                         Text("Missing: \(hintSummary)\(missingHints.count > 2 ? " (+\(missingHints.count - 2))" : "")")
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(FieldPalette.safetyVermilion)
                             .lineLimit(1)
                     } else {
                         Text("Ready to sign off • \(subtitle)")
-                            .foregroundStyle(.green)
+                            .foregroundStyle(FieldPalette.laserEmerald)
                             .lineLimit(1)
                     }
                 }

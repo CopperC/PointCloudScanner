@@ -44,6 +44,6 @@ The **Scan Library** (`RootNavigationView`) is the home screen on iPhone and the
 | **Jobsite Captures Count** | Integer `(N)` | Total `.pcscan` bundles stored locally on device. | Always reflects on-device Documents container. |
 | **Scan Thumbnail** | PNG preview | Auto-rendered 3D isometric preview of the point cloud. | Regenerated when edits or hygiene filters are applied. |
 | **Point Count & Bounds** | `N pts · W × D × H` | Active edited point count and 3D bounding box in active units (`ft` or `m`). | Confirms physical scale at a glance. |
-| **Capture Source Badges** | `LiDAR` / `DEMO` / `AEC` | Identifies whether capture came from physical LiDAR sensor, 3rd-party import, or synthetic QA preset. | Green `LiDAR` = physical sensor capture; Blue `DEMO` = synthetic QA fixture. |
+| **Capture Source Badges** | `Envelope` / `Envelope + MEP` / `LiDAR` / `Imported` / `DEMO` | Identifies the scan's capture pipeline stage plus a green checkmark when `WKT2` CRS is aligned. | Purple `Envelope` = Stage 1 RoomPlan shell; Teal `Envelope + MEP` = merged with Stage 2 LiDAR MEP; Green `LiDAR` = direct sensor capture; Blue `DEMO` = synthetic QA fixture. |
 | **Upload Queue Badge** | Integer | Count of active/queued upload jobs on the cloud toolbar button. | Hidden when queue is empty. |
 | **Active Template Tint** | Green highlight | Turns the **IFC Templates** button green (`Template On`) when a contracted schema is active. | Signals that authored elements inherit the contracted schema. |

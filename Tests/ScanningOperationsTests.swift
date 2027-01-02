@@ -208,4 +208,113 @@ final class ScanningOperationsTests: XCTestCase {
         XCTAssertEqual(CaptureFrameFilters.evaluateRangeZone(medianDepthMeters: 3.9), .far)
         XCTAssertEqual(CaptureFrameFilters.evaluateRangeZone(medianDepthMeters: nil), .unknown)
     }
+
+    func testThermalMitigationPolicyAndZeroAllocFlyingPixel() {
+        let nominal = ThermalMitigationPolicy.evaluate(thermalState: .nominal, isLowPowerMode: false)
+        XCTAssertEqual(nominal.preferredLiveFPS, 60)
+        XCTAssertTrue(nominal.allowMeshClassification)
+        XCTAssertEqual(nominal.torchMaxLevel, 1.0)
+        XCTAssertNil(nominal.bannerMessage)
+
+        let lowPower = ThermalMitigationPolicy.evaluate(thermalState: .nominal, isLowPowerMode: true)
+        XCTAssertEqual(lowPower.preferredLiveFPS, 30)
+        XCTAssertFalse(lowPower.allowMeshClassification)
+        XCTAssertNotNil(lowPower.bannerMessage)
+
+        let fair = ThermalMitigationPolicy.evaluate(thermalState: .fair, isLowPowerMode: false)
+        XCTAssertEqual(fair.preferredLiveFPS, 30)
+        XCTAssertEqual(fair.minimumDepthStride, 2)
+        XCTAssertEqual(fair.torchMaxLevel, 0.65)
+        XCTAssertFalse(fair.allowLiveWireframeOverlay)
+
+        let serious = ThermalMitigationPolicy.evaluate(thermalState: .serious, isLowPowerMode: false)
+        XCTAssertEqual(serious.preferredLiveFPS, 20)
+        XCTAssertEqual(serious.minimumDepthStride, 3)
+        XCTAssertFalse(serious.allowSceneMesh)
+        XCTAssertFalse(serious.allowAutoShutter)
+        XCTAssertEqual(serious.torchMaxLevel, 0.35)
+
+        let critical = ThermalMitigationPolicy.evaluate(thermalState: .critical, isLowPowerMode: false)
+        XCTAssertEqual(critical.preferredLiveFPS, 0)
+        XCTAssertTrue(critical.shouldEmergencyPauseAndSnapshot)
+        XCTAssertEqual(critical.torchMaxLevel, 0.0)
+
+        let cfg = CaptureConfiguration()
+        XCTAssertFalse(CaptureFrameFilters.isFlyingPixel(
+            centerDepth: 2.0,
+            neighbors4: SIMD4(1.99, 2.01, 2.0, 2.02),
+            config: cfg
+        ))
+        XCTAssertTrue(CaptureFrameFilters.isFlyingPixel(
+            centerDepth: 1.8,
+            neighbors4: SIMD4(1.2, 2.5, 1.8, 1.81),
+            config: cfg
+        ))
+    }
+
+    func testMetricHEICKeyframeEncodingAndObjectCaptureConfigSummary() throws {
+        // Synthesize tiny 16x16 RGB CGImage + 16x16 Float32 depth CVPixelBuffer
+        let size = 16
+        var pixels = [UInt8](repeating: 180, count: size * size * 4)
+        for i in stride(from: 3, to: pixels.count, by: 4) { pixels[i] = 255 }
+        let colorSpace = CGColorSpaceCreateDeviceRGB()
+        let cgImage = try XCTUnwrap(pixels.withUnsafeMutableBytes { raw -> CGImage? in
+            CGContext(
+                data: raw.baseAddress,
+                width: size,
+                height: size,
+                bitsPerComponent: 8,
+                bytesPerRow: size * 4,
+                space: colorSpace,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            )?.makeImage()
+        })
+
+        var depthBuffer: CVPixelBuffer?
+        let status = CVPixelBufferCreate(
+            nil,
+            size,
+            size,
+            kCVPixelFormatType_DepthFloat32,
+            nil,
+            &depthBuffer
+        )
+        XCTAssertEqual(status, kCVReturnSuccess)
+        if let db = depthBuffer {
+            CVPixelBufferLockBaseAddress(db, [])
+            if let base = CVPixelBufferGetBaseAddress(db) {
+                let ptr = base.assumingMemoryBound(to: Float32.self)
+                let rowFloats = CVPixelBufferGetBytesPerRow(db) / MemoryLayout<Float32>.stride
+                for r in 0 ..< size {
+                    for c in 0 ..< size {
+                        ptr[r * rowFloats + c] = 2.0
+                    }
+                }
+            }
+            CVPixelBufferUnlockBaseAddress(db, [])
+        }
+
+        let encoded = try XCTUnwrap(MetricKeyframeEncoder.encodeHEIC(
+            cgImage: cgImage,
+            depthBuffer: depthBuffer,
+            gravity: SIMD3(0, -1, 0),
+            orientation: 6
+        ))
+        XCTAssertGreaterThan(encoded.data.count, 0)
+        if encoded.fileExtension == "heic" {
+            XCTAssertTrue(encoded.hasEmbeddedDepth)
+            let src = try XCTUnwrap(CGImageSourceCreateWithData(encoded.data as CFData, nil))
+            let aux = CGImageSourceCopyAuxiliaryDataInfoAtIndex(src, 0, kCGImageAuxiliaryDataTypeDepth) as? [CFString: Any]
+            XCTAssertNotNil(aux?[kCGImageAuxiliaryDataInfoData])
+        }
+
+        // Verify ObjectCaptureSession config rules
+        let root = URL(fileURLWithPath: "/tmp/oc_test")
+        let onDevice = ObjectCaptureSessionConfigSummary.make(targetMode: .onDevice, rootDirectory: root)
+        XCTAssertFalse(onDevice.isOverCaptureEnabled)
+        XCTAssertTrue(onDevice.respectsOnDeviceImageLimit)
+        let offload = ObjectCaptureSessionConfigSummary.make(targetMode: .offloadMacCloud, rootDirectory: root)
+        XCTAssertTrue(offload.isOverCaptureEnabled)
+        XCTAssertFalse(offload.respectsOnDeviceImageLimit)
+    }
 }

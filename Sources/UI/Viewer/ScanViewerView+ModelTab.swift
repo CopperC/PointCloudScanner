@@ -1008,12 +1008,32 @@ struct PlanarSelectionInspectorView: View {
             .font(.caption.bold())
 
             HStack(spacing: 8) {
-                Picker("Class", selection: $state.selectedSemanticClass) {
+                Menu {
                     ForEach(SemanticClass.allCases) { cls in
-                        Label(cls.ifcDisplayTitle, systemImage: cls.systemImage).tag(cls)
+                        Button {
+                            state.selectedSemanticClass = cls
+                        } label: {
+                            Text(cls.title)
+                            if cls != .unclassified {
+                                Text(cls.ifcEntity)
+                            }
+                            Image(systemName: state.selectedSemanticClass == cls ? "checkmark" : cls.systemImage)
+                        }
                     }
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: state.selectedSemanticClass.systemImage)
+                            .font(.caption)
+                        Text(state.selectedSemanticClass.title)
+                            .lineLimit(1)
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.caption2)
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 6)
+                    .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
                 }
-                .pickerStyle(.menu)
+                .foregroundStyle(.tint)
 
                 TextField(bim.nextDefaultGroupName(for: state.selectedSemanticClass), text: $state.groupNameInput)
                     .textFieldStyle(.roundedBorder)

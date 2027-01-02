@@ -195,6 +195,23 @@ public enum CaptureFrameFilters {
         return false
     }
 
+    /// Zero-allocation SIMD4 overload for tight per-pixel CPU fallback loops.
+    public static func isFlyingPixel(
+        centerDepth: Float,
+        neighbors4: SIMD4<Float>,
+        config: CaptureConfiguration
+    ) -> Bool {
+        guard config.enableFlyingPixelFilter else { return false }
+        let threshold = max(config.flyingPixelMaxGradientMeters, centerDepth * config.flyingPixelRelativeRatio)
+        for lane in 0 ..< 4 {
+            let n = neighbors4[lane]
+            if n.isFinite, n > 0, abs(centerDepth - n) > threshold {
+                return true
+            }
+        }
+        return false
+    }
+
     public static func isLowLight(ambientIntensityLumens: Double, config: CaptureConfiguration) -> Bool {
         ambientIntensityLumens < config.lowLightThresholdLumens
     }

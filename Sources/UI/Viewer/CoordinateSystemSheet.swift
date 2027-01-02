@@ -88,10 +88,10 @@ public struct CoordinateSystemSheet: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
                     Image(systemName: validation.isValid ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
-                        .foregroundStyle(validation.isValid ? .green : .orange)
+                        .foregroundStyle(validation.isValid ? FieldPalette.laserEmerald : FieldPalette.safetyVermilion)
                     Text(validation.message)
                         .font(.caption.bold())
-                        .foregroundStyle(validation.isValid ? .green : .orange)
+                        .foregroundStyle(validation.isValid ? FieldPalette.laserEmerald : FieldPalette.safetyVermilion)
                     Spacer()
                     Button {
                         UIPasteboard.general.string = draft.wkt2
@@ -194,8 +194,8 @@ public struct CoordinateSystemSheet: View {
                                 .font(.caption2.bold().monospacedDigit())
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
-                                .background(res < 0.01 ? Color.green.opacity(0.2) : Color.orange.opacity(0.2), in: Capsule())
-                                .foregroundStyle(res < 0.01 ? .green : .orange)
+                                .background((res < 0.01 ? FieldPalette.laserEmerald : FieldPalette.safetyVermilion).opacity(0.2), in: Capsule())
+                                .foregroundStyle(res < 0.01 ? FieldPalette.laserEmerald : FieldPalette.safetyVermilion)
                         }
                     }
 

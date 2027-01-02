@@ -24,6 +24,7 @@ public final class ScanDocumentSession: Identifiable {
     public var activeMeasurements: [Measurement3D] = []
     public var statusMessage: String?
     public var errorMessage: String?
+    public var isMergingDetailPass = false
 
     public var onMetadataUpdated: ((ScanMetadata) -> Void)?
     public var onFeedback: ((_ status: String?, _ error: String?) -> Void)?
@@ -100,6 +101,99 @@ public final class ScanDocumentSession: Identifiable {
         } catch {
             publishError(error.localizedDescription)
         }
+    }
+
+    /// Appends a Stage 2 relocalized `LiDAR Cloud` detail/MEP scan onto the existing `.pcscan` bundle
+    /// (preserving all authored RoomPlan IFC walls, openings, groups, labels, and group IDs 1:1).
+    public func appendRelocalizedLiDARPass(payload: CapturedScanPayload) async {
+        guard !payload.points.isEmpty else { return }
+        isMergingDetailPass = true
+        defer { isMergingDetailPass = false }
+        undoController.recordPointStep("Append LiDAR MEP Pass", from: self)
+
+        let scanID = metadata.id
+        let existingPoints = hygiene.activePoints
+        let existingLabels = bim.activeLabels.count == existingPoints.count
+            ? bim.activeLabels
+            : Array(repeating: SemanticClass.unclassified.rawValue, count: existingPoints.count)
+        let existingGroupIDs = bim.activeGroupIndices.count == existingPoints.count
+            ? bim.activeGroupIndices
+            : Array(repeating: UInt16(0), count: existingPoints.count)
+        let existingKeyframes = activeKeyframes
+        let currentMeta = metadata
+        let bundleStore = store
+
+        let merged = await Task.detached(priority: .userInitiated) { () -> (
+            points: [PointVertex],
+            labels: [UInt8],
+            groupIDs: [UInt16],
+            meta: ScanMetadata,
+            keyframes: [PosedKeyframe],
+            error: String?
+        ) in
+            let combinedPoints = existingPoints + payload.points
+            let combinedLabels = existingLabels + Array(repeating: SemanticClass.unclassified.rawValue, count: payload.points.count)
+            let combinedGroupIDs = existingGroupIDs + Array(repeating: UInt16(0), count: payload.points.count)
+            do {
+                try BinaryPointIO.write(combinedPoints, to: bundleStore.rawPointsURL(for: scanID))
+                var savedMeta = try bundleStore.saveEditedPoints(combinedPoints, for: scanID)
+                var quality = currentMeta.captureQuality ?? CaptureQualitySummary()
+                quality.hasLiDARDetailPass = true
+                if quality.captureProfileName == "RoomPlan Pass" {
+                    quality.captureProfileName = "Envelope + \(payload.captureQuality.captureProfileName)"
+                }
+                quality.flyingPixelsRejectedCount += payload.captureQuality.flyingPixelsRejectedCount
+                quality.grazingPixelsRejectedCount = (quality.grazingPixelsRejectedCount ?? 0) + (payload.captureQuality.grazingPixelsRejectedCount ?? 0)
+                savedMeta.rawPointCount = combinedPoints.count
+                savedMeta.editedPointCount = combinedPoints.count
+                savedMeta.captureQuality = quality
+                try bundleStore.saveMetadata(savedMeta)
+                try bundleStore.saveLabels(combinedLabels, for: scanID)
+                try bundleStore.saveGroupIndices(combinedGroupIDs, for: scanID)
+                if let mapData = payload.worldMapData {
+                    try bundleStore.saveWorldMapData(mapData, for: scanID)
+                }
+                if let mesh = payload.mesh, !mesh.isEmpty {
+                    try bundleStore.saveMesh(mesh, for: scanID)
+                }
+                var allKeyframes = existingKeyframes
+                if !payload.keyframes.isEmpty {
+                    let newKFList = payload.keyframes.map(\.keyframe)
+                    var imgMap: [String: Data] = [:]
+                    for item in payload.keyframes {
+                        imgMap[item.keyframe.filename] = item.jpegData
+                    }
+                    allKeyframes.append(contentsOf: newKFList)
+                    try bundleStore.saveKeyframes(allKeyframes, images: imgMap, for: scanID)
+                }
+                return (combinedPoints, combinedLabels, combinedGroupIDs, savedMeta, allKeyframes, nil)
+            } catch {
+                return (existingPoints, existingLabels, existingGroupIDs, currentMeta, existingKeyframes, error.localizedDescription)
+            }
+        }.value
+
+        if let err = merged.error {
+            publishError("Failed to merge LiDAR MEP pass: \(err)")
+            return
+        }
+
+        updateMetadata(merged.meta)
+        hygiene.activePoints = merged.points
+        if let mesh = payload.mesh, !mesh.isEmpty {
+            hygiene.activeMesh = mesh
+            hygiene.meshRevision = UUID()
+        }
+        if payload.worldMapData != nil {
+            hygiene.hasSavedWorldMap = true
+        }
+        activeKeyframes = merged.keyframes
+        bim.activeLabels = merged.labels
+        bim.activeGroupIndices = merged.groupIDs
+        bim.recomputeStructuralTopology()
+        hygiene.activeScanRevision = UUID()
+        store.deleteTopology(for: scanID)
+        hygiene.rebuildActiveTopology(force: true)
+        publishStatus("Merged \(payload.points.count.formatted()) relocalized LiDAR MEP points into \(merged.meta.name)")
     }
 
     // MARK: - Atomic Parallel-Buffer Spine (`points` <-> `labels` <-> `group_ids` <-> `groups`)

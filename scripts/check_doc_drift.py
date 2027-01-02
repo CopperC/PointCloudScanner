@@ -83,6 +83,20 @@ def main() -> int:
         "UploadQueueSheetView",
         "CaptureSessionMode",
         "RoomPlanHybridBridge",
+        "ThermalPowerGovernor",
+        "SharedARCameraState",
+        "MetalCapturePipeline",
+        "MetricKeyframeEncoder",
+        "ObjectCaptureBridge",
+        "RoomPlanIFCAuthoringEngine",
+        "ScanOperationalStatus",
+        "WorkflowTabBarView",
+        "AppAppearanceTheme",
+        "ViewCubeOverlayView",
+        "CropBoxGripMath",
+        "PencilQuickPaletteView",
+        "StandardizedFieldPickerRow",
+        "StandardIFCPropertyComposerView",
     ]
     for sym in required_symbols:
         if sym not in all_swift_text:

@@ -1,3 +1,4 @@
+import RealityGeometryIFC
 import SwiftUI
 import UIKit
 
@@ -37,13 +38,8 @@ public struct BIMElementInspectorSheet: View {
     /// APS Infill field composer
     @State private var newInfillField = ""
 
-    // Custom Revit Shared Parameter composer
-    @State private var newParamSet = "Revit_Shared_Params"
-    @State private var newParamName = ""
-    @State private var newParamValue = ""
-    @State private var newParamType: BIMParameterDataType = .text
-
     let config: BIMInspectorConfiguration
+    let activeTemplate: IFCSchemaTemplate?
     let onSave: (BIMEditableElement, IFCBIMProfile, SemanticClass?) -> Void
     let onSwitchToEdit: (() -> Void)?
 
@@ -51,6 +47,7 @@ public struct BIMElementInspectorSheet: View {
         element: BIMEditableElement,
         profile: IFCBIMProfile,
         config: BIMInspectorConfiguration,
+        activeTemplate: IFCSchemaTemplate? = nil,
         onSave: @escaping (BIMEditableElement, IFCBIMProfile, SemanticClass?) -> Void,
         onSwitchToEdit: (() -> Void)? = nil
     ) {
@@ -59,8 +56,19 @@ public struct BIMElementInspectorSheet: View {
         _draftClass = State(initialValue: element.semanticClass)
         _draftProfile = State(initialValue: profile)
         self.config = config
+        self.activeTemplate = activeTemplate
         self.onSave = onSave
         self.onSwitchToEdit = onSwitchToEdit
+    }
+
+    private var valueContext: IFCValueContext {
+        IFCValueContext(
+            schemaTarget: draftProfile.schemaTarget,
+            ifcEntity: draftProfile.ifcEntity,
+            semanticClass: draftClass,
+            unitSystem: config.unitSystem,
+            activeTemplate: activeTemplate
+        )
     }
 
     private var isWall: Bool { draftClass == .wall }
@@ -154,7 +162,7 @@ public struct BIMElementInspectorSheet: View {
                         Spacer()
                     }
                     .padding(8)
-                    .background(Color.green.opacity(0.14), in: RoundedRectangle(cornerRadius: 8))
+                    .background(FieldPalette.laserEmerald.opacity(0.14), in: RoundedRectangle(cornerRadius: 8))
                 }
                 .buttonStyle(.plain)
             }
@@ -162,14 +170,14 @@ public struct BIMElementInspectorSheet: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(hints.isEmpty ? "All Required BIM Data Complete" : "Missing BIM Data Hints (\(hints.count))")
                     .font(.caption.bold())
-                    .foregroundStyle(hints.isEmpty ? .green : .orange)
+                    .foregroundStyle(hints.isEmpty ? FieldPalette.laserEmerald : FieldPalette.safetyVermilion)
 
                 if !hints.isEmpty {
                     ForEach(hints) { hint in
                         HStack(spacing: 8) {
                             Image(systemName: hint.isCustomNote ? "pin.fill" : "exclamationmark.triangle.fill")
                                 .font(.caption2)
-                                .foregroundStyle(hint.isCustomNote ? .blue : .orange)
+                                .foregroundStyle(hint.isCustomNote ? FieldPalette.laserCyan : FieldPalette.safetyVermilion)
                             Text("\(hint.category): \(hint.fieldName)")
                                 .font(.caption)
                                 .foregroundStyle(.primary)
@@ -231,9 +239,27 @@ public struct BIMElementInspectorSheet: View {
             }
 
             if isGroup, !config.isReadOnly {
-                Picker("IFC Classification", selection: $draftClass) {
-                    ForEach(SemanticClass.allCases.filter { $0 != .unclassified }) { cls in
-                        Text(cls.ifcDisplayTitle).tag(cls)
+                HStack {
+                    Text("IFC Classification")
+                    Spacer()
+                    Menu {
+                        ForEach(SemanticClass.allCases.filter { $0 != .unclassified }) { cls in
+                            Button {
+                                draftClass = cls
+                            } label: {
+                                Text(cls.title)
+                                Text(cls.ifcEntity)
+                                Image(systemName: draftClass == cls ? "checkmark" : cls.systemImage)
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(draftClass.title)
+                                .lineLimit(1)
+                            Image(systemName: "chevron.up.chevron.down")
+                                .font(.caption2)
+                        }
+                        .foregroundStyle(.tint)
                     }
                 }
                 .onChange(of: draftClass) { _, newClass in
@@ -280,18 +306,14 @@ public struct BIMElementInspectorSheet: View {
                     .foregroundStyle(.secondary)
             }
 
-            if isWall {
-                Picker("PredefinedType", selection: Binding(
-                    get: { IFCWallPredefinedType(rawValue: draftProfile.predefinedType) ?? .standard },
-                    set: { draftProfile.predefinedType = $0.rawValue }
-                )) {
-                    ForEach(IFCWallPredefinedType.allCases) { pt in
-                        Text(pt.rawValue).tag(pt)
-                    }
-                }
-            } else {
-                TextField("PredefinedType", text: $draftProfile.predefinedType)
-            }
+            StandardizedFieldPickerRow(
+                label: "PredefinedType",
+                value: $draftProfile.predefinedType,
+                picklist: IFCStandardValueRegistry.picklist(for: .predefinedType, context: valueContext),
+                isReadOnly: config.isReadOnly,
+                allowEmpty: false,
+                placeholder: "NOTDEFINED"
+            )
 
             HStack {
                 Text("Tag / Mark")
@@ -306,11 +328,31 @@ public struct BIMElementInspectorSheet: View {
                     }
             }
 
-            TextField("ObjectType (Family:Type)", text: $draftProfile.objectType)
-                .font(.caption.monospaced())
-            TextField("IfcBuilding (Project)", text: $draftProfile.spatialContainerBuilding)
-            TextField("IfcBuildingStorey (Level)", text: $draftProfile.spatialContainerStorey)
-            TextField("Zone / Room", text: $draftProfile.spatialContainerZone)
+            StandardizedFieldPickerRow(
+                label: "ObjectType",
+                value: $draftProfile.objectType,
+                picklist: IFCStandardValueRegistry.picklist(for: .objectType, context: valueContext),
+                isReadOnly: config.isReadOnly,
+                placeholder: "Family:Type"
+            )
+            StandardizedFieldPickerRow(
+                label: "IfcBuilding",
+                value: $draftProfile.spatialContainerBuilding,
+                picklist: IFCStandardValueRegistry.picklist(for: .building, context: valueContext),
+                isReadOnly: config.isReadOnly
+            )
+            StandardizedFieldPickerRow(
+                label: "IfcBuildingStorey",
+                value: $draftProfile.spatialContainerStorey,
+                picklist: IFCStandardValueRegistry.picklist(for: .storey, context: valueContext),
+                isReadOnly: config.isReadOnly
+            )
+            StandardizedFieldPickerRow(
+                label: "Zone / Room",
+                value: $draftProfile.spatialContainerZone,
+                picklist: IFCStandardValueRegistry.picklist(for: .zone, context: valueContext),
+                isReadOnly: config.isReadOnly
+            )
         }
     }
 
@@ -388,8 +430,18 @@ public struct BIMElementInspectorSheet: View {
                 }
             }
 
-            TextField("Family Name", text: revitBinding.familyName)
-            TextField("Type Name", text: revitBinding.typeName)
+            StandardizedFieldPickerRow(
+                label: "Family Name",
+                value: revitBinding.familyName,
+                picklist: IFCStandardValueRegistry.picklist(for: .familyName, context: valueContext),
+                isReadOnly: config.isReadOnly
+            )
+            StandardizedFieldPickerRow(
+                label: "Type Name",
+                value: revitBinding.typeName,
+                picklist: IFCStandardValueRegistry.picklist(for: .typeName, context: valueContext),
+                isReadOnly: config.isReadOnly
+            )
             Picker("Location Line", selection: revitBinding.locationLine) {
                 ForEach(RevitWallLocationLine.allCases) { loc in
                     Text(loc.rawValue).tag(loc)
@@ -412,12 +464,27 @@ public struct BIMElementInspectorSheet: View {
                 }
             }
 
-            TextField("Base Constraint", text: revitBinding.baseConstraintLevel)
-            TextField("Top Constraint", text: revitBinding.topConstraint)
+            StandardizedFieldPickerRow(
+                label: "Base Constraint",
+                value: revitBinding.baseConstraintLevel,
+                picklist: IFCStandardValueRegistry.picklist(for: .wallBaseConstraint, context: valueContext),
+                isReadOnly: config.isReadOnly
+            )
+            StandardizedFieldPickerRow(
+                label: "Top Constraint",
+                value: revitBinding.topConstraint,
+                picklist: IFCStandardValueRegistry.picklist(for: .wallTopConstraint, context: valueContext),
+                isReadOnly: config.isReadOnly
+            )
             LabeledContent("Unconnected Height", value: AECUnitFormatter.length(revitBinding.wrappedValue.unconnectedHeightMeters, system: config.unitSystem))
             TextField("Phase Created", text: revitBinding.phaseCreated)
             Toggle("Room Bounding", isOn: revitBinding.roomBounding)
-            TextField("Structural Material", text: revitBinding.structuralMaterial)
+            StandardizedFieldPickerRow(
+                label: "Structural Material",
+                value: revitBinding.structuralMaterial,
+                picklist: IFCStandardValueRegistry.picklist(for: .wallMaterial, context: valueContext),
+                isReadOnly: config.isReadOnly
+            )
             TextField("Comments", text: revitBinding.comments, axis: .vertical)
                 .lineLimit(2 ... 4)
         }
@@ -444,8 +511,18 @@ public struct BIMElementInspectorSheet: View {
             }
             Toggle("IsExternal", isOn: commonBinding.isExternal)
             Toggle("LoadBearing", isOn: commonBinding.loadBearing)
-            TextField("FireRating (e.g. 1 HR, 2 HR)", text: commonBinding.fireRating)
-            TextField("AcousticRating (e.g. STC 50)", text: commonBinding.acousticRating)
+            StandardizedFieldPickerRow(
+                label: "FireRating",
+                value: commonBinding.fireRating,
+                picklist: IFCStandardValueRegistry.picklist(for: .fireRating, context: valueContext),
+                isReadOnly: config.isReadOnly
+            )
+            StandardizedFieldPickerRow(
+                label: "AcousticRating",
+                value: commonBinding.acousticRating,
+                picklist: IFCStandardValueRegistry.picklist(for: .acousticRating, context: valueContext),
+                isReadOnly: config.isReadOnly
+            )
             Toggle("Compartmentation", isOn: commonBinding.compartmentation)
             Toggle("ExtendToStructure", isOn: commonBinding.extendToStructure)
         }
@@ -502,8 +579,18 @@ public struct BIMElementInspectorSheet: View {
         )
 
         return Section(draftClass == .floor ? "IfcSlab / Revit Floor Parameters" : "IfcCovering / Revit Ceiling Parameters") {
-            TextField("Family Name", text: binding.familyName)
-            TextField("Type Name", text: binding.typeName)
+            StandardizedFieldPickerRow(
+                label: "Family Name",
+                value: binding.familyName,
+                picklist: IFCStandardValueRegistry.picklist(for: .familyName, context: valueContext),
+                isReadOnly: config.isReadOnly
+            )
+            StandardizedFieldPickerRow(
+                label: "Type Name",
+                value: binding.typeName,
+                picklist: IFCStandardValueRegistry.picklist(for: .typeName, context: valueContext),
+                isReadOnly: config.isReadOnly
+            )
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     Text("Nominal Thickness")
@@ -518,7 +605,12 @@ public struct BIMElementInspectorSheet: View {
             }
             Toggle("IsExternal", isOn: binding.isExternal)
             Toggle("LoadBearing", isOn: binding.loadBearing)
-            TextField("Finish Material", text: binding.finishMaterial)
+            StandardizedFieldPickerRow(
+                label: "Finish Material",
+                value: binding.finishMaterial,
+                picklist: IFCStandardValueRegistry.picklist(for: .slabFinishMaterial, context: valueContext),
+                isReadOnly: config.isReadOnly
+            )
             LabeledContent("Area", value: AECUnitFormatter.area(binding.wrappedValue.areaSquareMeters, system: config.unitSystem))
             if let aff = binding.wrappedValue.elevationAFFMeters {
                 LabeledContent("Elevation AFF", value: AECUnitFormatter.length(aff, system: config.unitSystem))
@@ -546,8 +638,18 @@ public struct BIMElementInspectorSheet: View {
         )
 
         return Section(binding.wrappedValue.isPenetration ? "IfcOpeningElement / Penetration Parameters" : "\(draftProfile.ifcEntity) Parameters") {
-            TextField("Family Name", text: binding.familyName)
-            TextField("Type Name", text: binding.typeName)
+            StandardizedFieldPickerRow(
+                label: "Family Name",
+                value: binding.familyName,
+                picklist: IFCStandardValueRegistry.picklist(for: .familyName, context: valueContext),
+                isReadOnly: config.isReadOnly
+            )
+            StandardizedFieldPickerRow(
+                label: "Type Name",
+                value: binding.typeName,
+                picklist: IFCStandardValueRegistry.picklist(for: .typeName, context: valueContext),
+                isReadOnly: config.isReadOnly
+            )
             LabeledContent("Host Wall", value: binding.wrappedValue.hostWallName)
             LabeledContent("Size (W × H)", value: "\(AECUnitFormatter.smallDimension(binding.wrappedValue.widthMeters, system: config.unitSystem)) × \(AECUnitFormatter.smallDimension(binding.wrappedValue.heightMeters, system: config.unitSystem))")
             if let sill = binding.wrappedValue.sillHeightAFFMeters {
@@ -562,11 +664,26 @@ public struct BIMElementInspectorSheet: View {
             Picker("Status", selection: binding.status) {
                 ForEach(IFCElementStatus.allCases) { s in Text(s.rawValue).tag(s) }
             }
-            TextField("Fire Rating / UL Assembly", text: binding.fireRating)
+            StandardizedFieldPickerRow(
+                label: "Fire Rating",
+                value: binding.fireRating,
+                picklist: IFCStandardValueRegistry.picklist(for: .fireRating, context: valueContext),
+                isReadOnly: config.isReadOnly
+            )
             if binding.wrappedValue.isPenetration {
-                TextField("Sleeve / Firestop Spec", text: binding.sleeveSpec)
+                StandardizedFieldPickerRow(
+                    label: "Sleeve / Firestop",
+                    value: binding.sleeveSpec,
+                    picklist: IFCStandardValueRegistry.picklist(for: .penetrationFirestop, context: valueContext),
+                    isReadOnly: config.isReadOnly
+                )
             } else {
-                TextField("Hardware / Glazing Spec", text: binding.specNotes)
+                StandardizedFieldPickerRow(
+                    label: "Hardware / Glazing",
+                    value: binding.specNotes,
+                    picklist: IFCStandardValueRegistry.picklist(for: .openingHardwareGlazing, context: valueContext),
+                    isReadOnly: config.isReadOnly
+                )
             }
         }
     }
@@ -581,9 +698,24 @@ public struct BIMElementInspectorSheet: View {
         )
 
         return Section("\(draftProfile.ifcEntity) / Revit MEP Parameters") {
-            TextField("System Classification", text: binding.systemClassification)
-            TextField("Family Name", text: binding.familyName)
-            TextField("Type Name", text: binding.typeName)
+            StandardizedFieldPickerRow(
+                label: "System Class",
+                value: binding.systemClassification,
+                picklist: IFCStandardValueRegistry.picklist(for: .mepSystemClassification, context: valueContext),
+                isReadOnly: config.isReadOnly
+            )
+            StandardizedFieldPickerRow(
+                label: "Family Name",
+                value: binding.familyName,
+                picklist: IFCStandardValueRegistry.picklist(for: .familyName, context: valueContext),
+                isReadOnly: config.isReadOnly
+            )
+            StandardizedFieldPickerRow(
+                label: "Type / Schedule",
+                value: binding.typeName,
+                picklist: IFCStandardValueRegistry.picklist(for: .mepTypeSchedule, context: valueContext),
+                isReadOnly: config.isReadOnly
+            )
             LabeledContent("Nominal Size", value: binding.wrappedValue.nominalSizeLabel)
             LabeledContent("Run Length", value: AECUnitFormatter.length(binding.wrappedValue.lengthMeters, system: config.unitSystem))
             if let cl = binding.wrappedValue.centerlineAFFMeters {
@@ -595,7 +727,12 @@ public struct BIMElementInspectorSheet: View {
             Picker("Status", selection: binding.status) {
                 ForEach(IFCElementStatus.allCases) { s in Text(s.rawValue).tag(s) }
             }
-            TextField("Material", text: binding.material)
+            StandardizedFieldPickerRow(
+                label: "Material",
+                value: binding.material,
+                picklist: IFCStandardValueRegistry.picklist(for: .mepMaterial, context: valueContext),
+                isReadOnly: config.isReadOnly
+            )
             HStack {
                 Text("Insulation Thickness")
                 Spacer()
@@ -628,44 +765,13 @@ public struct BIMElementInspectorSheet: View {
             }
 
             if !config.isReadOnly {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Add Shared Parameter")
-                        .font(.caption.bold())
-                        .foregroundStyle(.secondary)
-                    TextField("Property Set (e.g. Revit_Shared_Params)", text: $newParamSet)
-                        .font(.caption)
-                    TextField("Parameter Name", text: $newParamName)
-                    HStack(spacing: 8) {
-                        TextField("Value", text: $newParamValue)
-                        Picker("Type", selection: $newParamType) {
-                            ForEach(BIMParameterDataType.allCases) { type in
-                                Text(type.rawValue).tag(type)
-                            }
-                        }
-                        .labelsHidden()
-                        .frame(width: 96)
+                StandardIFCPropertyComposerView(
+                    context: valueContext,
+                    actionTitle: "Add IFC Property",
+                    onCommit: { param in
+                        draftProfile.customParameters.append(param)
                     }
-                    Button {
-                        let trimmedName = newParamName.trimmingCharacters(in: .whitespacesAndNewlines)
-                        guard !trimmedName.isEmpty else { return }
-                        let pset = newParamSet.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                            ? "Revit_Shared_Params"
-                            : newParamSet.trimmingCharacters(in: .whitespacesAndNewlines)
-                        draftProfile.customParameters.append(
-                            CustomBIMParameter(
-                                propertySetName: pset,
-                                name: trimmedName,
-                                value: newParamValue.trimmingCharacters(in: .whitespacesAndNewlines),
-                                dataType: newParamType
-                            )
-                        )
-                        newParamName = ""
-                        newParamValue = ""
-                    } label: {
-                        Label("Add Parameter", systemImage: "plus.circle.fill")
-                    }
-                    .disabled(newParamName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
+                )
                 .padding(.vertical, 4)
             }
         }

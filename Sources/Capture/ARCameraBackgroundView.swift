@@ -60,9 +60,15 @@ public struct ARCameraBackgroundView: UIViewRepresentable {
         }
 
         public func renderer(_ renderer: SCNSceneRenderer, didUpdate node: SCNNode, for anchor: ARAnchor) {
+            guard anchor is ARMeshAnchor else { return }
+            let isVisible = showMeshLock.withLock { $0 }
+            guard isVisible else {
+                node.isHidden = true
+                return
+            }
             guard let meshAnchor = anchor as? ARMeshAnchor else { return }
             node.geometry = Self.makeWireframeGeometry(from: meshAnchor.geometry)
-            node.isHidden = !showMeshLock.withLock { $0 }
+            node.isHidden = false
         }
 
         private static func makeWireframeGeometry(from mesh: ARMeshGeometry) -> SCNGeometry {

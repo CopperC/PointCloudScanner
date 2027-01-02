@@ -41,34 +41,38 @@ struct HygieneTabInspectorView: View {
                     .controlSize(.small)
 
                     Button {
-                        if let report = hygiene.runIntegrityAutoCleanup(config: state.autoCleanupConfig) {
-                            state.autoCleanupPreview = report
-                            let removed = report.removedGhostCount + report.removedIsolatedCount
-                            onPresentReport(ActivityReport(
-                                title: "Integrity Auto-Cleanup",
-                                subtitle: "Survey-fidelity noise pass (0 raw XYZ coordinates altered)",
-                                icon: "sparkles",
-                                outcome: removed > 0 ? .completed : .noChange,
-                                metrics: [
-                                    ActivityReportMetric(label: "Points Kept", value: report.keptIndices.count.formatted()),
-                                    ActivityReportMetric(label: "Noise Removed", value: "-\(removed.formatted())"),
-                                    ActivityReportMetric(label: "Ghosts Stripped", value: "\(report.removedGhostCount.formatted())"),
-                                    ActivityReportMetric(label: "Linear MEP Saved", value: "\(report.preservedLinearCount.formatted())"),
-                                ],
-                                details: [
-                                    "Removed \(report.removedGhostCount.formatted()) low-confidence ghost points and \(report.removedIsolatedCount.formatted()) isolated speckles.",
-                                    "Protected \(report.preservedLinearCount.formatted()) thin pipe/conduit/edge points and \(report.preservedClassifiedCount.formatted()) classified points.",
-                                    "Immutable raw_points.bin preserved; tap Reset Raw anytime to revert.",
-                                ],
-                                nextStep: "Move to Tab 2 (Datum) to align CRS/Reference IFC, or Tab 3 (Model) to run Auto-Classify."
-                            ))
+                        let cfg = state.autoCleanupConfig
+                        Task {
+                            if let report = await hygiene.runIntegrityAutoCleanupAsync(config: cfg) {
+                                state.autoCleanupPreview = report
+                                let removed = report.removedGhostCount + report.removedIsolatedCount
+                                onPresentReport(ActivityReport(
+                                    title: "Integrity Auto-Cleanup",
+                                    subtitle: "Survey-fidelity noise pass (0 raw XYZ coordinates altered)",
+                                    icon: "sparkles",
+                                    outcome: removed > 0 ? .completed : .noChange,
+                                    metrics: [
+                                        ActivityReportMetric(label: "Points Kept", value: report.keptIndices.count.formatted()),
+                                        ActivityReportMetric(label: "Noise Removed", value: "-\(removed.formatted())"),
+                                        ActivityReportMetric(label: "Ghosts Stripped", value: "\(report.removedGhostCount.formatted())"),
+                                        ActivityReportMetric(label: "Linear MEP Saved", value: "\(report.preservedLinearCount.formatted())"),
+                                    ],
+                                    details: [
+                                        "Removed \(report.removedGhostCount.formatted()) low-confidence ghost points and \(report.removedIsolatedCount.formatted()) isolated speckles.",
+                                        "Protected \(report.preservedLinearCount.formatted()) thin pipe/conduit/edge points and \(report.preservedClassifiedCount.formatted()) classified points.",
+                                        "Immutable raw_points.bin preserved; tap Reset Raw anytime to revert.",
+                                    ],
+                                    nextStep: "Move to Tab 2 (Datum) to align CRS/Reference IFC, or Tab 3 (Model) to run Auto-Classify."
+                                ))
+                            }
                         }
                     } label: {
-                        Label("Run Auto-Cleanup", systemImage: "sparkles")
+                        Label(hygiene.isProcessing ? "Cleaning…" : "Run Auto-Cleanup", systemImage: "sparkles")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.small)
+                    .disabled(hygiene.isProcessing)
                 }
 
                 if let report = state.autoCleanupPreview {
@@ -88,6 +92,9 @@ struct HygieneTabInspectorView: View {
                 .font(.subheadline.weight(.semibold))
 
             if state.cropEnabled {
+                Text("Drag the 6 colored 3D handles directly on the cloud with finger or Apple Pencil, or fine-tune below.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
                 Group {
                     ViewerAxisSlider(label: "X Min", value: $state.cropMinX, range: (b.minX - 0.1) ... (b.minX + xSpan))
                     ViewerAxisSlider(label: "X Max", value: $state.cropMaxX, range: b.minX ... (b.maxX + 0.1))
@@ -148,13 +155,17 @@ struct HygieneTabInspectorView: View {
                         outlierVoxelSize: max(0.08, metadata.voxelSizeMeters * 2.5),
                         outlierMinNeighbors: state.outlierMinNeighbors
                     )
-                    hygiene.applyProcessing(options: opts, boundsPolicy: state.postCropBoundsPolicy)
-                    state.cropEnabled = false
+                    let policy = state.postCropBoundsPolicy
+                    Task {
+                        await hygiene.applyProcessingAsync(options: opts, boundsPolicy: policy)
+                        state.cropEnabled = false
+                    }
                 } label: {
-                    Label("Apply Edits", systemImage: "checkmark.circle.fill")
+                    Label(hygiene.isProcessing ? "Applying…" : "Apply Edits", systemImage: "checkmark.circle.fill")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
+                .disabled(hygiene.isProcessing)
 
                 Button(role: .destructive) {
                     hygiene.resetActiveScanToRaw()
@@ -185,11 +196,15 @@ struct HygieneTabInspectorView: View {
                         .foregroundStyle(.secondary)
                     Spacer()
                     if hygiene.hasSavedWorldMap {
+                        let isEnvelope = metadata.captureQuality?.isRoomPlanEnvelopeOnly == true
                         Button(action: onResumeCapture) {
-                            Label("Resume", systemImage: "arrow.triangle.2.circlepath.camera")
-                                .font(.caption2.bold())
+                            Label(
+                                isEnvelope ? "Add MEP LiDAR" : "Resume",
+                                systemImage: isEnvelope ? "point.3.connected.trianglepath.dotted" : "arrow.triangle.2.circlepath.camera"
+                            )
+                            .font(.caption2.bold())
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(.borderedProminent)
                         .controlSize(.mini)
                     }
                 }
@@ -203,7 +218,7 @@ struct HygieneTabInspectorView: View {
                             .background(Color.accentColor.opacity(0.18), in: Capsule())
                         Text(q.isTexturedMeshEligible ? "RGB Optimal" : "Low-Light RGB")
                             .font(.caption2.bold())
-                            .foregroundStyle(q.isTexturedMeshEligible ? .green : .orange)
+                            .foregroundStyle(q.isTexturedMeshEligible ? FieldPalette.laserEmerald : FieldPalette.safetyVermilion)
                         Spacer()
                         Text("\(q.flyingPixelsRejectedCount.formatted()) edge filtered")
                             .font(.caption2.monospacedDigit())
@@ -227,35 +242,37 @@ struct HygieneTabInspectorView: View {
                 }
 
                 Button {
-                    if let r = hygiene.runSubmapLoopClosureStitch() {
-                        onPresentReport(ActivityReport(
-                            title: "Submap Loop-Closure Stitch",
-                            subtitle: "Point-to-Plane ICP + eigen-quaternion pose averaging",
-                            icon: "point.3.connected.trianglepath.dotted",
-                            outcome: r.didImprove ? .completed : .noChange,
-                            metrics: [
-                                ActivityReportMetric(label: "Submaps", value: "\(r.alignedPairCount) / \(r.submapCount)"),
-                                ActivityReportMetric(label: "Wall RMS", value: String(format: "%.1f → %.1f mm", r.beforeWallRMSmm, r.afterWallRMSmm)),
-                                ActivityReportMetric(label: "Elapsed", value: String(format: "%.2f s", r.elapsedSeconds)),
-                                ActivityReportMetric(label: "Raw Backup", value: "Immutable"),
-                            ],
-                            details: [
-                                r.didImprove
-                                    ? String(format: "Reduced wall plane RMS drift from %.1f mm to %.1f mm across %d aligned submaps.", r.beforeWallRMSmm, r.afterWallRMSmm, r.alignedPairCount)
-                                    : String(format: "Submaps were already tightly aligned at %.1f mm wall RMS; no pose shift needed.", r.beforeWallRMSmm),
-                                "Saved stitched cloud to edited_points.bin while keeping raw_points.bin untouched.",
-                            ],
-                            nextStep: "Run Integrity Auto-Cleanup or advance to Tab 3 (Model) → Auto-Classify."
-                        ))
+                    Task {
+                        if let r = await hygiene.runSubmapLoopClosureStitchAsync() {
+                            onPresentReport(ActivityReport(
+                                title: "Submap Loop-Closure Stitch",
+                                subtitle: "Point-to-Plane ICP + eigen-quaternion pose averaging",
+                                icon: "point.3.connected.trianglepath.dotted",
+                                outcome: r.didImprove ? .completed : .noChange,
+                                metrics: [
+                                    ActivityReportMetric(label: "Submaps", value: "\(r.alignedPairCount) / \(r.submapCount)"),
+                                    ActivityReportMetric(label: "Wall RMS", value: String(format: "%.1f → %.1f mm", r.beforeWallRMSmm, r.afterWallRMSmm)),
+                                    ActivityReportMetric(label: "Elapsed", value: String(format: "%.2f s", r.elapsedSeconds)),
+                                    ActivityReportMetric(label: "Raw Backup", value: "Immutable"),
+                                ],
+                                details: [
+                                    r.didImprove
+                                        ? String(format: "Reduced wall plane RMS drift from %.1f mm to %.1f mm across %d aligned submaps.", r.beforeWallRMSmm, r.afterWallRMSmm, r.alignedPairCount)
+                                        : String(format: "Submaps were already tightly aligned at %.1f mm wall RMS; no pose shift needed.", r.beforeWallRMSmm),
+                                    "Saved stitched cloud to edited_points.bin while keeping raw_points.bin untouched.",
+                                ],
+                                nextStep: "Run Integrity Auto-Cleanup or advance to Tab 3 (Model) → Auto-Classify."
+                            ))
+                        }
                     }
                 } label: {
-                    Label("Run Submap Loop-Closure Stitch", systemImage: "point.3.connected.trianglepath.dotted")
+                    Label(hygiene.isProcessing ? "Stitching…" : "Run Submap Loop-Closure Stitch", systemImage: "point.3.connected.trianglepath.dotted")
                         .font(.caption.bold())
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
-                .disabled(hygiene.activePoints.count < 60000)
+                .disabled(hygiene.activePoints.count < 60000 || hygiene.isProcessing)
             }
             .padding(10)
             .background(Color(.tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 10))

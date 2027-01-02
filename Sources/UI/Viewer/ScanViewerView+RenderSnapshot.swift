@@ -8,6 +8,9 @@ enum ViewerRenderSnapshotBuilder {
         let model: ModelTabState
         let verify: VerifyTabState
         let isPickingControlPoint: Bool
+        let viewportClearColor: SIMD4<Float>
+        let isDarkViewport: Bool
+        let pencilPrecisionMode: Bool
     }
 
     @MainActor
@@ -31,6 +34,10 @@ enum ViewerRenderSnapshotBuilder {
         let h = document.hygiene
         let d = document.datum
         let b = document.bim
+        let floorY = StructuralIntersectionEngine.finishedFloorElevation(
+            from: b.activeGroups,
+            fallbackMinY: document.metadata.bounds.minY
+        ) ?? document.metadata.bounds.minY
 
         return RenderSceneSnapshot(
             points: h.activePoints,
@@ -74,7 +81,14 @@ enum ViewerRenderSnapshotBuilder {
             selectedBIMTarget: b.selectedBIMTarget,
             multiSelectedBIMTargets: selectedTool == .model && model.interactionMode == .selectEdit && model.isMultiSelectMode ? model.multiSelectedTargets : [],
             isPickingPoint: picking,
-            fitTrigger: verify.fitTrigger
+            fitTrigger: verify.fitTrigger,
+            viewportClearColor: context.viewportClearColor,
+            isDarkViewport: context.isDarkViewport,
+            activeCropHandle: selectedTool == .hygiene ? hygiene.activeCropHandle : nil,
+            hoveredCropHandle: selectedTool == .hygiene ? hygiene.hoveredCropHandle : nil,
+            cameraCommand: verify.pendingCameraCommand,
+            pencilPrecisionMode: context.pencilPrecisionMode,
+            floorElevationY: floorY
         )
     }
 }

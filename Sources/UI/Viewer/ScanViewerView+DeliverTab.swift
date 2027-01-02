@@ -40,11 +40,12 @@ struct DeliverTabInspectorView: View {
 
                     Spacer()
 
-                    Button("Export") {
+                    Button(state.isExporting ? "…" : "Export") {
                         exportSingle(format: format)
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
+                    .disabled(state.isExporting)
                 }
                 .padding(.vertical, 2)
             }
@@ -98,21 +99,22 @@ struct DeliverTabInspectorView: View {
                     Button {
                         generateFloorPlanOrtho()
                     } label: {
-                        Label("Floor Plan", systemImage: "square.grid.2x2")
+                        Label(state.isGeneratingOrtho ? "Rendering…" : "Floor Plan", systemImage: "square.grid.2x2")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.small)
+                    .disabled(state.isGeneratingOrtho)
 
                     Button {
                         generateSelectedWallOrtho()
                     } label: {
-                        Label("Wall Elev.", systemImage: "rectangle.portrait")
+                        Label(state.isGeneratingOrtho ? "Rendering…" : "Wall Elev.", systemImage: "rectangle.portrait")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
-                    .disabled(selectedWallGroupForOrtho == nil)
+                    .disabled(selectedWallGroupForOrtho == nil || state.isGeneratingOrtho)
                 }
 
                 if let summary = state.lastOrthoSummary {
@@ -176,38 +178,54 @@ struct DeliverTabInspectorView: View {
     }
 
     private func exportSingle(format: ExportFormat) {
-        do {
-            state.exportError = nil
-            let meta = document.metadata
-            let bim = document.bim
-            let hygiene = document.hygiene
-            if format == .ifc || format == .step {
-                let context = BIMExportContext(
-                    metadata: meta,
-                    groups: bim.activeGroups,
-                    openings: bim.activeOpenings,
-                    mepRuns: bim.activeMEPRuns,
-                    penetrations: bim.activePenetrations,
-                    qaReport: document.datum.activeQAReport
-                )
-                state.lastExportResult = try PointCloudExportService.exportBIM(context: context, format: format)
-            } else if format == .obj || format == .usdz, let mesh = hygiene.activeMesh, !mesh.isEmpty {
-                state.lastExportResult = try PointCloudExportService.exportWithMesh(
-                    points: hygiene.activePoints,
-                    metadata: meta,
-                    format: format,
-                    meshPayload: MeshExportPayload(mesh: mesh, textureJPEGData: hygiene.activeMeshTextureJPEG)
-                )
-            } else {
-                state.lastExportResult = try PointCloudExportService.export(
-                    points: hygiene.activePoints,
-                    labels: bim.activeLabels,
-                    metadata: meta,
-                    format: format
-                )
+        guard !state.isExporting else { return }
+        state.exportError = nil
+        state.isExporting = true
+        let meta = document.metadata
+        let points = document.hygiene.activePoints
+        let labels = document.bim.activeLabels
+        let groups = document.bim.activeGroups
+        let openings = document.bim.activeOpenings
+        let mepRuns = document.bim.activeMEPRuns
+        let penetrations = document.bim.activePenetrations
+        let qaReport = document.datum.activeQAReport
+        let mesh = document.hygiene.activeMesh
+        let meshTexture = document.hygiene.activeMeshTextureJPEG
+
+        Task {
+            do {
+                let result: ExportResult = try await Task.detached(priority: .userInitiated) {
+                    if format == .ifc || format == .step {
+                        let context = BIMExportContext(
+                            metadata: meta,
+                            groups: groups,
+                            openings: openings,
+                            mepRuns: mepRuns,
+                            penetrations: penetrations,
+                            qaReport: qaReport
+                        )
+                        return try PointCloudExportService.exportBIM(context: context, format: format)
+                    } else if format == .obj || format == .usdz, let mesh, !mesh.isEmpty {
+                        return try PointCloudExportService.exportWithMesh(
+                            points: points,
+                            metadata: meta,
+                            format: format,
+                            meshPayload: MeshExportPayload(mesh: mesh, textureJPEGData: meshTexture)
+                        )
+                    } else {
+                        return try PointCloudExportService.export(
+                            points: points,
+                            labels: labels,
+                            metadata: meta,
+                            format: format
+                        )
+                    }
+                }.value
+                state.lastExportResult = result
+            } catch {
+                state.exportError = error.localizedDescription
             }
-        } catch {
-            state.exportError = error.localizedDescription
+            state.isExporting = false
         }
     }
 
@@ -217,52 +235,74 @@ struct DeliverTabInspectorView: View {
     }
 
     private func generateFloorPlanOrtho() {
+        guard !state.isGeneratingOrtho else { return }
+        state.isGeneratingOrtho = true
         let config = MetricOrthophotoConfig(
             gsdMetersPerPixel: state.orthoGSDmm / 1000.0,
             includeIFCLinework: state.orthoIncludeLinework
         )
         let srs = document.datum.activeSpatialReference
-        guard let result = MetricOrthophotoEngine.generateFloorPlan(
-            points: document.hygiene.activePoints,
-            groups: document.bim.activeGroups,
-            spatialReference: srs,
-            config: config
-        ) else {
-            state.lastOrthoSummary = "Not enough points to generate a floor plan orthophoto."
-            return
+        let points = document.hygiene.activePoints
+        let groups = document.bim.activeGroups
+        Task {
+            let result = await Task.detached(priority: .userInitiated) {
+                MetricOrthophotoEngine.generateFloorPlan(
+                    points: points,
+                    groups: groups,
+                    spatialReference: srs,
+                    config: config
+                )
+            }.value
+            guard let result else {
+                state.lastOrthoSummary = "Not enough points to generate a floor plan orthophoto."
+                state.isGeneratingOrtho = false
+                return
+            }
+            await writeOrthoArtifacts(result: result, prefix: "floorplan_ortho")
+            state.isGeneratingOrtho = false
         }
-        writeOrthoArtifacts(result: result, prefix: "floorplan_ortho")
     }
 
     private func generateSelectedWallOrtho() {
-        guard let group = selectedWallGroupForOrtho else { return }
+        guard !state.isGeneratingOrtho, let group = selectedWallGroupForOrtho else { return }
+        state.isGeneratingOrtho = true
         let config = MetricOrthophotoConfig(
             gsdMetersPerPixel: state.orthoGSDmm / 1000.0,
             includeIFCLinework: state.orthoIncludeLinework
         )
         let srs = document.datum.activeSpatialReference
-        guard let result = MetricOrthophotoEngine.generateWallElevation(
-            points: document.hygiene.activePoints,
-            wallGroup: group,
-            spatialReference: srs,
-            config: config
-        ) else {
-            state.lastOrthoSummary = "Could not generate elevation orthophoto for \(group.name)."
-            return
+        let points = document.hygiene.activePoints
+        Task {
+            let result = await Task.detached(priority: .userInitiated) {
+                MetricOrthophotoEngine.generateWallElevation(
+                    points: points,
+                    wallGroup: group,
+                    spatialReference: srs,
+                    config: config
+                )
+            }.value
+            guard let result else {
+                state.lastOrthoSummary = "Could not generate elevation orthophoto for \(group.name)."
+                state.isGeneratingOrtho = false
+                return
+            }
+            let safeName = group.name.replacingOccurrences(of: " ", with: "_")
+            await writeOrthoArtifacts(result: result, prefix: "wall_\(safeName)_ortho")
+            state.isGeneratingOrtho = false
         }
-        let safeName = group.name.replacingOccurrences(of: " ", with: "_")
-        writeOrthoArtifacts(result: result, prefix: "wall_\(safeName)_ortho")
     }
 
-    private func writeOrthoArtifacts(result: MetricOrthophotoResult, prefix: String) {
+    private func writeOrthoArtifacts(result: MetricOrthophotoResult, prefix: String) async {
         let tmp = FileManager.default.temporaryDirectory
         let pngURL = tmp.appendingPathComponent("\(prefix).png")
         let pgwURL = tmp.appendingPathComponent("\(prefix).pgw")
         let wktURL = tmp.appendingPathComponent("\(prefix).wkt2")
         do {
-            try result.pngData.write(to: pngURL, options: .atomic)
-            try result.worldFileText.write(to: pgwURL, atomically: true, encoding: .utf8)
-            try result.wkt2Text.write(to: wktURL, atomically: true, encoding: .utf8)
+            try await Task.detached(priority: .utility) {
+                try result.pngData.write(to: pngURL, options: .atomic)
+                try result.worldFileText.write(to: pgwURL, atomically: true, encoding: .utf8)
+                try result.wkt2Text.write(to: wktURL, atomically: true, encoding: .utf8)
+            }.value
             state.lastOrthoPNGURL = pngURL
             state.lastOrthoPGWURL = pgwURL
             let gsdMM = Int((result.effectiveGSDMeters * 1000.0).rounded())

@@ -77,6 +77,13 @@ public struct RenderSceneSnapshot: Sendable {
     public var transparentBackground: Bool
     public var isPickingPoint: Bool
     public var fitTrigger: Int
+    public var viewportClearColor: SIMD4<Float>
+    public var isDarkViewport: Bool
+    public var activeCropHandle: CropBoxFaceHandle?
+    public var hoveredCropHandle: CropBoxFaceHandle?
+    public var cameraCommand: CameraCommand?
+    public var pencilPrecisionMode: Bool
+    public var floorElevationY: Float
 
     public var selectedGroupID: UUID? {
         if case let .group(id) = selectedBIMTarget { return id }
@@ -126,7 +133,14 @@ public struct RenderSceneSnapshot: Sendable {
         externalViewProjectionMatrix: simd_float4x4? = nil,
         transparentBackground: Bool = false,
         isPickingPoint: Bool = false,
-        fitTrigger: Int = 0
+        fitTrigger: Int = 0,
+        viewportClearColor: SIMD4<Float> = SIMD4<Float>(0.051, 0.059, 0.078, 1.0),
+        isDarkViewport: Bool = true,
+        activeCropHandle: CropBoxFaceHandle? = nil,
+        hoveredCropHandle: CropBoxFaceHandle? = nil,
+        cameraCommand: CameraCommand? = nil,
+        pencilPrecisionMode: Bool = true,
+        floorElevationY: Float = 0
     ) {
         self.points = points
         self.livePatchBatch = livePatchBatch
@@ -171,11 +185,31 @@ public struct RenderSceneSnapshot: Sendable {
         self.transparentBackground = transparentBackground
         self.isPickingPoint = isPickingPoint
         self.fitTrigger = fitTrigger
+        self.viewportClearColor = viewportClearColor
+        self.isDarkViewport = isDarkViewport
+        self.activeCropHandle = activeCropHandle
+        self.hoveredCropHandle = hoveredCropHandle
+        self.cameraCommand = cameraCommand
+        self.pencilPrecisionMode = pencilPrecisionMode
+        self.floorElevationY = floorElevationY
     }
 
     public func isTargetSelected(_ target: SelectableBIMTarget) -> Bool {
         selectedBIMTarget == target || multiSelectedBIMTargets.contains(target)
     }
+}
+
+/// Actions triggered via secondary-click / trackpad right-click or long-press context menu on the 3D canvas.
+public enum ViewportContextAction: Sendable {
+    case editElement(SelectableBIMTarget)
+    case focusElement(SelectableBIMTarget)
+    case flipNormal(UUID)
+    case detectOpenings(UUID)
+    case deleteElement(SelectableBIMTarget)
+    case homeFit
+    case toggleOrthographic
+    case toggleQuickRuler
+    case toggleCropBox
 }
 
 /// Callbacks emitted by `MetalPointCloudView` interactions and camera updates.
@@ -185,18 +219,39 @@ public struct MetalViewportCallbacks {
     public var onTapBIMTarget: ((SelectableBIMTarget?) -> Void)?
     public var onProjectionUpdate: ([UUID: CGPoint]) -> Void
     public var onCameraEyeChanged: ((SIMD3<Float>) -> Void)?
+    public var onCameraOrientationChanged: ((CameraOrientationState) -> Void)?
+    public var onCropBoxDragged: ((BoundingBox3D, CropBoxFaceHandle?) -> Void)?
+    public var onHoveredCropHandleChanged: ((CropBoxFaceHandle?) -> Void)?
+    public var onHover3DPoint: ((Hovered3DPoint?) -> Void)?
+    public var onPencilSqueeze: ((CGPoint?) -> Void)?
+    public var onPencilDoubleTap: (() -> Void)?
+    public var onContextMenuAction: ((ViewportContextAction) -> Void)?
 
     public init(
         onTapPoint: @escaping (SIMD3<Float>) -> Void = { _ in },
         onTapGroup: ((PointGroup?) -> Void)? = nil,
         onTapBIMTarget: ((SelectableBIMTarget?) -> Void)? = nil,
         onProjectionUpdate: @escaping ([UUID: CGPoint]) -> Void = { _ in },
-        onCameraEyeChanged: ((SIMD3<Float>) -> Void)? = nil
+        onCameraEyeChanged: ((SIMD3<Float>) -> Void)? = nil,
+        onCameraOrientationChanged: ((CameraOrientationState) -> Void)? = nil,
+        onCropBoxDragged: ((BoundingBox3D, CropBoxFaceHandle?) -> Void)? = nil,
+        onHoveredCropHandleChanged: ((CropBoxFaceHandle?) -> Void)? = nil,
+        onHover3DPoint: ((Hovered3DPoint?) -> Void)? = nil,
+        onPencilSqueeze: ((CGPoint?) -> Void)? = nil,
+        onPencilDoubleTap: (() -> Void)? = nil,
+        onContextMenuAction: ((ViewportContextAction) -> Void)? = nil
     ) {
         self.onTapPoint = onTapPoint
         self.onTapGroup = onTapGroup
         self.onTapBIMTarget = onTapBIMTarget
         self.onProjectionUpdate = onProjectionUpdate
         self.onCameraEyeChanged = onCameraEyeChanged
+        self.onCameraOrientationChanged = onCameraOrientationChanged
+        self.onCropBoxDragged = onCropBoxDragged
+        self.onHoveredCropHandleChanged = onHoveredCropHandleChanged
+        self.onHover3DPoint = onHover3DPoint
+        self.onPencilSqueeze = onPencilSqueeze
+        self.onPencilDoubleTap = onPencilDoubleTap
+        self.onContextMenuAction = onContextMenuAction
     }
 }

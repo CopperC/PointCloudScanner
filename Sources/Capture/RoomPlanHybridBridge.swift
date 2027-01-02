@@ -1,45 +1,100 @@
 import ARKit
 import Foundation
 import simd
+import SwiftUI
+import UIKit
 
 #if canImport(RoomPlan) && !targetEnvironment(simulator)
     import RoomPlan
 
-    /// Optional hybrid RoomPlan bridge that shares its underlying `ARSession` with `LiDARCaptureManager`
-    /// so cabinetry (`storage`), appliances, sinks, doors, windows, and stairs are captured simultaneously
-    /// alongside the dense raw LiDAR + 12 MP RGB point cloud.
+    /// Native Apple RoomPlan bridge owning a live `RoomCaptureView` (real-time 3D wireframe floorplan + coaching UI)
+    /// and finalizing via `RoomBuilder` so RoomPlan Pass captures walls, floors, doors, windows, openings,
+    /// and casework cleanly without competing with `LiDARCaptureManager`'s `ARSession`.
     @MainActor
     public final class RoomPlanHybridBridge: NSObject, RoomCaptureSessionDelegate {
-        public let captureSession: RoomCaptureSession
+        public let roomCaptureView: RoomCaptureView
         private var latestRoom: CapturedRoom?
         private var completionHandler: (@MainActor ([RoomPlanPriorObject]) -> Void)?
 
-        public var arSession: ARSession { captureSession.arSession }
+        public var captureSession: RoomCaptureSession { roomCaptureView.captureSession }
+        public var arSession: ARSession { roomCaptureView.captureSession.arSession }
+
+        public private(set) var liveWallCount = 0
+        public private(set) var liveOpeningCount = 0
+        public private(set) var liveObjectCount = 0
+
+        public var onLivePriorCountChanged: (@MainActor (Int) -> Void)?
+        public var onLiveMetricsChanged: (@MainActor (_ walls: Int, _ openings: Int, _ objects: Int) -> Void)?
 
         override public init() {
-            captureSession = RoomCaptureSession()
+            roomCaptureView = RoomCaptureView()
+            roomCaptureView.isModelEnabled = true
             super.init()
-            captureSession.delegate = self
+            roomCaptureView.captureSession.delegate = self
         }
 
         public static var isSupported: Bool {
             RoomCaptureSession.isSupported
         }
 
-        public var onLivePriorCountChanged: (@MainActor (Int) -> Void)?
-
         public func start(config: RoomCaptureSession.Configuration = RoomCaptureSession.Configuration()) {
             latestRoom = nil
-            captureSession.run(configuration: config)
+            liveWallCount = 0
+            liveOpeningCount = 0
+            liveObjectCount = 0
+            roomCaptureView.captureSession.run(configuration: config)
+        }
+
+        public func cancel() {
+            completionHandler = nil
+            latestRoom = nil
+            roomCaptureView.captureSession.stop(pauseARSession: true)
+        }
+
+        public func stopAndExportPriorsWithWorldMap(
+            completion: @escaping @MainActor ([RoomPlanPriorObject], Data?) -> Void
+        ) {
+            final class OnceFlag: @unchecked Sendable {
+                private let lock = NSLock()
+                private var fired = false
+                func tryFire() -> Bool {
+                    lock.lock()
+                    defer { lock.unlock() }
+                    if fired { return false }
+                    fired = true
+                    return true
+                }
+            }
+            let once = OnceFlag()
+            let proceed: @MainActor (Data?) -> Void = { [weak self] mapData in
+                guard let self else { return }
+                stopAndExportPriors { priors in
+                    completion(priors, mapData)
+                }
+            }
+            roomCaptureView.captureSession.arSession.getCurrentWorldMap { worldMap, _ in
+                let data = worldMap.flatMap {
+                    try? NSKeyedArchiver.archivedData(withRootObject: $0, requiringSecureCoding: true)
+                }
+                if once.tryFire() {
+                    Task { @MainActor in proceed(data) }
+                }
+            }
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(1200))
+                if once.tryFire() {
+                    proceed(nil)
+                }
+            }
         }
 
         public func stopAndExportPriors(completion: @escaping @MainActor ([RoomPlanPriorObject]) -> Void) {
             completionHandler = completion
-            captureSession.stop(pauseARSession: true)
-            // Fallback in case delegate callback takes too long
+            roomCaptureView.captureSession.stop(pauseARSession: true)
             let snapshot = latestRoom
+            // Give RoomBuilder enough headroom (3.5 s) before falling back to the latest live room
             Task { @MainActor [weak self] in
-                try? await Task.sleep(for: .milliseconds(900))
+                try? await Task.sleep(for: .milliseconds(3500))
                 guard let self, let cb = completionHandler else { return }
                 completionHandler = nil
                 cb(Self.convert(room: latestRoom ?? snapshot))
@@ -47,20 +102,28 @@ import simd
         }
 
         public nonisolated func captureSession(_ session: RoomCaptureSession, didUpdate room: CapturedRoom) {
-            let count = room.walls.count + room.floors.count + room.doors.count + room.windows.count + room.objects.count
+            let walls = room.walls.count
+            let openings = room.doors.count + room.windows.count + room.openings.count
+            let objects = room.objects.count
+            let total = walls + room.floors.count + openings + objects
             Task { @MainActor [weak self] in
-                self?.latestRoom = room
-                self?.onLivePriorCountChanged?(count)
+                guard let self else { return }
+                latestRoom = room
+                liveWallCount = walls
+                liveOpeningCount = openings
+                liveObjectCount = objects
+                onLivePriorCountChanged?(total)
+                onLiveMetricsChanged?(walls, openings, objects)
             }
         }
 
         public nonisolated func captureSession(_ session: RoomCaptureSession, didEndWith data: CapturedRoomData, error: (any Error)?) {
             Task { @MainActor [weak self] in
                 guard let self else { return }
-                let room = latestRoom
-                let cb = completionHandler
+                let built = await (try? RoomBuilder(options: [.beautifyObjects]).capturedRoom(from: data)) ?? latestRoom
+                guard let cb = completionHandler else { return }
                 completionHandler = nil
-                cb?(Self.convert(room: room))
+                cb(Self.convert(room: built))
             }
         }
 
@@ -116,21 +179,65 @@ import simd
             )
         }
     }
+
+    public struct RoomPlanCaptureContainerView: UIViewRepresentable {
+        public let bridge: RoomPlanHybridBridge
+
+        public init(bridge: RoomPlanHybridBridge) {
+            self.bridge = bridge
+        }
+
+        public func makeUIView(context: Context) -> RoomCaptureView {
+            bridge.roomCaptureView
+        }
+
+        public func updateUIView(_ uiView: RoomCaptureView, context: Context) {}
+    }
 #else
     /// Simulator / non-RoomPlan stub keeping API uniform across targets.
     @MainActor
     public final class RoomPlanHybridBridge: NSObject {
         public static var isSupported: Bool { false }
+        public private(set) var liveWallCount = 0
+        public private(set) var liveOpeningCount = 0
+        public private(set) var liveObjectCount = 0
+        public var onLivePriorCountChanged: (@MainActor (Int) -> Void)?
+        public var onLiveMetricsChanged: (@MainActor (_ walls: Int, _ openings: Int, _ objects: Int) -> Void)?
+
+        public func start() {}
+        public func cancel() {}
+        public func stopAndExportPriorsWithWorldMap(
+            completion: @escaping @MainActor ([RoomPlanPriorObject], Data?) -> Void
+        ) {
+            completion([], nil)
+        }
+
         public func stopAndExportPriors(completion: @escaping @MainActor ([RoomPlanPriorObject]) -> Void) {
             completion([])
         }
+    }
+
+    public struct RoomPlanCaptureContainerView: UIViewRepresentable {
+        public let bridge: RoomPlanHybridBridge
+
+        public init(bridge: RoomPlanHybridBridge) {
+            self.bridge = bridge
+        }
+
+        public func makeUIView(context: Context) -> UIView {
+            let v = UIView()
+            v.backgroundColor = .black
+            return v
+        }
+
+        public func updateUIView(_ uiView: UIView, context: Context) {}
     }
 #endif
 
 public extension RoomPlanHybridBridge {
     /// Synthesizes metric surface vertices from Apple Neural `RoomPlanPriorObject`s
     /// so a dedicated **RoomPlan Quick-Pass** produces an inspectable `.pcscan` bundle ready for IFC4 authoring.
-    static func synthesizeSurfacePoints(from priors: [RoomPlanPriorObject], spacingMeters: Float = 0.08) -> [PointVertex] {
+    static func synthesizeSurfacePoints(from priors: [RoomPlanPriorObject], spacingMeters: Float = 0.05) -> [PointVertex] {
         guard !priors.isEmpty else { return [] }
         let step = max(0.04, spacingMeters)
         var out: [PointVertex] = []
@@ -156,8 +263,8 @@ public extension RoomPlanHybridBridge {
             let h = max(0.15, dims.y)
             let d = max(0.05, dims.z)
             let rgb = prior.suggestedSemanticClass.rgbColor
-            let nx = max(2, min(40, Int((w / step).rounded())))
-            let ny = max(2, min(32, Int((h / step).rounded())))
+            let nx = max(2, min(60, Int((w / step).rounded())))
+            let ny = max(2, min(48, Int((h / step).rounded())))
 
             let halfW = w * 0.5
             let halfH = h * 0.5

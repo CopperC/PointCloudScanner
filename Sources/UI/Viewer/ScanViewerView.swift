@@ -9,6 +9,9 @@ public struct ScanViewerView: View {
     let onOpenUploadQueue: () -> Void
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.colorScheme) private var colorScheme
+    @AppStorage(AppAppearanceTheme.storageKey) private var themeRaw = AppAppearanceTheme.hpsDark.rawValue
+    @AppStorage("pencilPrecisionMode") private var pencilPrecisionMode = true
 
     @State private var selectedTool: ViewerToolTab = .hygiene
     @State private var didSelectInitialTab = false
@@ -48,10 +51,21 @@ public struct ScanViewerView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
+                    themeRaw = activeTheme.nextTheme.rawValue
+                } label: {
+                    Image(systemName: activeTheme.systemImage)
+                }
+                .hoverEffect(.highlight)
+                .accessibilityLabel("Switch Appearance Theme: \(activeTheme.displayName)")
+            }
+
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
                     modalState.isShowingHelpSheet = true
                 } label: {
                     Image(systemName: "questionmark.circle")
                 }
+                .hoverEffect(.highlight)
                 .accessibilityLabel("Field Help")
                 .keyboardShortcut("/", modifiers: [.command])
             }
@@ -66,6 +80,7 @@ public struct ScanViewerView: View {
                         Image(systemName: "sidebar.right")
                             .symbolVariant(isInspectorSidebarVisible ? .fill : .none)
                     }
+                    .hoverEffect(.highlight)
                     .accessibilityLabel("Toggle Inspector Sidebar")
                     .keyboardShortcut("i", modifiers: [.command])
                 }
@@ -138,6 +153,7 @@ public struct ScanViewerView: View {
                 element: element,
                 profile: resolvedProfile,
                 config: config,
+                activeTemplate: document.templateCatalog.activeTemplate,
                 onSave: { updatedElement, _, newClass in
                     ViewerBIMElementHelper.saveBIMElement(updatedElement, reclassifiedTo: newClass, in: document.bim)
                 },
@@ -177,9 +193,17 @@ public struct ScanViewerView: View {
             }
         }
         .fullScreenCover(isPresented: $modalState.isShowingResumeCapture) {
+            let isStage2Envelope = document.metadata.captureQuality?.isRoomPlanEnvelopeOnly == true
             LiveCaptureView(
                 resumeWorldMapData: document.store.loadWorldMapData(for: document.id),
-                onSave: onSaveResumedCapture
+                appendTargetScanName: isStage2Envelope ? document.metadata.name : nil,
+                onSave: { payload in
+                    if isStage2Envelope {
+                        Task { await document.appendRelocalizedLiDARPass(payload: payload) }
+                    } else {
+                        onSaveResumedCapture(payload)
+                    }
+                }
             )
         }
         .alert(
@@ -205,8 +229,14 @@ public struct ScanViewerView: View {
         }
     }
 
+    private var activeTheme: AppAppearanceTheme {
+        AppAppearanceTheme(rawValue: themeRaw) ?? .hpsDark
+    }
+
     private var viewportCanvas: some View {
-        ZStack(alignment: .top) {
+        let isCompact = horizontalSizeClass != .regular
+        let theme = activeTheme
+        return ZStack(alignment: .top) {
             MetalPointCloudView(
                 snapshot: ViewerRenderSnapshotBuilder.buildSnapshot(
                     document: document,
@@ -215,7 +245,10 @@ public struct ScanViewerView: View {
                         hygiene: hygieneState,
                         model: modelState,
                         verify: verifyState,
-                        isPickingControlPoint: modalState.isPickingControlPoint
+                        isPickingControlPoint: modalState.isPickingControlPoint,
+                        viewportClearColor: theme.viewportClearColor(systemColorScheme: colorScheme),
+                        isDarkViewport: theme.isDarkViewport(systemColorScheme: colorScheme),
+                        pencilPrecisionMode: pencilPrecisionMode
                     )
                 ),
                 callbacks: MetalViewportCallbacks(
@@ -234,7 +267,29 @@ public struct ScanViewerView: View {
                         }
                     },
                     onProjectionUpdate: { verifyState.projectedLabels = $0 },
-                    onCameraEyeChanged: { verifyState.latestCameraEye = $0 }
+                    onCameraEyeChanged: { verifyState.latestCameraEye = $0 },
+                    onCameraOrientationChanged: { verifyState.cameraOrientation = $0 },
+                    onCropBoxDragged: { updatedBox, activeHandle in
+                        hygieneState.applyCropBox(updatedBox)
+                        hygieneState.activeCropHandle = activeHandle
+                    },
+                    onHoveredCropHandleChanged: { hovered in
+                        hygieneState.hoveredCropHandle = hovered
+                    },
+                    onHover3DPoint: { hovered in
+                        verifyState.hovered3DPoint = hovered
+                    },
+                    onPencilSqueeze: { _ in
+                        withAnimation(.snappy(duration: 0.18)) {
+                            verifyState.isShowingPencilPalette.toggle()
+                        }
+                    },
+                    onPencilDoubleTap: {
+                        toggleQuickRuler()
+                    },
+                    onContextMenuAction: { action in
+                        handleContextMenuAction(action)
+                    }
                 )
             )
 
@@ -253,15 +308,103 @@ public struct ScanViewerView: View {
                             .position(pos)
                     }
                 }
+
+                if let hover = verifyState.hovered3DPoint,
+                   hover.screenPoint.x >= 0, hover.screenPoint.x <= geo.size.width,
+                   hover.screenPoint.y >= 0, hover.screenPoint.y <= geo.size.height {
+                    hoverSnapReticle(hover, viewportWidth: geo.size.width)
+                }
             }
             .allowsHitTesting(false)
 
             viewportHUD
+
+            VStack {
+                Spacer()
+                HStack(alignment: .bottom, spacing: 10) {
+                    if verifyState.isShowingPencilPalette {
+                        PencilQuickPaletteView(
+                            activeTheme: theme,
+                            isQuickRulerActive: verifyState.isQuickRulerActive,
+                            isCropEnabled: hygieneState.cropEnabled,
+                            isOrthographic: verifyState.cameraOrientation.isOrthographic,
+                            pencilPrecisionMode: pencilPrecisionMode,
+                            canUndo: document.undoController.canUndo,
+                            canRedo: document.undoController.canRedo,
+                            onToggleRuler: toggleQuickRuler,
+                            onLaunchPlanePick: { mode in
+                                selectedTool = .model
+                                modelState.interactionMode = .createNew
+                                modelState.primitiveMode = .plane
+                                modelState.planarPickMode = mode
+                                modelState.clearPlanarDraft()
+                                verifyState.isShowingPencilPalette = false
+                            },
+                            onToggleCropBox: toggleCropBoxFromQuickAction,
+                            onToggleOrthographic: toggleOrthographicProjection,
+                            onHomeFit: sendHomeFitCommand,
+                            onTogglePencilPrecision: { pencilPrecisionMode.toggle() },
+                            onUndo: { document.undo() },
+                            onRedo: { document.redo() },
+                            onClose: { verifyState.isShowingPencilPalette = false }
+                        )
+                    }
+                    Spacer()
+                    ViewCubeOverlayView(
+                        orientation: verifyState.cameraOrientation,
+                        trueNorthAzimuthDegrees: document.datum.activeSpatialReference.mapConversion.trueNorthAzimuthDegrees,
+                        isCompact: isCompact,
+                        activeTheme: theme,
+                        onSelectPreset: { preset in
+                            verifyState.pendingCameraCommand = CameraCommand(
+                                kind: .preset(preset, autoOrtho: preset.isOrthogonalFace)
+                            )
+                        },
+                        onOrbitDelta: { dx, dy in
+                            verifyState.pendingCameraCommand = CameraCommand(
+                                kind: .orbitDelta(dx: dx, dy: dy)
+                            )
+                        },
+                        onToggleOrthographic: toggleOrthographicProjection
+                    )
+                }
+                .padding(12)
+            }
+        }
+    }
+
+    private func hoverSnapReticle(_ hover: Hovered3DPoint, viewportWidth: CGFloat) -> some View {
+        let p = hover.worldPosition
+        let aff = hover.elevationAFFMeters
+        let labelText = if unitSystem == .imperial {
+            String(format: "%.2f, %.2f, %.2f ft • AFF %.2f ft", p.x * 3.28084, p.y * 3.28084, p.z * 3.28084, aff * 3.28084)
+        } else {
+            String(format: "%.2f, %.2f, %.2f m • AFF %.2f m", p.x, p.y, p.z, aff)
+        }
+        let clampedX = min(max(hover.screenPoint.x, 96), max(96, viewportWidth - 96))
+        let labelY = max(24, hover.screenPoint.y - 26)
+        return ZStack {
+            Circle()
+                .stroke(FieldPalette.laserCyan, lineWidth: 1.5)
+                .frame(width: 18, height: 18)
+                .position(hover.screenPoint)
+            Circle()
+                .fill(activeTheme.accentColor)
+                .frame(width: 4, height: 4)
+                .position(hover.screenPoint)
+            Text(labelText)
+                .font(.system(size: 10, weight: .bold, design: .monospaced))
+                .foregroundStyle(FieldPalette.laserCyan)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 3)
+                .background(Color.black.opacity(0.76), in: Capsule())
+                .position(x: clampedX, y: labelY)
         }
     }
 
     private var viewportHUD: some View {
         let scan = document.metadata
+        let hudBtnSize: CGFloat = horizontalSizeClass == .regular ? 44 : 36
         return VStack(spacing: 8) {
             HStack(spacing: 6) {
                 HStack(spacing: 4) {
@@ -294,12 +437,12 @@ public struct ScanViewerView: View {
                     .padding(.vertical, 6)
                     .background(
                         document.datum.activeSpatialReference.isAligned
-                            ? Color.green.opacity(0.28)
+                            ? FieldPalette.laserEmerald.opacity(0.28)
                             : Color(.systemBackground).opacity(0.2),
                         in: Capsule()
                     )
                     .background(.ultraThinMaterial, in: Capsule())
-                    .foregroundStyle(document.datum.activeSpatialReference.isAligned ? .green : .primary)
+                    .foregroundStyle(document.datum.activeSpatialReference.isAligned ? FieldPalette.laserEmerald : .primary)
                 }
                 .accessibilityLabel("Open Coordinate Reference System and Datum Alignment")
 
@@ -326,8 +469,10 @@ public struct ScanViewerView: View {
                         } label: {
                             Image(systemName: "arrow.uturn.backward")
                                 .font(.caption)
-                                .padding(7)
+                                .frame(width: hudBtnSize, height: hudBtnSize)
+                                .contentShape(Rectangle())
                         }
+                        .hoverEffect(.highlight)
                         .disabled(!document.undoController.canUndo)
                         .accessibilityLabel(
                             document.undoController.undoActionName.map { "Undo \($0)" } ?? "Undo"
@@ -338,8 +483,10 @@ public struct ScanViewerView: View {
                         } label: {
                             Image(systemName: "arrow.uturn.forward")
                                 .font(.caption)
-                                .padding(7)
+                                .frame(width: hudBtnSize, height: hudBtnSize)
+                                .contentShape(Rectangle())
                         }
+                        .hoverEffect(.highlight)
                         .disabled(!document.undoController.canRedo)
                         .accessibilityLabel(
                             document.undoController.redoActionName.map { "Redo \($0)" } ?? "Redo"
@@ -349,28 +496,50 @@ public struct ScanViewerView: View {
                 }
 
                 Button {
-                    verifyState.isQuickRulerActive.toggle()
-                    if !verifyState.isQuickRulerActive {
-                        verifyState.pendingMeasureStart = nil
-                    }
+                    toggleQuickRuler()
                 } label: {
                     Image(systemName: "ruler")
                         .font(.caption)
-                        .padding(7)
-                        .background(verifyState.isQuickRulerActive ? Color.yellow : Color.clear, in: Circle())
+                        .frame(width: hudBtnSize, height: hudBtnSize)
+                        .contentShape(Circle())
+                        .background(verifyState.isQuickRulerActive ? FieldPalette.laserCyan : Color.clear, in: Circle())
                         .background(.ultraThinMaterial, in: Circle())
                         .foregroundStyle(verifyState.isQuickRulerActive ? .black : .primary)
                 }
+                .hoverEffect(.highlight)
                 .accessibilityLabel("Toggle Quick 3D Ruler")
 
+                if horizontalSizeClass == .regular {
+                    Button {
+                        withAnimation(.snappy(duration: 0.18)) {
+                            verifyState.isShowingPencilPalette.toggle()
+                        }
+                    } label: {
+                        Image(systemName: "applepencil.tip")
+                            .font(.caption)
+                            .frame(width: hudBtnSize, height: hudBtnSize)
+                            .contentShape(Circle())
+                            .background(
+                                (verifyState.isShowingPencilPalette || pencilPrecisionMode) ? activeTheme.accentColor.opacity(verifyState.isShowingPencilPalette ? 0.95 : 0.22) : Color.clear,
+                                in: Circle()
+                            )
+                            .background(.ultraThinMaterial, in: Circle())
+                            .foregroundStyle(verifyState.isShowingPencilPalette ? activeTheme.accentForegroundColor : (pencilPrecisionMode ? activeTheme.accentColor : .primary))
+                    }
+                    .hoverEffect(.highlight)
+                    .accessibilityLabel("Toggle Apple Pencil Quick Palette")
+                }
+
                 Button {
-                    verifyState.fitTrigger += 1
+                    sendHomeFitCommand()
                 } label: {
                     Image(systemName: "arrow.up.left.and.down.right.magnifyingglass")
                         .font(.caption)
-                        .padding(7)
+                        .frame(width: hudBtnSize, height: hudBtnSize)
+                        .contentShape(Circle())
                         .background(.ultraThinMaterial, in: Circle())
                 }
+                .hoverEffect(.highlight)
                 .accessibilityLabel("Fit camera to scan")
             }
 
@@ -389,7 +558,7 @@ public struct ScanViewerView: View {
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
-                .background(.green.opacity(0.92), in: Capsule())
+                .background(FieldPalette.laserEmerald.opacity(0.92), in: Capsule())
                 .foregroundStyle(.black)
             } else if verifyState.isQuickRulerActive || (selectedTool == .verify && verifyState.subMode == .measure) {
                 HStack(spacing: 8) {
@@ -408,7 +577,7 @@ public struct ScanViewerView: View {
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
-                .background(.yellow.opacity(0.92), in: Capsule())
+                .background(FieldPalette.laserCyan.opacity(0.92), in: Capsule())
                 .foregroundStyle(.black)
             } else if selectedTool == .model, modelState.interactionMode == .createNew, modelState.planarSelection == nil {
                 Text(
@@ -434,7 +603,7 @@ public struct ScanViewerView: View {
                         .lineLimit(1)
                     Image(systemName: isReady ? "checkmark.seal.fill" : "exclamationmark.circle.fill")
                         .font(.caption2)
-                        .foregroundStyle(isReady ? .green : .orange)
+                        .foregroundStyle(isReady ? FieldPalette.laserEmerald : FieldPalette.safetyVermilion)
                     Button {
                         ViewerBIMElementHelper.openBIMInspector(
                             for: element,
@@ -447,8 +616,8 @@ public struct ScanViewerView: View {
                             .font(.caption2.bold())
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
-                            .background(Color.accentColor, in: Capsule())
-                            .foregroundStyle(.white)
+                            .background(activeTheme.accentColor, in: Capsule())
+                            .foregroundStyle(activeTheme.accentForegroundColor)
                     }
                     Button {
                         document.bim.selectedBIMTarget = nil
@@ -465,15 +634,38 @@ public struct ScanViewerView: View {
         .padding(12)
     }
 
+    private var currentOperationalStatus: ScanOperationalStatus {
+        ScanOperationalStatus.evaluate(
+            document: document,
+            uploadQueue: uploadQueue,
+            isExporting: deliverState.isExporting,
+            isGeneratingOrtho: deliverState.isGeneratingOrtho
+        )
+    }
+
+    private func handleOperationalNextAction(_ action: RecommendedNextAction) {
+        if action.launchesStage2MEP {
+            modalState.isShowingResumeCapture = true
+        } else if let target = action.targetTab {
+            selectedTool = target
+        }
+    }
+
     private var inspectorSidebar: some View {
-        VStack(spacing: 0) {
-            Picker("Tool", selection: $selectedTool) {
-                ForEach(ViewerToolTab.allCases) { tab in
-                    Image(systemName: tab.systemImage).tag(tab)
-                }
+        let opStatus = currentOperationalStatus
+        return VStack(spacing: 0) {
+            VStack(spacing: 8) {
+                WorkflowTabBarView(
+                    selectedTool: $selectedTool,
+                    status: opStatus,
+                    showLabels: false
+                )
+                OperationalStatusStripView(
+                    status: opStatus,
+                    onNextAction: handleOperationalNextAction
+                )
             }
-            .pickerStyle(.segmented)
-            .padding(12)
+            .padding(10)
 
             Divider()
 
@@ -485,15 +677,21 @@ public struct ScanViewerView: View {
     }
 
     private func compactBottomPanel(maxHeight: CGFloat) -> some View {
-        VStack(spacing: 0) {
-            Picker("Tool", selection: $selectedTool) {
-                ForEach(ViewerToolTab.allCases) { tab in
-                    Text(tab.rawValue).tag(tab)
-                }
+        let opStatus = currentOperationalStatus
+        return VStack(spacing: 0) {
+            VStack(spacing: 6) {
+                WorkflowTabBarView(
+                    selectedTool: $selectedTool,
+                    status: opStatus,
+                    showLabels: true
+                )
+                OperationalStatusStripView(
+                    status: opStatus,
+                    onNextAction: handleOperationalNextAction
+                )
             }
-            .pickerStyle(.segmented)
             .padding(.horizontal, 10)
-            .padding(.top, 10)
+            .padding(.top, 8)
             .padding(.bottom, 6)
 
             ScrollView {
@@ -610,14 +808,86 @@ public struct ScanViewerView: View {
         }
     }
 
+    private func sendHomeFitCommand() {
+        verifyState.pendingCameraCommand = CameraCommand(kind: .fitHome)
+    }
+
+    private func toggleOrthographicProjection() {
+        verifyState.pendingCameraCommand = CameraCommand(
+            kind: .setOrthographic(!verifyState.cameraOrientation.isOrthographic)
+        )
+    }
+
+    private func toggleQuickRuler() {
+        verifyState.isQuickRulerActive.toggle()
+        if !verifyState.isQuickRulerActive {
+            verifyState.pendingMeasureStart = nil
+        }
+    }
+
+    private func toggleCropBoxFromQuickAction() {
+        selectedTool = .hygiene
+        hygieneState.cropEnabled.toggle()
+    }
+
+    private func handleContextMenuAction(_ action: ViewportContextAction) {
+        switch action {
+        case let .editElement(target):
+            document.bim.selectedBIMTarget = target
+            if let element = ViewerBIMElementHelper.resolveSelectedElement(target, in: document.bim) {
+                ViewerBIMElementHelper.openBIMInspector(
+                    for: element,
+                    readOnly: false,
+                    bim: document.bim,
+                    modals: &modalState
+                )
+            }
+        case let .focusElement(target):
+            if let bounds = document.bim.bounds(for: target) {
+                verifyState.pendingCameraCommand = CameraCommand(kind: .focusBounds(bounds))
+            }
+        case let .flipNormal(groupID):
+            document.bim.flipGroupNormal(id: groupID)
+        case let .detectOpenings(groupID):
+            document.bim.detectAndSaveOpenings(forWallGroupID: groupID)
+        case let .deleteElement(target):
+            modelState.pendingDeleteTitle = "Remove selected IFC object?"
+            modelState.pendingDeleteTargets = [target]
+        case .homeFit:
+            sendHomeFitCommand()
+        case .toggleOrthographic:
+            toggleOrthographicProjection()
+        case .toggleQuickRuler:
+            toggleQuickRuler()
+        case .toggleCropBox:
+            toggleCropBoxFromQuickAction()
+        }
+    }
+
+    private func handleEscapeKey() {
+        if modalState.isPickingControlPoint {
+            modalState.isPickingControlPoint = false
+        } else if verifyState.isShowingPencilPalette {
+            verifyState.isShowingPencilPalette = false
+        } else if verifyState.isQuickRulerActive {
+            verifyState.isQuickRulerActive = false
+            verifyState.pendingMeasureStart = nil
+        } else if !modelState.planarSeedPicks.isEmpty || modelState.planarSelection != nil {
+            modelState.clearPlanarDraft()
+        } else if document.bim.selectedBIMTarget != nil {
+            document.bim.selectedBIMTarget = nil
+        }
+    }
+
     private var iPadKeyboardShortcuts: some View {
-        Group {
+        let modalOpen = modalState.hasAnyModalPresented
+        return Group {
             Button("") { selectedTool = .hygiene }.keyboardShortcut("1", modifiers: .command)
             Button("") { selectedTool = .datum }.keyboardShortcut("2", modifiers: .command)
             Button("") { selectedTool = .model }.keyboardShortcut("3", modifiers: .command)
             Button("") { selectedTool = .verify }.keyboardShortcut("4", modifiers: .command)
             Button("") { selectedTool = .deliver }.keyboardShortcut("5", modifiers: .command)
-            Button("") { verifyState.fitTrigger += 1 }.keyboardShortcut("f", modifiers: .command)
+            Button("") { sendHomeFitCommand() }.keyboardShortcut("f", modifiers: .command)
             Button("") { modalState.isShowingTemplatesSheet = true }.keyboardShortcut("t", modifiers: .command)
             Button("") { document.undo() }
                 .keyboardShortcut("z", modifiers: .command)
@@ -625,6 +895,48 @@ public struct ScanViewerView: View {
             Button("") { document.redo() }
                 .keyboardShortcut("z", modifiers: [.command, .shift])
                 .disabled(!document.undoController.canRedo)
+
+            // Unmodified CAD shortcuts guarded so they never fire while editing text inside modal sheets
+            Button("") { sendHomeFitCommand() }
+                .keyboardShortcut("h", modifiers: [])
+                .disabled(modalOpen)
+            Button("") { toggleOrthographicProjection() }
+                .keyboardShortcut("o", modifiers: [])
+                .disabled(modalOpen)
+            Button("") { toggleQuickRuler() }
+                .keyboardShortcut(.space, modifiers: [])
+                .disabled(modalOpen)
+            Button("") { handleEscapeKey() }
+                .keyboardShortcut(.escape, modifiers: [])
+                .disabled(modalOpen)
+            Button("") {
+                if let target = document.bim.selectedBIMTarget {
+                    modelState.pendingDeleteTitle = "Remove selected IFC object?"
+                    modelState.pendingDeleteTargets = [target]
+                }
+            }
+            .keyboardShortcut(.delete, modifiers: [])
+            .disabled(modalOpen || document.bim.selectedBIMTarget == nil)
+            Button("") {
+                verifyState.pendingCameraCommand = CameraCommand(kind: .preset(.top, autoOrtho: true))
+            }
+            .keyboardShortcut("1", modifiers: [])
+            .disabled(modalOpen)
+            Button("") {
+                verifyState.pendingCameraCommand = CameraCommand(kind: .preset(.front, autoOrtho: true))
+            }
+            .keyboardShortcut("2", modifiers: [])
+            .disabled(modalOpen)
+            Button("") {
+                verifyState.pendingCameraCommand = CameraCommand(kind: .preset(.right, autoOrtho: true))
+            }
+            .keyboardShortcut("3", modifiers: [])
+            .disabled(modalOpen)
+            Button("") {
+                verifyState.pendingCameraCommand = CameraCommand(kind: .preset(.homeIso, autoOrtho: false))
+            }
+            .keyboardShortcut("7", modifiers: [])
+            .disabled(modalOpen)
         }
         .frame(width: 0, height: 0)
         .opacity(0)

@@ -21,6 +21,102 @@ DEFAULT_SCHEMA_DIR = pathlib.Path(
 
 IFC_TOKEN_RE = re.compile(r"\b(Ifc[A-Z][A-Za-z0-9]+)\b")
 
+KNOWN_BOOLEAN_PROPS = {
+    "Combustible",
+    "Compartmentation",
+    "ExtendToStructure",
+    "FireExit",
+    "LoadBearing",
+    "SelfClosing",
+    "SmokeStop",
+    "HandicapAccessible",
+    "IsExternal",
+    "HasOpenings",
+    "SurfaceExposed",
+    "AcousticBarrier",
+    "VaporBarrier",
+}
+
+PENUM_VALUES = {
+    "Status": ["NEW", "EXISTING", "DEMOLISH", "TEMPORARY", "OTHER", "NOTKNOWN", "UNSET"],
+    "OperationType": [
+        "SINGLE_SWING_LEFT",
+        "SINGLE_SWING_RIGHT",
+        "DOUBLE_DOOR_SINGLE_SWING",
+        "SLIDING_TO_LEFT",
+        "SLIDING_TO_RIGHT",
+        "DOUBLE_DOOR_SLIDING",
+        "FOLDING_TO_LEFT",
+        "FOLDING_TO_RIGHT",
+        "REVOLVING",
+        "ROLLINGUP",
+        "NOTDEFINED",
+    ],
+    "FlowDirection": ["SOURCE", "SINK", "SOURCEANDSINK", "NOTDEFINED"],
+    "SizingMethod": ["CONSTANTFRICTION", "CONSTANTPRESSURE", "STATICREGAIN", "NOTDEFINED"],
+    "Shape": ["FLATOVAL", "RECTANGULAR", "ROUND", "OTHER", "NOTKNOWN", "UNSET"],
+    "ConnectionType": ["FLANGED", "WELDED", "THREADED", "GROOVED", "SOLDERED", "COMPRESSION", "OTHER", "NOTKNOWN", "UNSET"],
+}
+
+LENGTH_PROP_NAMES = {
+    "Width",
+    "Height",
+    "Thickness",
+    "Length",
+    "Depth",
+    "Diameter",
+    "NominalDiameter",
+    "InnerDiameter",
+    "OuterDiameter",
+    "Perimeter",
+    "ClearHeight",
+    "ClearWidth",
+    "Headroom",
+}
+
+NUMBER_PROP_NAMES = {
+    "ThermalTransmittance",
+    "Area",
+    "Volume",
+    "Weight",
+    "Mass",
+    "Slope",
+    "PitchAngle",
+    "Pressure",
+    "Temperature",
+    "FlowRate",
+    "Velocity",
+    "UValue",
+    "GlazingAreaFraction",
+}
+
+INTEGER_PROP_NAMES = {
+    "NumberOfRiser",
+    "NumberOfTreads",
+    "NumberOfPoles",
+    "Count",
+}
+
+
+def infer_property_meta(prop_name: str, desc: str) -> tuple[str, str]:
+    upper_desc = desc.upper()
+    if (
+        prop_name in KNOWN_BOOLEAN_PROPS
+        or "(TRUE) OR NOT (FALSE)" in upper_desc
+        or ("(TRUE)" in upper_desc and "(FALSE)" in upper_desc)
+        or (prop_name.startswith(("Is", "Has")) and ("TRUE" in upper_desc or "INDICATION WHETHER" in upper_desc))
+    ):
+        return ("boolean", json.dumps(["True", "False"]))
+    if prop_name in PENUM_VALUES:
+        return ("text", json.dumps(PENUM_VALUES[prop_name]))
+    if prop_name in LENGTH_PROP_NAMES:
+        return ("length", "[]")
+    if prop_name in NUMBER_PROP_NAMES:
+        return ("number", "[]")
+    if prop_name in INTEGER_PROP_NAMES:
+        return ("integer", "[]")
+    return ("text", "[]")
+
 
 def build_schema(conn: sqlite3.Connection, schema_tag: str, prefix: str, schema_dir: pathlib.Path) -> None:
     entities = json.loads((schema_dir / f"{prefix}_entities.json").read_text(encoding="utf-8"))
@@ -64,7 +160,8 @@ def build_schema(conn: sqlite3.Connection, schema_tag: str, prefix: str, schema_
         pset_rows.append((schema_tag, pset_name, desc, is_qto))
         for prop_name, pinfo in sorted((info.get("properties") or {}).items()):
             pdesc = (pinfo.get("description") or "").strip() if isinstance(pinfo, dict) else ""
-            prop_rows.append((schema_tag, pset_name, prop_name, pdesc))
+            data_type, allowed_json = infer_property_meta(prop_name, pdesc)
+            prop_rows.append((schema_tag, pset_name, prop_name, pdesc, data_type, allowed_json))
 
         # Link Pset/Qto to applicable entities via exact stem match + explicit Ifc* mentions in description
         stem = re.sub(r"^(Pset_|Qto_)", "", pset_name)
@@ -81,7 +178,7 @@ def build_schema(conn: sqlite3.Connection, schema_tag: str, prefix: str, schema_
         pset_rows,
     )
     conn.executemany(
-        "INSERT OR REPLACE INTO properties(schema, pset_name, prop_name, description) VALUES (?,?,?,?)",
+        "INSERT OR REPLACE INTO properties(schema, pset_name, prop_name, description, data_type, allowed_values) VALUES (?,?,?,?,?,?)",
         prop_rows,
     )
     conn.executemany(
@@ -126,6 +223,8 @@ def main() -> int:
             pset_name TEXT NOT NULL,
             prop_name TEXT NOT NULL,
             description TEXT NOT NULL,
+            data_type TEXT NOT NULL DEFAULT 'text',
+            allowed_values TEXT NOT NULL DEFAULT '[]',
             PRIMARY KEY (schema, pset_name, prop_name)
         );
         CREATE TABLE entity_psets (

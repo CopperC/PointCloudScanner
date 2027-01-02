@@ -24,8 +24,8 @@ struct DatumTabInspectorView: View {
                         .font(.caption2.bold())
                         .padding(.horizontal, 7)
                         .padding(.vertical, 2)
-                        .background((crs.isAligned ? Color.green : Color.orange).opacity(0.2), in: Capsule())
-                        .foregroundStyle(crs.isAligned ? .green : .orange)
+                        .background((crs.isAligned ? FieldPalette.laserEmerald : FieldPalette.safetyVermilion).opacity(0.2), in: Capsule())
+                        .foregroundStyle(crs.isAligned ? FieldPalette.laserEmerald : FieldPalette.safetyVermilion)
                 }
 
                 Text(crs.name)
@@ -131,33 +131,36 @@ struct DatumTabInspectorView: View {
                     }
 
                     Button {
-                        if let align = datum.runScanToBIMAutoAlignment() {
-                            onPresentReport(ActivityReport(
-                                title: "Scan-to-IFC Auto-Alignment",
-                                subtitle: "Coarse PCA + fine Point-to-Plane ICP against \(ref.sourceFilename)",
-                                icon: "arrow.triangle.2.circlepath",
-                                outcome: align.didImprove ? .completed : .noChange,
-                                metrics: [
-                                    ActivityReportMetric(label: "RMS Before → After", value: String(format: "%.1f → %.1f mm", align.beforeRMSmm, align.afterRMSmm)),
-                                    ActivityReportMetric(label: "Yaw / Shift", value: String(format: "%.1f° · %.2f m", align.yawDeltaDegrees, align.translationDeltaMeters)),
-                                    ActivityReportMetric(label: "Inliers", value: String(format: "%.0f%%", align.inlierRatio * 100.0)),
-                                    ActivityReportMetric(label: "Elapsed", value: String(format: "%.2f s", align.elapsedSeconds)),
-                                ],
-                                details: [
-                                    align.didImprove
-                                        ? String(format: "Aligned scan to %@ (RMS improved %.1f → %.1f mm).", ref.sourceFilename, align.beforeRMSmm, align.afterRMSmm)
-                                        : String(format: "Scan was already aligned within %.1f mm RMS; preserved existing placement.", align.beforeRMSmm),
-                                    "Matched \(Int((align.inlierRatio * 100.0).rounded()))% of scan points against \(ref.elements.count) reference IFC elements.",
-                                ],
-                                nextStep: "Open Tab 4 (Verify → QA / LOA) to grade USIBD LOA 10–50 and inspect the 3D Deviation Heatmap."
-                            ))
+                        Task {
+                            if let align = await datum.runScanToBIMAutoAlignmentAsync() {
+                                onPresentReport(ActivityReport(
+                                    title: "Scan-to-IFC Auto-Alignment",
+                                    subtitle: "Coarse PCA + fine Point-to-Plane ICP against \(ref.sourceFilename)",
+                                    icon: "arrow.triangle.2.circlepath",
+                                    outcome: align.didImprove ? .completed : .noChange,
+                                    metrics: [
+                                        ActivityReportMetric(label: "RMS Before → After", value: String(format: "%.1f → %.1f mm", align.beforeRMSmm, align.afterRMSmm)),
+                                        ActivityReportMetric(label: "Yaw / Shift", value: String(format: "%.1f° · %.2f m", align.yawDeltaDegrees, align.translationDeltaMeters)),
+                                        ActivityReportMetric(label: "Inliers", value: String(format: "%.0f%%", align.inlierRatio * 100.0)),
+                                        ActivityReportMetric(label: "Elapsed", value: String(format: "%.2f s", align.elapsedSeconds)),
+                                    ],
+                                    details: [
+                                        align.didImprove
+                                            ? String(format: "Aligned scan to %@ (RMS improved %.1f → %.1f mm).", ref.sourceFilename, align.beforeRMSmm, align.afterRMSmm)
+                                            : String(format: "Scan was already aligned within %.1f mm RMS; preserved existing placement.", align.beforeRMSmm),
+                                        "Matched \(Int((align.inlierRatio * 100.0).rounded()))% of scan points against \(ref.elements.count) reference IFC elements.",
+                                    ],
+                                    nextStep: "Open Tab 4 (Verify → QA / LOA) to grade USIBD LOA 10–50 and inspect the 3D Deviation Heatmap."
+                                ))
+                            }
                         }
                     } label: {
-                        Label("Auto-Align Scan to IFC (ICP)", systemImage: "arrow.triangle.2.circlepath")
+                        Label(datum.isAligning ? "Aligning…" : "Auto-Align Scan to IFC (ICP)", systemImage: "arrow.triangle.2.circlepath")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.small)
+                    .disabled(datum.isAligning)
                 } else {
                     Text("Import one .ifc file to load both its Contracted Schema Template (Model) and 3D Reference BIM Geometry for PCA + Point-to-Plane ICP alignment.")
                         .font(.caption2)

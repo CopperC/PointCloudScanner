@@ -18,6 +18,7 @@ public final class HygieneConditioningSession {
     public var isBakingTexture = false
     public var isRunningVisionPriors = false
     public var isBuildingTopology = false
+    public var isProcessing = false
     public var meshRevision = UUID()
     public var activeScanRevision = UUID()
 
@@ -176,8 +177,74 @@ public final class HygieneConditioningSession {
         }
     }
 
+    public func applyProcessingAsync(
+        options: ProcessingOptions,
+        boundsPolicy: PostCropBIMBoundsPolicy = .lockAuthoredIntent
+    ) async {
+        guard let document, !isProcessing else { return }
+        isProcessing = true
+        defer { isProcessing = false }
+        let scanID = document.id
+        let snapshot = activePoints
+        let tracked = await Task.detached(priority: .userInitiated) {
+            PointCloudProcessor.processTrackingIndices(snapshot, options: options)
+        }.value
+        guard document.id == scanID else { return }
+        guard !tracked.points.isEmpty else {
+            document.publishError("Filter removed all points. Try widening the crop box or lowering thresholds.")
+            return
+        }
+        do {
+            try document.commitPointSubset(
+                points: tracked.points,
+                keptSourceIndices: tracked.keptIndices,
+                boundsPolicy: boundsPolicy,
+                status: "Updated scan: \(tracked.points.count.formatted()) points remaining"
+            )
+        } catch {
+            document.publishError(error.localizedDescription)
+        }
+    }
+
     public func previewIntegrityAutoCleanup(config: AutoCleanupConfig) -> AutoCleanupReport {
         IntegrityAutoCleaner.analyze(points: activePoints, labels: document?.bim.activeLabels ?? [], config: config)
+    }
+
+    public func runIntegrityAutoCleanupAsync(config: AutoCleanupConfig) async -> AutoCleanupReport? {
+        guard let document, !isProcessing else { return nil }
+        isProcessing = true
+        defer { isProcessing = false }
+        let scanID = document.id
+        let pointsSnap = activePoints
+        let labelsSnap = document.bim.activeLabels
+        let analysis = await Task.detached(priority: .userInitiated) { () -> (report: AutoCleanupReport, points: [PointVertex]) in
+            let report = IntegrityAutoCleaner.analyze(points: pointsSnap, labels: labelsSnap, config: config)
+            let cleaned = report.keptPointCount > 0 && report.totalRemovedCount > 0
+                ? IntegrityAutoCleaner.apply(points: pointsSnap, labels: labelsSnap, report: report).points
+                : pointsSnap
+            return (report, cleaned)
+        }.value
+        guard document.id == scanID else { return nil }
+        let report = analysis.report
+        guard report.keptPointCount > 0 else {
+            document.publishError("Auto-cleanup would remove all points. Relax sensitivity settings.")
+            return nil
+        }
+        guard report.totalRemovedCount > 0 else {
+            document.publishStatus("Scan is already clean (0 noisy points detected).")
+            return report
+        }
+        do {
+            try document.commitPointSubset(
+                points: analysis.points,
+                keptSourceIndices: report.keptIndices,
+                status: "Auto-cleaned \(report.totalRemovedCount.formatted()) noisy points (0 raw coordinates altered)"
+            )
+            return report
+        } catch {
+            document.publishError(error.localizedDescription)
+            return nil
+        }
     }
 
     @discardableResult
@@ -198,6 +265,48 @@ public final class HygieneConditioningSession {
                 points: cleaned.points,
                 keptSourceIndices: report.keptIndices,
                 status: "Auto-cleaned \(report.totalRemovedCount.formatted()) noisy points (0 raw coordinates altered)"
+            )
+            return report
+        } catch {
+            document.publishError(error.localizedDescription)
+            return nil
+        }
+    }
+
+    public func runSubmapLoopClosureStitchAsync() async -> SubmapStitchReport? {
+        guard let document, !activePoints.isEmpty, !isProcessing else { return nil }
+        isProcessing = true
+        defer { isProcessing = false }
+        let scanID = document.id
+        let snapshot = activePoints
+        let result = await Task.detached(priority: .userInitiated) {
+            SubmapLoopClosureStitcher.stitch(points: snapshot)
+        }.value
+        guard document.id == scanID else { return nil }
+        let report = result.report
+        if !report.didImprove {
+            document.publishStatus(String(
+                format: "Submap stitch: %.1f mm wall RMS unchanged (%d submap(s)).",
+                report.beforeWallRMSmm,
+                report.submapCount
+            ))
+            return report
+        }
+        do {
+            try document.commitCoordinateTransform(
+                points: result.points,
+                mutateMetadata: { updatedMeta in
+                    var quality = updatedMeta.captureQuality ?? CaptureQualitySummary()
+                    quality.submapStitchBeforeRMSmm = report.beforeWallRMSmm
+                    quality.submapStitchAfterRMSmm = report.afterWallRMSmm
+                    updatedMeta.captureQuality = quality
+                },
+                status: String(
+                    format: "Stitched %d submaps: wall RMS %.1f mm → %.1f mm (raw preserved)",
+                    report.submapCount,
+                    report.beforeWallRMSmm,
+                    report.afterWallRMSmm
+                )
             )
             return report
         } catch {

@@ -18,19 +18,20 @@ struct OverlayGeometryBuffers {
 
 /// Stateless CPU builder producing 3D wireframe and translucent quad vertex buffers from a `RenderSceneSnapshot`.
 enum SceneOverlayGeometryBuilder {
-    static func buildFloorGrid(halfExtent: Int = 5) -> [OverlayLineVertex] {
+    static func buildFloorGrid(halfExtent: Int = 5, isDarkViewport: Bool = true) -> [OverlayLineVertex] {
         var lines: [OverlayLineVertex] = []
         let y: Float = -0.01
+        let axisColor: (UInt8, UInt8, UInt8, UInt8) = isDarkViewport ? (110, 125, 150, 130) : (64, 78, 98, 165)
+        let minorColor: (UInt8, UInt8, UInt8, UInt8) = isDarkViewport ? (75, 85, 102, 70) : (105, 120, 140, 88)
         for i in -halfExtent ... halfExtent {
             let f = Float(i)
-            let isAxis = i == 0
-            let c: (UInt8, UInt8, UInt8, UInt8) = isAxis ? (110, 125, 150, 130) : (75, 85, 102, 70)
+            let c = i == 0 ? axisColor : minorColor
             appendSegment(from: SIMD3<Float>(f, y, Float(-halfExtent)), to: SIMD3<Float>(f, y, Float(halfExtent)), color: c, to: &lines)
             appendSegment(from: SIMD3<Float>(Float(-halfExtent), y, f), to: SIMD3<Float>(Float(halfExtent), y, f), color: c, to: &lines)
         }
         appendSegment(from: SIMD3<Float>(0, 0, 0), to: SIMD3<Float>(0.5, 0, 0), color: (255, 70, 70, 220), to: &lines)
-        appendSegment(from: SIMD3<Float>(0, 0, 0), to: SIMD3<Float>(0, 0.5, 0), color: (70, 235, 95, 220), to: &lines)
-        appendSegment(from: SIMD3<Float>(0, 0, 0), to: SIMD3<Float>(0, 0, 0.5), color: (70, 155, 255, 220), to: &lines)
+        appendSegment(from: SIMD3<Float>(0, 0, 0), to: SIMD3<Float>(0, 0.5, 0), color: (56, 200, 92, 220), to: &lines)
+        appendSegment(from: SIMD3<Float>(0, 0, 0), to: SIMD3<Float>(0, 0, 0.5), color: (56, 140, 245, 220), to: &lines)
         return lines
     }
 
@@ -40,6 +41,13 @@ enum SceneOverlayGeometryBuilder {
 
         if let box = scene.cropPreviewBox {
             appendBoxWireframe(box, color: (56, 214, 255, 235), to: &lines)
+            appendCropBoxGrips(
+                box,
+                active: scene.activeCropHandle,
+                hovered: scene.hoveredCropHandle,
+                lines: &lines,
+                triangles: &triangles
+            )
         }
 
         for m in scene.measurements {
@@ -497,6 +505,76 @@ enum SceneOverlayGeometryBuilder {
         ]
         for (a, b) in edges {
             appendSegment(from: a, to: b, color: color, to: &lines)
+        }
+    }
+
+    private static func appendCropBoxGrips(
+        _ box: BoundingBox3D,
+        active: CropBoxFaceHandle?,
+        hovered: CropBoxFaceHandle?,
+        lines: inout [OverlayLineVertex],
+        triangles: inout [OverlayLineVertex]
+    ) {
+        let stem = CropBoxGripMath.stemLength(for: box)
+        for handle in CropBoxFaceHandle.allCases {
+            let isHighlighted = (handle == active || handle == hovered)
+            let faceCenter = handle.faceCenter(in: box)
+            let tip = faceCenter + handle.outwardNormal * stem
+            let r = CropBoxGripMath.gripRadius(for: box, isHighlighted: isHighlighted)
+            let color: (UInt8, UInt8, UInt8, UInt8) = isHighlighted
+                ? (255, 179, 0, 255)
+                : handle.baseColorRGBA
+            let fillColor: (UInt8, UInt8, UInt8, UInt8) = (color.0, color.1, color.2, isHighlighted ? 235 : 185)
+
+            appendSegment(from: faceCenter, to: tip, color: color, to: &lines)
+            appendOctahedronHandle(
+                center: tip,
+                radius: r,
+                colors: (line: color, fill: fillColor),
+                lines: &lines,
+                triangles: &triangles
+            )
+
+            if isHighlighted {
+                let quad = handle.faceQuadCorners(in: box)
+                appendQuadFill(quad, color: (255, 179, 0, 42), to: &triangles)
+                appendQuadOutline(quad, color: (255, 179, 0, 245), dashed: false, to: &lines)
+            }
+        }
+    }
+
+    private static func appendOctahedronHandle(
+        center c: SIMD3<Float>,
+        radius r: Float,
+        colors: (line: (UInt8, UInt8, UInt8, UInt8), fill: (UInt8, UInt8, UInt8, UInt8)),
+        lines: inout [OverlayLineVertex],
+        triangles: inout [OverlayLineVertex]
+    ) {
+        let lineColor = colors.line
+        let fillColor = colors.fill
+        let px = c + SIMD3<Float>(r, 0, 0)
+        let nx = c - SIMD3<Float>(r, 0, 0)
+        let py = c + SIMD3<Float>(0, r, 0)
+        let ny = c - SIMD3<Float>(0, r, 0)
+        let pz = c + SIMD3<Float>(0, 0, r)
+        let nz = c - SIMD3<Float>(0, 0, r)
+
+        let faces: [(SIMD3<Float>, SIMD3<Float>, SIMD3<Float>)] = [
+            (py, px, pz), (py, pz, nx), (py, nx, nz), (py, nz, px),
+            (ny, pz, px), (ny, nx, pz), (ny, nz, nx), (ny, px, nz),
+        ]
+        for (a, b, d) in faces {
+            triangles.append(OverlayLineVertex(x: a.x, y: a.y, z: a.z, r: fillColor.0, g: fillColor.1, b: fillColor.2, a: fillColor.3))
+            triangles.append(OverlayLineVertex(x: b.x, y: b.y, z: b.z, r: fillColor.0, g: fillColor.1, b: fillColor.2, a: fillColor.3))
+            triangles.append(OverlayLineVertex(x: d.x, y: d.y, z: d.z, r: fillColor.0, g: fillColor.1, b: fillColor.2, a: fillColor.3))
+        }
+        let edges: [(SIMD3<Float>, SIMD3<Float>)] = [
+            (px, pz), (pz, nx), (nx, nz), (nz, px),
+            (py, px), (py, nx), (py, pz), (py, nz),
+            (ny, px), (ny, nx), (ny, pz), (ny, nz),
+        ]
+        for (a, b) in edges {
+            appendSegment(from: a, to: b, color: lineColor, to: &lines)
         }
     }
 }

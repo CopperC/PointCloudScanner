@@ -2,6 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 public struct RootNavigationView: View {
+    @AppStorage(AppAppearanceTheme.storageKey) private var themeRaw = AppAppearanceTheme.hpsDark.rawValue
     @Bindable var viewModel: ScanLibraryViewModel
     @State private var isShowingCapture = false
     @State private var isShowingImporter = false
@@ -102,7 +103,12 @@ public struct RootNavigationView: View {
                         isShowingUploadQueue = true
                     } label: {
                         HStack(spacing: 4) {
-                            Image(systemName: "icloud.and.arrow.up")
+                            if viewModel.isSavingCapture || viewModel.uploadQueue.activeCount > 0 {
+                                ProgressView()
+                                    .scaleEffect(0.7)
+                            } else {
+                                Image(systemName: "icloud.and.arrow.up")
+                            }
                             if !viewModel.uploadQueue.jobs.isEmpty {
                                 Text("\(viewModel.uploadQueue.jobs.count)")
                                     .font(.caption2.bold())
@@ -119,12 +125,24 @@ public struct RootNavigationView: View {
                             Image(systemName: "doc.badge.gearshape")
                             if viewModel.templateCatalog.activeTemplate != nil {
                                 Circle()
-                                    .fill(Color.green)
+                                    .fill(FieldPalette.laserEmerald)
                                     .frame(width: 6, height: 6)
                             }
                         }
                     }
                     .accessibilityLabel("IFC Schema Templates")
+                }
+
+                ToolbarItem(placement: .topBarTrailing) {
+                    let activeTheme = AppAppearanceTheme(rawValue: themeRaw) ?? .hpsDark
+                    Button {
+                        themeRaw = activeTheme.nextTheme.rawValue
+                    } label: {
+                        Image(systemName: activeTheme.systemImage)
+                            .font(.caption.bold())
+                    }
+                    .hoverEffect(.highlight)
+                    .accessibilityLabel("Switch Appearance Theme: \(activeTheme.displayName)")
                 }
 
                 ToolbarItem(placement: .topBarTrailing) {
@@ -134,6 +152,7 @@ public struct RootNavigationView: View {
                         Text(viewModel.unitSystem == .imperial ? "ft/in" : "m")
                             .font(.caption.bold().monospaced())
                     }
+                    .hoverEffect(.highlight)
                     .accessibilityLabel("Toggle measurement units")
                 }
 
@@ -178,7 +197,9 @@ public struct RootNavigationView: View {
                     document: doc,
                     uploadQueue: viewModel.uploadQueue,
                     unitSystem: $viewModel.unitSystem,
-                    onSaveResumedCapture: { payload in viewModel.saveCapturedScan(payload: payload) },
+                    onSaveResumedCapture: { payload in
+                        Task { await viewModel.saveCapturedScanAsync(payload: payload) }
+                    },
                     onOpenUploadQueue: { isShowingUploadQueue = true }
                 )
             } else {
@@ -191,7 +212,7 @@ public struct RootNavigationView: View {
         }
         .fullScreenCover(isPresented: $isShowingCapture) {
             LiveCaptureView { payload in
-                viewModel.saveCapturedScan(payload: payload)
+                Task { await viewModel.saveCapturedScanAsync(payload: payload) }
             }
         }
         .sheet(isPresented: $isShowingUploadQueue) {
@@ -319,19 +340,32 @@ private struct ScanRowView: View {
                         .padding(.vertical, 2)
                         .background(Color.accentColor.opacity(0.14), in: Capsule())
                         .foregroundStyle(Color.accentColor)
-                    Text(scan.isSimulated ? "DEMO" : "LiDAR")
+                    let stage = CapturePipelineStage.classify(metadata: scan)
+                    let stageBadgeColor: Color = switch stage {
+                    case .envelopeOnly: .purple
+                    case .envelopePlusMEP: .teal
+                    case .lidarCloud: .green
+                    case .imported: .indigo
+                    case .demo: .blue
+                    }
+                    Text(stage.shortBadge)
                         .font(.system(size: 9, weight: .bold))
                         .padding(.horizontal, 5)
                         .padding(.vertical, 2)
-                        .background((scan.isSimulated ? Color.blue : Color.green).opacity(0.16), in: Capsule())
-                        .foregroundStyle(scan.isSimulated ? .blue : .green)
+                        .background(stageBadgeColor.opacity(0.16), in: Capsule())
+                        .foregroundStyle(stageBadgeColor)
+                    if scan.spatialReference.isAligned {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 9))
+                            .foregroundStyle(FieldPalette.laserEmerald)
+                    }
                     if scan.captureQuality?.isTexturedMeshEligible == false {
                         Text("No Mesh RGB")
                             .font(.system(size: 8, weight: .bold))
                             .padding(.horizontal, 4)
                             .padding(.vertical, 2)
-                            .background(Color.orange.opacity(0.18), in: Capsule())
-                            .foregroundStyle(.orange)
+                            .background(FieldPalette.safetyVermilion.opacity(0.18), in: Capsule())
+                            .foregroundStyle(FieldPalette.safetyVermilion)
                     }
                 }
 

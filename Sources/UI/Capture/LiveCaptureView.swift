@@ -43,6 +43,7 @@ public struct CapturedScanPayload: Sendable {
 
 public struct LiveCaptureView: View {
     public let resumeWorldMapData: Data?
+    public let appendTargetScanName: String?
     public let onSave: (CapturedScanPayload) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -56,43 +57,50 @@ public struct LiveCaptureView: View {
     @State private var colorMode: PointColorMode = .rgb
     @State private var use3DMapOverview = false
 
-    public init(resumeWorldMapData: Data? = nil, onSave: @escaping (CapturedScanPayload) -> Void) {
+    public init(
+        resumeWorldMapData: Data? = nil,
+        appendTargetScanName: String? = nil,
+        onSave: @escaping (CapturedScanPayload) -> Void
+    ) {
         self.resumeWorldMapData = resumeWorldMapData
+        self.appendTargetScanName = appendTargetScanName
         self.onSave = onSave
     }
 
     private var isARLockedOverlay: Bool {
-        captureManager.isLiDARSupported && !use3DMapOverview
+        captureManager.isLiDARSupported && captureManager.sessionMode == .lidarCloud && !use3DMapOverview
     }
 
     public var body: some View {
         GeometryReader { geo in
             ZStack {
-                if captureManager.isLiDARSupported {
-                    ARCameraBackgroundView(
-                        captureManager: captureManager,
-                        showSceneMesh: captureManager.configuration.enableSceneMeshOverlay
+                if captureManager.isLiDARSupported, captureManager.sessionMode == .roomPlanPass,
+                   let bridge = captureManager.roomPlanBridge {
+                    RoomPlanCaptureContainerView(bridge: bridge)
+                        .ignoresSafeArea()
+                } else if captureManager.isLiDARSupported, captureManager.sessionMode == .objectCapture {
+                    ObjectCaptureContainerView(bridge: captureManager.objectCaptureBridge)
+                        .ignoresSafeArea()
+                } else {
+                    MetalPointCloudView(
+                        snapshot: RenderSceneSnapshot(
+                            points: captureManager.livePoints,
+                            livePatchBatch: captureManager.livePatchBatch,
+                            scanRevision: captureManager.liveRevision,
+                            colorMode: colorMode,
+                            pointSize: isARLockedOverlay ? 4.5 : 5.5,
+                            minConfidence: captureManager.configuration.minimumConfidence,
+                            showFloorGrid: !isARLockedOverlay,
+                            showBIMObjects: false,
+                            externalViewProjectionMatrix: nil,
+                            transparentBackground: false
+                        ),
+                        sharedARCameraState: isARLockedOverlay ? captureManager.sharedARCameraState : nil,
+                        preferredFPS: captureManager.thermalGovernor.policy.preferredLiveFPS
                     )
+                    .allowsHitTesting(!isARLockedOverlay)
                     .ignoresSafeArea()
-                    .opacity(use3DMapOverview ? 0.0 : 1.0)
                 }
-
-                MetalPointCloudView(
-                    snapshot: RenderSceneSnapshot(
-                        points: captureManager.livePoints,
-                        livePatchBatch: captureManager.livePatchBatch,
-                        scanRevision: captureManager.liveRevision,
-                        colorMode: colorMode,
-                        pointSize: isARLockedOverlay ? 4.5 : 5.5,
-                        minConfidence: captureManager.configuration.minimumConfidence,
-                        showFloorGrid: !isARLockedOverlay,
-                        showBIMObjects: false,
-                        externalViewProjectionMatrix: isARLockedOverlay ? captureManager.liveARViewProjectionMatrix : nil,
-                        transparentBackground: isARLockedOverlay
-                    )
-                )
-                .allowsHitTesting(!isARLockedOverlay)
-                .ignoresSafeArea()
 
                 VStack(spacing: 8) {
                     topHUD(isCompactWidth: geo.size.width < 700)
@@ -105,14 +113,34 @@ public struct LiveCaptureView: View {
                 .frame(width: geo.size.width, height: geo.size.height)
             }
             .onAppear {
-                captureManager.resumeWorldMapData = resumeWorldMapData
                 syncViewport(size: geo.size)
+                if appendTargetScanName != nil {
+                    captureManager.prepareRelocalizedMEPAppend(worldMapData: resumeWorldMapData)
+                } else {
+                    captureManager.resumeWorldMapData = resumeWorldMapData
+                    captureManager.startPreviewIfNeeded()
+                }
                 captureManager.onAutoBudgetReached = { points, quality in
                     pendingPoints = points
                     pendingQuality = quality
                     scanName = captureManager.isLiDARSupported ? "Site Capture" : captureManager.demoPreset.rawValue
                     jobsite.trade = captureManager.demoPreset == .mechanicalRoom ? .mechanical : .general
                     showSaveSheet = true
+                }
+                captureManager.onThermalEmergencyPause = { points, quality in
+                    pendingPoints = points
+                    pendingQuality = quality
+                    scanName = "Emergency Thermal Snapshot"
+                    showSaveSheet = true
+                }
+            }
+            .onChange(of: showSettings) { _, isPresented in
+                if captureManager.sessionMode == .objectCapture {
+                    if isPresented {
+                        captureManager.objectCaptureBridge.pause()
+                    } else {
+                        captureManager.objectCaptureBridge.resume()
+                    }
                 }
             }
             .onChange(of: geo.size) { _, newSize in
@@ -161,20 +189,26 @@ public struct LiveCaptureView: View {
                         if captureManager.thermalState == .serious || captureManager.thermalState == .critical {
                             Image(systemName: "flame.fill")
                                 .font(.caption2)
-                                .foregroundStyle(.orange)
+                                .foregroundStyle(FieldPalette.safetyVermilion)
                         }
                     }
                     HStack(spacing: 5) {
-                        Text("\(captureManager.pointCount.formatted()) pts")
-                        Text("•")
-                        Text(captureManager.configuration.profile.shortTitle)
-                        if !captureManager.capturedKeyframes.isEmpty {
+                        if captureManager.sessionMode == .roomPlanPass {
+                            Text("\(captureManager.liveRoomPlanObjectCount) room elems")
+                        } else if captureManager.sessionMode == .objectCapture {
+                            Text("\(captureManager.objectCaptureBridge.capturedImageCount) shots")
+                        } else {
+                            Text("\(captureManager.pointCount.formatted()) pts")
                             Text("•")
-                            Text("\(captureManager.capturedKeyframes.count)p")
-                        }
-                        if captureManager.estimatedFPS > 0 {
-                            Text("•")
-                            Text("\(Int(captureManager.estimatedFPS))fps")
+                            Text(captureManager.configuration.profile.shortTitle)
+                            if !captureManager.capturedKeyframes.isEmpty {
+                                Text("•")
+                                Text("\(captureManager.capturedKeyframes.count)p")
+                            }
+                            if captureManager.estimatedFPS > 0 {
+                                Text("•")
+                                Text("\(Int(captureManager.estimatedFPS))fps")
+                            }
                         }
                     }
                     .font(.caption2.monospacedDigit())
@@ -184,7 +218,7 @@ public struct LiveCaptureView: View {
 
                     if captureManager.isCapturing {
                         ProgressView(value: min(1.0, captureManager.pointBudgetRatio))
-                            .tint(captureManager.isNearPointBudget ? .orange : .accentColor)
+                            .tint(captureManager.isNearPointBudget ? FieldPalette.safetyVermilion : .accentColor)
                             .frame(maxWidth: 140)
                     }
                 }
@@ -222,11 +256,11 @@ public struct LiveCaptureView: View {
                             .background(.ultraThinMaterial, in: Capsule())
                             .overlay(
                                 Capsule().stroke(
-                                    (z == .optimal ? Color.green : (z == .tooClose ? Color.yellow : Color.orange)).opacity(0.6),
+                                    (z == .optimal ? FieldPalette.laserEmerald : (z == .tooClose ? Color.yellow : FieldPalette.safetyVermilion)).opacity(0.6),
                                     lineWidth: 1
                                 )
                             )
-                            .foregroundStyle(z == .optimal ? .green : (z == .tooClose ? .yellow : .orange))
+                            .foregroundStyle(z == .optimal ? FieldPalette.laserEmerald : (z == .tooClose ? .yellow : FieldPalette.safetyVermilion))
                     }
                 }
             } else if !isCompactWidth, captureManager.isCapturing, let dist = captureManager.centerTargetDepthMeters {
@@ -237,7 +271,7 @@ public struct LiveCaptureView: View {
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
                         .background(.ultraThinMaterial, in: Capsule())
-                        .foregroundStyle(z == .optimal ? .green : (z == .tooClose ? .yellow : .orange))
+                        .foregroundStyle(z == .optimal ? FieldPalette.laserEmerald : (z == .tooClose ? .yellow : FieldPalette.safetyVermilion))
                     Spacer()
                 }
             }
@@ -312,10 +346,79 @@ public struct LiveCaptureView: View {
 
     private var alertBanners: some View {
         VStack(spacing: 6) {
+            if let targetName = appendTargetScanName {
+                Label(
+                    "Stage 2 MEP Pass → Relocalizing into \(targetName) (\(captureManager.configuration.profile.shortTitle))",
+                    systemImage: "point.3.connected.trianglepath.dotted"
+                )
+                .font(.caption2.bold())
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(Color.cyan.opacity(0.9), in: Capsule())
+                .foregroundStyle(.black)
+            }
+
+            if let warning = captureManager.emptyCaptureWarning {
+                Label(warning, systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption2.bold())
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 7)
+                    .background(FieldPalette.safetyVermilion.opacity(0.92), in: RoundedRectangle(cornerRadius: 12))
+                    .foregroundStyle(.white)
+            }
+
+            if captureManager.sessionMode == .objectCapture {
+                if captureManager.objectCaptureBridge.isReconstructing {
+                    HStack(spacing: 8) {
+                        ProgressView(value: captureManager.objectCaptureBridge.reconstructionProgress)
+                            .frame(width: 90)
+                        Text("Reconstructing \(Int(captureManager.objectCaptureBridge.reconstructionProgress * 100))%")
+                            .font(.caption2.bold())
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(.ultraThinMaterial, in: Capsule())
+                } else if captureManager.isCapturing {
+                    Text(captureManager.objectCaptureBridge.feedbackMessage)
+                        .font(.caption2.bold())
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(.ultraThinMaterial, in: Capsule())
+                } else if let result = captureManager.lastObjectCaptureResult {
+                    VStack(spacing: 4) {
+                        Text(result.usdzURL != nil
+                            ? "Equipment USDZ ready (\(result.capturedImageCount) shots)"
+                            : "Over-capture saved (\(result.capturedImageCount) shots for Mac/Cloud)")
+                            .font(.caption2.bold())
+                        if let usdz = result.usdzURL {
+                            ShareLink(item: usdz) {
+                                Label("Share USDZ", systemImage: "square.and.arrow.up")
+                                    .font(.caption2.bold())
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.mini)
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
+                }
+            }
+
+            if let thermalMsg = captureManager.thermalBannerMessage {
+                let isCritical = captureManager.thermalState == .critical
+                Label(thermalMsg, systemImage: isCritical ? "thermometer.high" : "flame.fill")
+                    .font(.caption2.bold())
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background((isCritical ? Color.red : FieldPalette.safetyVermilion).opacity(0.92), in: Capsule())
+                    .foregroundStyle(.white)
+            }
+
             if captureManager.isLowLightWarningActive {
                 HStack(spacing: 8) {
                     Image(systemName: "sun.min.fill")
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(FieldPalette.safetyVermilion)
                     Text("Low lighting — add external lighting for RGB/photos. LiDAR continues, but color will be unstructured (unsuitable for textured mesh export).")
                         .font(.caption2.bold())
                         .multilineTextAlignment(.leading)
@@ -331,7 +434,7 @@ public struct LiveCaptureView: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
                 .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.orange.opacity(0.7), lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(FieldPalette.safetyVermilion.opacity(0.7), lineWidth: 1))
             }
 
             if captureManager.isVelocityWarningActive {
@@ -339,8 +442,8 @@ public struct LiveCaptureView: View {
                     .font(.caption.bold())
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
-                    .background(Color.orange.opacity(0.92), in: Capsule())
-                    .foregroundStyle(.black)
+                    .background(FieldPalette.safetyVermilion.opacity(0.92), in: Capsule())
+                    .foregroundStyle(.white)
             }
 
             if captureManager.isNearPointBudget, captureManager.isCapturing {
@@ -351,8 +454,8 @@ public struct LiveCaptureView: View {
                 .font(.caption.bold())
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
-                .background(Color.yellow.opacity(0.92), in: Capsule())
-                .foregroundStyle(.black)
+                .background(FieldPalette.safetyVermilion.opacity(0.92), in: Capsule())
+                .foregroundStyle(.white)
             }
         }
     }
@@ -360,13 +463,36 @@ public struct LiveCaptureView: View {
     private var bottomControls: some View {
         VStack(spacing: 10) {
             if !captureManager.isCapturing {
-                if captureManager.isRoomPlanSupported {
+                let availableModes: [CaptureSessionMode] = CaptureSessionMode.allCases.filter { mode in
+                    switch mode {
+                    case .lidarCloud: true
+                    case .roomPlanPass: captureManager.isRoomPlanSupported
+                    case .objectCapture: captureManager.isObjectCaptureSupported
+                    }
+                }
+                if availableModes.count > 1, appendTargetScanName == nil {
                     Picker("Capture Mode", selection: Binding(
                         get: { captureManager.sessionMode },
-                        set: { captureManager.sessionMode = $0 }
+                        set: { captureManager.selectSessionMode($0) }
                     )) {
-                        ForEach(CaptureSessionMode.allCases) { mode in
+                        ForEach(availableModes) { mode in
                             Text(mode.rawValue).tag(mode)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 4)
+                    .background(.ultraThinMaterial, in: Capsule())
+                    .frame(maxWidth: 420)
+                }
+
+                if captureManager.sessionMode == .objectCapture {
+                    Picker("Target", selection: Binding(
+                        get: { captureManager.objectCaptureTargetMode },
+                        set: { captureManager.objectCaptureTargetMode = $0 }
+                    )) {
+                        ForEach(ObjectCaptureTargetMode.allCases) { target in
+                            Text(target.rawValue).tag(target)
                         }
                     }
                     .pickerStyle(.segmented)
@@ -425,35 +551,69 @@ public struct LiveCaptureView: View {
                     .disabled(captureManager.isCapturingKeyframe)
                     .accessibilityLabel("Capture posed 12MP field photo")
 
-                    Button {
-                        captureManager.stopCapture { points in
-                            pendingPoints = points
-                            pendingQuality = captureManager.lastCaptureQuality
-                            scanName = captureManager.isLiDARSupported ? "Site Capture" : captureManager.demoPreset.rawValue
-                            jobsite.trade = captureManager.demoPreset == .mechanicalRoom ? .mechanical : .general
-                            showSaveSheet = true
+                    if captureManager.sessionMode == .objectCapture,
+                       captureManager.objectCaptureBridge.phase == .ready {
+                        Button {
+                            captureManager.objectCaptureBridge.beginDetecting()
+                        } label: {
+                            Label("Detect Object", systemImage: "viewfinder")
+                                .font(.headline)
+                                .padding(.horizontal, 18)
+                                .padding(.vertical, 16)
+                                .background(Color.accentColor, in: Capsule())
+                                .foregroundStyle(.white)
                         }
-                    } label: {
-                        Label("Finish", systemImage: "stop.circle.fill")
-                            .font(.headline)
-                            .padding(.horizontal, 22)
-                            .padding(.vertical, 16)
-                            .background(.red, in: Capsule())
-                            .foregroundStyle(.white)
+                    } else if captureManager.sessionMode == .objectCapture,
+                              captureManager.objectCaptureBridge.phase == .detecting {
+                        Button {
+                            captureManager.objectCaptureBridge.beginCapturing()
+                        } label: {
+                            Label("Start Capturing", systemImage: "camera.aperture")
+                                .font(.headline)
+                                .padding(.horizontal, 18)
+                                .padding(.vertical, 16)
+                                .background(Color.green, in: Capsule())
+                                .foregroundStyle(.black)
+                        }
+                    } else {
+                        Button {
+                            captureManager.stopCapture { points in
+                                guard !points.isEmpty else { return }
+                                pendingPoints = points
+                                pendingQuality = captureManager.lastCaptureQuality
+                                scanName = captureManager.sessionMode == .roomPlanPass
+                                    ? "RoomPlan Capture"
+                                    : (captureManager.isLiDARSupported ? "Site Capture" : captureManager.demoPreset.rawValue)
+                                jobsite.trade = captureManager.demoPreset == .mechanicalRoom ? .mechanical : .general
+                                showSaveSheet = true
+                            }
+                        } label: {
+                            Label("Finish", systemImage: "stop.circle.fill")
+                                .font(.headline)
+                                .padding(.horizontal, 22)
+                                .padding(.vertical, 16)
+                                .background(.red, in: Capsule())
+                                .foregroundStyle(.white)
+                        }
                     }
                 } else {
+                    let startTitle: String = switch captureManager.sessionMode {
+                    case .lidarCloud:
+                        captureManager.isLiDARSupported ? "Start LiDAR Scan" : "Start Simulated Scan"
+                    case .roomPlanPass:
+                        "Start RoomPlan Scan"
+                    case .objectCapture:
+                        "Start Object Capture"
+                    }
                     Button {
                         captureManager.startCapture()
                     } label: {
-                        Label(
-                            captureManager.isLiDARSupported ? "Start LiDAR Scan" : "Start Simulated Scan",
-                            systemImage: "record.circle.fill"
-                        )
-                        .font(.headline)
-                        .padding(.horizontal, 26)
-                        .padding(.vertical, 16)
-                        .background(Color.accentColor, in: Capsule())
-                        .foregroundStyle(.white)
+                        Label(startTitle, systemImage: "record.circle.fill")
+                            .font(.headline)
+                            .padding(.horizontal, 26)
+                            .padding(.vertical, 16)
+                            .background(Color.accentColor, in: Capsule())
+                            .foregroundStyle(.white)
                     }
                 }
             }
@@ -468,7 +628,7 @@ public struct LiveCaptureView: View {
                     Section {
                         Label("Capture auto-paused at the device's safe point budget to protect your scan.", systemImage: "checkmark.shield.fill")
                             .font(.caption)
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(FieldPalette.safetyVermilion)
                     }
                 }
 
@@ -479,7 +639,7 @@ public struct LiveCaptureView: View {
                     LabeledContent("RGB / Lighting") {
                         Text(pendingQuality.isTexturedMeshEligible ? "Optimal" : "Low-Light (No Mesh RGB)")
                             .font(.caption.bold())
-                            .foregroundStyle(pendingQuality.isTexturedMeshEligible ? .green : .orange)
+                            .foregroundStyle(pendingQuality.isTexturedMeshEligible ? FieldPalette.laserEmerald : FieldPalette.safetyVermilion)
                     }
                     LabeledContent("Orientation", value: pendingQuality.usedGravityAndHeading ? "True North (LoGeoRef20)" : "Gravity Only")
                     if pendingQuality.flyingPixelsRejectedCount > 0 {
@@ -510,7 +670,7 @@ public struct LiveCaptureView: View {
                         .lineLimit(2 ... 5)
                 }
             }
-            .navigationTitle("Save Field Capture")
+            .navigationTitle(appendTargetScanName != nil ? "Merge LiDAR MEP Pass" : "Save Field Capture")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -521,7 +681,7 @@ public struct LiveCaptureView: View {
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
+                    Button(appendTargetScanName != nil ? "Merge" : "Save") {
                         let payload = CapturedScanPayload(
                             name: scanName,
                             points: pendingPoints,
@@ -592,9 +752,6 @@ public struct LiveCaptureView: View {
                     Toggle("Dynamic Ray Carving & Loop Submaps", isOn: $captureManager.configuration.enableDynamicHygiene)
                     Toggle("Adaptive Flat-Wall Coarsening", isOn: $captureManager.configuration.enableAdaptiveWallCoarsening)
                     Toggle("Lock White Balance During Scan", isOn: $captureManager.configuration.lockWhiteBalanceDuringScan)
-                    if captureManager.isRoomPlanSupported {
-                        Toggle("RoomPlan Hybrid (Casework & Fixtures)", isOn: $captureManager.configuration.enableRoomPlanHybrid)
-                    }
                     Toggle("Live Mesh Coverage Overlay", isOn: $captureManager.configuration.enableSceneMeshOverlay)
                     Toggle("True North Heading (LoGeoRef20)", isOn: $captureManager.configuration.useGravityAndHeading)
                 }

@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		02829160FEEF8AB99F3F1D09 /* QAQCPressureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E37DF09F38C902F93BC769C9 /* QAQCPressureTests.swift */; };
+		0B1C0FE54155E8CF5C5A05CA /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92C28D6F397D9B99447E4220 /* AppTheme.swift */; };
 		1017B20453762BC32ABDE2D9 /* RealityGeometryIFC in Frameworks */ = {isa = PBXBuildFile; productRef = 201202868CDBFE15E91DF12F /* RealityGeometryIFC */; };
 		109C0A92B82676125E5F025C /* IFCStandardCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2F2697148C530BA8EBD998D /* IFCStandardCatalogTests.swift */; };
 		1213F09E2E0A1CA91F2C0D4E /* PhaseCMEPAndFieldCaptureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 458649CBA59D8F011B58059A /* PhaseCMEPAndFieldCaptureTests.swift */; };
@@ -18,8 +19,10 @@
 		2569FCFF03AE23F700658ED9 /* ScanBundleStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D018A39D0268E806D4AB54D7 /* ScanBundleStore.swift */; };
 		25D8EB7D52F80DCDA9154E0D /* BulkBIMElementInspectorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29BE14B04F2901DF58BBF390 /* BulkBIMElementInspectorSheet.swift */; };
 		298B03349F5B053CE4FA3840 /* PointCloudScannerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE2BCED9C1E45FF1EA10BC89 /* PointCloudScannerApp.swift */; };
+		2A0C978560162BBEEBB15E3C /* ViewCubeOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70A461379BB2192FECC56336 /* ViewCubeOverlayView.swift */; };
 		2BD54FED7878EB3DE9EB73B5 /* Shaders.metal in Sources */ = {isa = PBXBuildFile; fileRef = 2F5A65B2FD924B979AEF9360 /* Shaders.metal */; };
 		2BF6FD7A0ECCF8761BEA5BC4 /* BulkBIMFieldRowViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFEA108B2E3B08898D825927 /* BulkBIMFieldRowViews.swift */; };
+		2CA360EAFC623E22CC393052 /* ObjectCaptureBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3420002249B8D00831831F9 /* ObjectCaptureBridge.swift */; };
 		2DC2C1B84FA6EC7EFC7D7DE9 /* DocumentUndoController.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABC14A8419795D3E32792E0E /* DocumentUndoController.swift */; };
 		3120CCB03E2C8822EF563666 /* LiveCaptureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0204EBC65C1B2B90A67FDA9D /* LiveCaptureView.swift */; };
 		3769DC2D5FD4A5378760F424 /* SceneOverlayGeometryBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51FE7BAE9786BB16D698D624 /* SceneOverlayGeometryBuilder.swift */; };
@@ -32,20 +35,27 @@
 		4B620CE5B409D0A6C097A286 /* CoordinateSystemSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 359365555D1FFFC777607F13 /* CoordinateSystemSheet.swift */; };
 		58C08FAAB021EFF91CD3A40F /* RenderSceneSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 957AD46BBB0DB073D4B16FBD /* RenderSceneSnapshot.swift */; };
 		590F7728D60912FB9A2EC948 /* ScanLibraryViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F608481BAFF4CBCBCBC73E62 /* ScanLibraryViewModel.swift */; };
+		6453EBA215B2B60B93696292 /* OperationalStatusBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B76F4C4DEAF513A3E8DFAAFD /* OperationalStatusBarView.swift */; };
 		66C01828B6FB55D7CAAC0BF7 /* PointCloudRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67E79648FBE4CAAD1C8A0281 /* PointCloudRenderer.swift */; };
+		6EF25438B4433924551666B0 /* StandardizedFieldPickerRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 686BAB923DB43815F1B435D0 /* StandardizedFieldPickerRow.swift */; };
+		7082BE76FAD1CFEEBF920F50 /* PencilQuickPaletteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3732ACE5BEC71CBFEB9D2145 /* PencilQuickPaletteView.swift */; };
+		80616DB846F761C6D730FDBB /* ThermalPowerGovernor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6958452DB9E6D81EC277B514 /* ThermalPowerGovernor.swift */; };
 		87C79E1E2EFCE1FFAD16F56D /* ScanViewerView+DeliverTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A2BAA7D94B28F5B2014531B /* ScanViewerView+DeliverTab.swift */; };
 		88C1871001B90098D053F023 /* ScanViewerView+ModelTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77D5C3F08C84E471428D27D4 /* ScanViewerView+ModelTab.swift */; };
 		8C7A688FDE767F342203645F /* UploadQueueSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 816CB57DF95DD2647CF7B60D /* UploadQueueSheetView.swift */; };
 		8CC2482A852BC18AD22DF866 /* ViewerTabStates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B9619C7A574F1CB08D8ADE2 /* ViewerTabStates.swift */; };
 		8E3958303D07424CDC7E859C /* CaptureFrameFilters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BFD50E750AB125A40F90F7 /* CaptureFrameFilters.swift */; };
 		8E9F9E9FDC0EE16F0C6B5F06 /* IFCTemplateCatalogSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FBA80BF10AFC9577F0044D3 /* IFCTemplateCatalogSession.swift */; };
+		8EB40C9AC89AE76025654D59 /* MetalCapturePipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED2B27A51D5186A21BCCDDC3 /* MetalCapturePipeline.swift */; };
 		8F0F050390CFE965B5591D77 /* ScanningOperationsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D36C873259E2D2DDE4EA079E /* ScanningOperationsTests.swift */; };
 		8F86E894A241AB779D2F0B2B /* MetalPointCloudView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B7F318A7201611ED5A59A27 /* MetalPointCloudView.swift */; };
+		8FEFFCF0B0EFDD3A53DC9A91 /* SharedARCameraState.swift in Sources */ = {isa = PBXBuildFile; fileRef = F437DE128208B74D9FD44B87 /* SharedARCameraState.swift */; };
 		927C0FF57CAD61C94FFA132E /* ScanLibraryViewModel+DatumAndQA.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0EF3756EA3C45C240CCFD40 /* ScanLibraryViewModel+DatumAndQA.swift */; };
 		973DD62B1DD6FC26494B9290 /* ScanViewerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9BC6D79FB48D0E60627E3F6 /* ScanViewerView.swift */; };
 		97B55B3D01DA3ACF4E4715E0 /* PosedKeyframeGallerySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C879EC916B070F4FB9D6F7C1 /* PosedKeyframeGallerySheet.swift */; };
 		9B71D7750B1C435691E31D24 /* FieldHelpSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 897A37AFB6FEAB2F4B85E2C8 /* FieldHelpSheetView.swift */; };
 		9D839AC99ABAFCD8B12C9072 /* Phase2And3Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 512A7718394A985729AC91F8 /* Phase2And3Tests.swift */; };
+		9DFFCA4F5FC586D48BB40054 /* ScanOperationalStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BC93081D37F3A05135612EB /* ScanOperationalStatus.swift */; };
 		9E272724369F19C337A6DE92 /* BIMElementInspectorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1278DAB7734931F264145A26 /* BIMElementInspectorSheet.swift */; };
 		A0C64EFF58CD4755C5FCCA5B /* ScanDocumentSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = C90D31849D3168C14F2B8DA4 /* ScanDocumentSession.swift */; };
 		A57CE76EE695D75BFC6950B0 /* UnifiedBIMObjectListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEFD263138136E6B33AD7F2C /* UnifiedBIMObjectListView.swift */; };
@@ -59,10 +69,13 @@
 		C66D7AA9D2F22FC0AE172291 /* ActivityReportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CC599C6A04EFEAD80E7B99C /* ActivityReportSheet.swift */; };
 		CBAB76F926D30A07FD2301E0 /* ScanThumbnailRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F8215C5163F6997AF08D02E /* ScanThumbnailRenderer.swift */; };
 		CDF7AF05C7A7A58D1CACF60E /* ScanLibraryViewModel+BIMAuthoring.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61D3D9D3C8E41CA852447B07 /* ScanLibraryViewModel+BIMAuthoring.swift */; };
+		CF4DF41A3D7141A1F1E56AC3 /* CropBoxGripMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57661DF7BB296BE16FE9887D /* CropBoxGripMath.swift */; };
 		D5D373F34050CDCE61D8B4C5 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 5F3397D091BFA5997B6D2DA7 /* Assets.xcassets */; };
 		DAF8DD76404D039188120990 /* RootNavigationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD09C946C673F14CFAEB8384 /* RootNavigationView.swift */; };
 		DDC2B1AE2D093687FB3F559E /* RealityGeometryMedia in Frameworks */ = {isa = PBXBuildFile; productRef = E4043FF6FBDF072E5472898D /* RealityGeometryMedia */; };
+		E51704E29CD144CE152C74DD /* MetricKeyframeEncoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 940FBDEBFF94C3A2D1A52836 /* MetricKeyframeEncoder.swift */; };
 		E5A38C25B3A2CC8F01BEE333 /* PointClassification+SwiftUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DF4F95DEE9F268CC970448D /* PointClassification+SwiftUI.swift */; };
+		F2780B2320515896AB383E74 /* FieldCADErgonomicsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20D9DA7C356F7D53ECE57D8 /* FieldCADErgonomicsTests.swift */; };
 		FAC4625A711B1F44667E08F0 /* Phase5And6Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30E4383A58B691819D809A13 /* Phase5And6Tests.swift */; };
 /* End PBXBuildFile section */
 
@@ -90,6 +103,7 @@
 		347C9C73E7487A887D5FE0D2 /* PointCloudScanner.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = PointCloudScanner.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		355CA43F2BF9C7C592F80E66 /* IFCSchemaTemplateSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IFCSchemaTemplateSheet.swift; sourceTree = "<group>"; };
 		359365555D1FFFC777607F13 /* CoordinateSystemSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoordinateSystemSheet.swift; sourceTree = "<group>"; };
+		3732ACE5BEC71CBFEB9D2145 /* PencilQuickPaletteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PencilQuickPaletteView.swift; sourceTree = "<group>"; };
 		3CC599C6A04EFEAD80E7B99C /* ActivityReportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityReportSheet.swift; sourceTree = "<group>"; };
 		3FBA80BF10AFC9577F0044D3 /* IFCTemplateCatalogSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IFCTemplateCatalogSession.swift; sourceTree = "<group>"; };
 		42507615312873F4678257AE /* OrbitCameraController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbitCameraController.swift; sourceTree = "<group>"; };
@@ -97,13 +111,18 @@
 		512A7718394A985729AC91F8 /* Phase2And3Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Phase2And3Tests.swift; sourceTree = "<group>"; };
 		51FE7BAE9786BB16D698D624 /* SceneOverlayGeometryBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneOverlayGeometryBuilder.swift; sourceTree = "<group>"; };
 		5455BC7CE7AAB13048DC1FC3 /* ScanViewerView+VerifyTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ScanViewerView+VerifyTab.swift"; sourceTree = "<group>"; };
+		57661DF7BB296BE16FE9887D /* CropBoxGripMath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CropBoxGripMath.swift; sourceTree = "<group>"; };
 		5AE12084AF6EEC6E3B78812A /* ScanLibraryViewModel+Hygiene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ScanLibraryViewModel+Hygiene.swift"; sourceTree = "<group>"; };
+		5BC93081D37F3A05135612EB /* ScanOperationalStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanOperationalStatus.swift; sourceTree = "<group>"; };
 		5C81B178374AC1C0C7ACE955 /* PointCloudScannerTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = PointCloudScannerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5E2E89DE70AE26C2AAA6E7DC /* ScanUploadPipeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanUploadPipeline.swift; sourceTree = "<group>"; };
 		5F3397D091BFA5997B6D2DA7 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		61D3D9D3C8E41CA852447B07 /* ScanLibraryViewModel+BIMAuthoring.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ScanLibraryViewModel+BIMAuthoring.swift"; sourceTree = "<group>"; };
 		67E79648FBE4CAAD1C8A0281 /* PointCloudRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PointCloudRenderer.swift; sourceTree = "<group>"; };
+		686BAB923DB43815F1B435D0 /* StandardizedFieldPickerRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StandardizedFieldPickerRow.swift; sourceTree = "<group>"; };
+		6958452DB9E6D81EC277B514 /* ThermalPowerGovernor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThermalPowerGovernor.swift; sourceTree = "<group>"; };
 		6B45F065974F9EAC26165944 /* KernelExports.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KernelExports.swift; sourceTree = "<group>"; };
+		70A461379BB2192FECC56336 /* ViewCubeOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewCubeOverlayView.swift; sourceTree = "<group>"; };
 		75BFD50E750AB125A40F90F7 /* CaptureFrameFilters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureFrameFilters.swift; sourceTree = "<group>"; };
 		77D5C3F08C84E471428D27D4 /* ScanViewerView+ModelTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ScanViewerView+ModelTab.swift"; sourceTree = "<group>"; };
 		79E9161BB60C6C3263C089E3 /* RoomPlanHybridBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomPlanHybridBridge.swift; sourceTree = "<group>"; };
@@ -113,13 +132,18 @@
 		82617CC07A53090E80DD8AF1 /* IFCStandardCatalogBrowserSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IFCStandardCatalogBrowserSheet.swift; sourceTree = "<group>"; };
 		843355E99D081BED7FC85EE9 /* BIMFilterAndCurationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BIMFilterAndCurationTests.swift; sourceTree = "<group>"; };
 		897A37AFB6FEAB2F4B85E2C8 /* FieldHelpSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldHelpSheetView.swift; sourceTree = "<group>"; };
+		92C28D6F397D9B99447E4220 /* AppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTheme.swift; sourceTree = "<group>"; };
+		940FBDEBFF94C3A2D1A52836 /* MetricKeyframeEncoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetricKeyframeEncoder.swift; sourceTree = "<group>"; };
 		957AD46BBB0DB073D4B16FBD /* RenderSceneSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RenderSceneSnapshot.swift; sourceTree = "<group>"; };
 		9B7F318A7201611ED5A59A27 /* MetalPointCloudView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalPointCloudView.swift; sourceTree = "<group>"; };
 		9EC7052E0E0F2BDEB1AA965D /* RealityGeometryKernel */ = {isa = PBXFileReference; lastKnownFileType = folder; name = RealityGeometryKernel; path = ../RealityGeometryKernel; sourceTree = SOURCE_ROOT; };
 		A0EF3756EA3C45C240CCFD40 /* ScanLibraryViewModel+DatumAndQA.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ScanLibraryViewModel+DatumAndQA.swift"; sourceTree = "<group>"; };
+		A20D9DA7C356F7D53ECE57D8 /* FieldCADErgonomicsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldCADErgonomicsTests.swift; sourceTree = "<group>"; };
+		A3420002249B8D00831831F9 /* ObjectCaptureBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObjectCaptureBridge.swift; sourceTree = "<group>"; };
 		ABC14A8419795D3E32792E0E /* DocumentUndoController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentUndoController.swift; sourceTree = "<group>"; };
 		AD09C946C673F14CFAEB8384 /* RootNavigationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootNavigationView.swift; sourceTree = "<group>"; };
 		AE2BCED9C1E45FF1EA10BC89 /* PointCloudScannerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PointCloudScannerApp.swift; sourceTree = "<group>"; };
+		B76F4C4DEAF513A3E8DFAAFD /* OperationalStatusBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OperationalStatusBarView.swift; sourceTree = "<group>"; };
 		C879EC916B070F4FB9D6F7C1 /* PosedKeyframeGallerySheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PosedKeyframeGallerySheet.swift; sourceTree = "<group>"; };
 		C90D31849D3168C14F2B8DA4 /* ScanDocumentSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanDocumentSession.swift; sourceTree = "<group>"; };
 		CFEA108B2E3B08898D825927 /* BulkBIMFieldRowViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BulkBIMFieldRowViews.swift; sourceTree = "<group>"; };
@@ -131,7 +155,9 @@
 		E37DF09F38C902F93BC769C9 /* QAQCPressureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QAQCPressureTests.swift; sourceTree = "<group>"; };
 		E868F50F766DC7DD9B258DA3 /* LiDARCaptureManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiDARCaptureManager.swift; sourceTree = "<group>"; };
 		E9BC6D79FB48D0E60627E3F6 /* ScanViewerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanViewerView.swift; sourceTree = "<group>"; };
+		ED2B27A51D5186A21BCCDDC3 /* MetalCapturePipeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalCapturePipeline.swift; sourceTree = "<group>"; };
 		F2AAD7B62CADF21732310E64 /* ScanViewerView+RenderSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ScanViewerView+RenderSnapshot.swift"; sourceTree = "<group>"; };
+		F437DE128208B74D9FD44B87 /* SharedARCameraState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedARCameraState.swift; sourceTree = "<group>"; };
 		F608481BAFF4CBCBCBC73E62 /* ScanLibraryViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanLibraryViewModel.swift; sourceTree = "<group>"; };
 		FEFD263138136E6B33AD7F2C /* UnifiedBIMObjectListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnifiedBIMObjectListView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -190,7 +216,11 @@
 				25F6CE891E1FE882CA509149 /* ARCameraBackgroundView.swift */,
 				75BFD50E750AB125A40F90F7 /* CaptureFrameFilters.swift */,
 				E868F50F766DC7DD9B258DA3 /* LiDARCaptureManager.swift */,
+				ED2B27A51D5186A21BCCDDC3 /* MetalCapturePipeline.swift */,
+				940FBDEBFF94C3A2D1A52836 /* MetricKeyframeEncoder.swift */,
+				A3420002249B8D00831831F9 /* ObjectCaptureBridge.swift */,
 				79E9161BB60C6C3263C089E3 /* RoomPlanHybridBridge.swift */,
+				6958452DB9E6D81EC277B514 /* ThermalPowerGovernor.swift */,
 			);
 			path = Capture;
 			sourceTree = "<group>";
@@ -211,6 +241,7 @@
 				C5D88A5B7478ACA4BB817F42 /* Export */,
 				27B7D2009E9707964AD76BB0 /* Help */,
 				D35A70A8D8EA725EC54E93F3 /* Library */,
+				B65773584DBEC17D65813A3D /* Theme */,
 				EA6E852C5A1CFEFDE515C628 /* Viewer */,
 			);
 			path = UI;
@@ -265,15 +296,25 @@
 			path = Sources;
 			sourceTree = "<group>";
 		};
+		B65773584DBEC17D65813A3D /* Theme */ = {
+			isa = PBXGroup;
+			children = (
+				92C28D6F397D9B99447E4220 /* AppTheme.swift */,
+			);
+			path = Theme;
+			sourceTree = "<group>";
+		};
 		C030631B28084C8BA7B00CFE /* Rendering */ = {
 			isa = PBXGroup;
 			children = (
+				57661DF7BB296BE16FE9887D /* CropBoxGripMath.swift */,
 				9B7F318A7201611ED5A59A27 /* MetalPointCloudView.swift */,
 				42507615312873F4678257AE /* OrbitCameraController.swift */,
 				67E79648FBE4CAAD1C8A0281 /* PointCloudRenderer.swift */,
 				957AD46BBB0DB073D4B16FBD /* RenderSceneSnapshot.swift */,
 				51FE7BAE9786BB16D698D624 /* SceneOverlayGeometryBuilder.swift */,
 				2F5A65B2FD924B979AEF9360 /* Shaders.metal */,
+				F437DE128208B74D9FD44B87 /* SharedARCameraState.swift */,
 			);
 			path = Rendering;
 			sourceTree = "<group>";
@@ -306,6 +347,7 @@
 				61D3D9D3C8E41CA852447B07 /* ScanLibraryViewModel+BIMAuthoring.swift */,
 				A0EF3756EA3C45C240CCFD40 /* ScanLibraryViewModel+DatumAndQA.swift */,
 				5AE12084AF6EEC6E3B78812A /* ScanLibraryViewModel+Hygiene.swift */,
+				5BC93081D37F3A05135612EB /* ScanOperationalStatus.swift */,
 			);
 			path = Library;
 			sourceTree = "<group>";
@@ -314,6 +356,7 @@
 			isa = PBXGroup;
 			children = (
 				843355E99D081BED7FC85EE9 /* BIMFilterAndCurationTests.swift */,
+				A20D9DA7C356F7D53ECE57D8 /* FieldCADErgonomicsTests.swift */,
 				D2F2697148C530BA8EBD998D /* IFCStandardCatalogTests.swift */,
 				512A7718394A985729AC91F8 /* Phase2And3Tests.swift */,
 				30E4383A58B691819D809A13 /* Phase5And6Tests.swift */,
@@ -332,6 +375,8 @@
 				29BE14B04F2901DF58BBF390 /* BulkBIMElementInspectorSheet.swift */,
 				CFEA108B2E3B08898D825927 /* BulkBIMFieldRowViews.swift */,
 				359365555D1FFFC777607F13 /* CoordinateSystemSheet.swift */,
+				B76F4C4DEAF513A3E8DFAAFD /* OperationalStatusBarView.swift */,
+				3732ACE5BEC71CBFEB9D2145 /* PencilQuickPaletteView.swift */,
 				2DF4F95DEE9F268CC970448D /* PointClassification+SwiftUI.swift */,
 				C879EC916B070F4FB9D6F7C1 /* PosedKeyframeGallerySheet.swift */,
 				E9BC6D79FB48D0E60627E3F6 /* ScanViewerView.swift */,
@@ -341,7 +386,9 @@
 				77D5C3F08C84E471428D27D4 /* ScanViewerView+ModelTab.swift */,
 				F2AAD7B62CADF21732310E64 /* ScanViewerView+RenderSnapshot.swift */,
 				5455BC7CE7AAB13048DC1FC3 /* ScanViewerView+VerifyTab.swift */,
+				686BAB923DB43815F1B435D0 /* StandardizedFieldPickerRow.swift */,
 				FEFD263138136E6B33AD7F2C /* UnifiedBIMObjectListView.swift */,
+				70A461379BB2192FECC56336 /* ViewCubeOverlayView.swift */,
 				1B9619C7A574F1CB08D8ADE2 /* ViewerTabStates.swift */,
 			);
 			path = Viewer;
@@ -458,11 +505,13 @@
 			files = (
 				208A70860C451D54898A4D25 /* ARCameraBackgroundView.swift in Sources */,
 				C66D7AA9D2F22FC0AE172291 /* ActivityReportSheet.swift in Sources */,
+				0B1C0FE54155E8CF5C5A05CA /* AppTheme.swift in Sources */,
 				9E272724369F19C337A6DE92 /* BIMElementInspectorSheet.swift in Sources */,
 				25D8EB7D52F80DCDA9154E0D /* BulkBIMElementInspectorSheet.swift in Sources */,
 				2BF6FD7A0ECCF8761BEA5BC4 /* BulkBIMFieldRowViews.swift in Sources */,
 				8E3958303D07424CDC7E859C /* CaptureFrameFilters.swift in Sources */,
 				4B620CE5B409D0A6C097A286 /* CoordinateSystemSheet.swift in Sources */,
+				CF4DF41A3D7141A1F1E56AC3 /* CropBoxGripMath.swift in Sources */,
 				2DC2C1B84FA6EC7EFC7D7DE9 /* DocumentUndoController.swift in Sources */,
 				9B71D7750B1C435691E31D24 /* FieldHelpSheetView.swift in Sources */,
 				BF65378A1C6303C24E06EA67 /* IFCSchemaTemplateSheet.swift in Sources */,
@@ -471,8 +520,13 @@
 				B766B21440C4D3F83F2E1DD2 /* KernelExports.swift in Sources */,
 				49215A49C02A595D2C1FEE10 /* LiDARCaptureManager.swift in Sources */,
 				3120CCB03E2C8822EF563666 /* LiveCaptureView.swift in Sources */,
+				8EB40C9AC89AE76025654D59 /* MetalCapturePipeline.swift in Sources */,
 				8F86E894A241AB779D2F0B2B /* MetalPointCloudView.swift in Sources */,
+				E51704E29CD144CE152C74DD /* MetricKeyframeEncoder.swift in Sources */,
+				2CA360EAFC623E22CC393052 /* ObjectCaptureBridge.swift in Sources */,
+				6453EBA215B2B60B93696292 /* OperationalStatusBarView.swift in Sources */,
 				AF06AF6D909C8E7CFABB119C /* OrbitCameraController.swift in Sources */,
+				7082BE76FAD1CFEEBF920F50 /* PencilQuickPaletteView.swift in Sources */,
 				E5A38C25B3A2CC8F01BEE333 /* PointClassification+SwiftUI.swift in Sources */,
 				66C01828B6FB55D7CAAC0BF7 /* PointCloudRenderer.swift in Sources */,
 				298B03349F5B053CE4FA3840 /* PointCloudScannerApp.swift in Sources */,
@@ -486,6 +540,7 @@
 				927C0FF57CAD61C94FFA132E /* ScanLibraryViewModel+DatumAndQA.swift in Sources */,
 				46A5F1B7D25F85BFBA365FA6 /* ScanLibraryViewModel+Hygiene.swift in Sources */,
 				590F7728D60912FB9A2EC948 /* ScanLibraryViewModel.swift in Sources */,
+				9DFFCA4F5FC586D48BB40054 /* ScanOperationalStatus.swift in Sources */,
 				CBAB76F926D30A07FD2301E0 /* ScanThumbnailRenderer.swift in Sources */,
 				B8DFFA4239ED6EAB0447476B /* ScanUploadPipeline.swift in Sources */,
 				A91DE189E09FC911ABCF153D /* ScanViewerView+DatumTab.swift in Sources */,
@@ -497,8 +552,12 @@
 				973DD62B1DD6FC26494B9290 /* ScanViewerView.swift in Sources */,
 				3769DC2D5FD4A5378760F424 /* SceneOverlayGeometryBuilder.swift in Sources */,
 				2BD54FED7878EB3DE9EB73B5 /* Shaders.metal in Sources */,
+				8FEFFCF0B0EFDD3A53DC9A91 /* SharedARCameraState.swift in Sources */,
+				6EF25438B4433924551666B0 /* StandardizedFieldPickerRow.swift in Sources */,
+				80616DB846F761C6D730FDBB /* ThermalPowerGovernor.swift in Sources */,
 				A57CE76EE695D75BFC6950B0 /* UnifiedBIMObjectListView.swift in Sources */,
 				8C7A688FDE767F342203645F /* UploadQueueSheetView.swift in Sources */,
+				2A0C978560162BBEEBB15E3C /* ViewCubeOverlayView.swift in Sources */,
 				8CC2482A852BC18AD22DF866 /* ViewerTabStates.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -508,6 +567,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				2164F550F7AFA43FBC022F8B /* BIMFilterAndCurationTests.swift in Sources */,
+				F2780B2320515896AB383E74 /* FieldCADErgonomicsTests.swift in Sources */,
 				109C0A92B82676125E5F025C /* IFCStandardCatalogTests.swift in Sources */,
 				9D839AC99ABAFCD8B12C9072 /* Phase2And3Tests.swift in Sources */,
 				FAC4625A711B1F44667E08F0 /* Phase5And6Tests.swift in Sources */,

@@ -124,7 +124,7 @@
         "assets/ipad-pro-11-m5/verify_preview.png",
         "assets/iphone-18-pro/hygiene.png"
       ],
-      "interactiveCount": 6,
+      "interactiveCount": 10,
       "informativeCount": 5
     },
     {
@@ -499,7 +499,7 @@
       "tab": "library",
       "kind": "informative",
       "name": "Capture Source Badges",
-      "detail": "`LiDAR` / `DEMO` / `AEC` · Identifies whether capture came from physical LiDAR sensor, 3rd-party import, or synthetic QA preset. · Green `LiDAR` = physical sensor capture; Blue `DEMO` = synthetic QA fixture."
+      "detail": "`Envelope` / `Envelope + MEP` / `LiDAR` / `Imported` / `DEMO` · Identifies the scan's capture pipeline stage plus a green checkmark when `WKT2` CRS is aligned. · Purple `Envelope` = Stage 1 RoomPlan shell; Teal `Envelope + MEP` = merged with Stage 2 LiDAR MEP; Green `LiDAR` = direct sensor capture; Blue `DEMO` = synthetic QA fixture."
     },
     {
       "id": "scan-library:informative:12",
@@ -522,8 +522,8 @@
       "pageId": "live-capture",
       "tab": "capture",
       "kind": "interactive",
-      "name": "Capture Mode (`LiDAR Cloud` / `RoomPlan Pass`)",
-      "detail": "Segmented Picker · LiDAR + RoomPlan Pro · `LiDAR Cloud` (default) runs pure 60 Hz `ARWorldTrackingConfiguration` (`sceneDepth` + `smoothedSceneDepth` + `.meshWithClassification`). `RoomPlan Pass` runs a dedicated `RoomCaptureSession` (`RoomPlanHybridBridge`) that captures Apple Neural walls, doors, windows, and casework without interfering with LiDAR depth streaming. · Saves dense LiDAR voxels (or synthesized RoomPlan surface points + `RoomPlanPriorObject`s) into `.pcscan`."
+      "name": "Capture Mode (`LiDAR Cloud` / `RoomPlan Pass` / `Object Capture`)",
+      "detail": "Segmented Picker · LiDAR + RoomPlan / RealityKit Pro · `RoomPlan Pass` (Stage 1 Envelope) runs live `RoomCaptureView` + `RoomBuilder`, snapshots `ARWorldMap`, and auto-authors IFC4 walls, floors, doors, windows, and casework immediately on save. `LiDAR Cloud` (Stage 2 MEP or standalone) runs zero-copy `CVMetalTextureCache` + GPU `unprojectLiDARDepth` compute with `planeDetection = []` and can relocalize directly onto a RoomPlan `ARWorldMap` (`Add LiDAR MEP`). `Object Capture` runs `ObjectCaptureSession` + `PhotogrammetrySession` (`ObjectCaptureBridge`) sharing a writable `checkpointDirectory` for equipment skids/valves. · Produces either a unified `Envelope + LiDAR MEP` `.pcscan` bundle ready for IFC4/Revit/Forma, or standalone USDZ/checkpoint captures."
     },
     {
       "id": "live-capture:interactive:1",
@@ -539,7 +539,7 @@
       "tab": "capture",
       "kind": "interactive",
       "name": "Finish & Save",
-      "detail": "Action Button · All · Finalizes `raw_points.bin`, `edited_points.bin`, `mesh.bin`, `keyframes/`, `worldmap.arworldmap`, and optional auto-stitch. · Returns to Library and opens the new `.pcscan` bundle."
+      "detail": "Action Button · All · Finalizes `raw_points.bin`, `edited_points.bin`, `mesh.bin`, `keyframes/` (Metric HEIC with embedded depth + gravity), `worldmap.arworldmap`, and optional auto-stitch off `@MainActor`. · Returns to Library and opens the new `.pcscan` bundle."
     },
     {
       "id": "live-capture:interactive:3",
@@ -571,7 +571,7 @@
       "tab": "capture",
       "kind": "interactive",
       "name": "Capture Keyframe (Camera)",
-      "detail": "HUD Button · LiDAR Pro · Manually snaps an additional upright EXIF posed `2016×1512` keyframe at the current AR pose. · Used for UV texture baking, Vision neural priors, and occlusion-aware PoC QA."
+      "detail": "HUD Button · LiDAR Pro · Snaps a single-pass Metric HEIC keyframe embedding `AVDepthData` (`kCGImageAuxiliaryDataTypeDepth`) and camera-space gravity vector metadata (`.jpg` fallback if needed). · Reusable in `PhotogrammetrySession`, ReCap Photo, GPU `MeshTextureBaker`, ANE `VisionPriorAnalyzer`, and occlusion-aware PoC QA."
     },
     {
       "id": "live-capture:informative:7",
@@ -603,7 +603,7 @@
       "tab": "capture",
       "kind": "informative",
       "name": "Thermal & Motion Gate Status",
-      "detail": "Badge / Banner · Alerts if walking too fast (velocity gate) or if device enters `.serious`/`.critical` thermal throttling. · Automatically relaxes depth stride under thermal load to prevent crash."
+      "detail": "Badge / Banner · Alerts if walking too fast (velocity gate) or via `ThermalPowerGovernor` across Low Power / `.fair` (30 FPS, drop mesh classification, torch ≤ 65%) / `.serious` (20 FPS, depth-only, torch ≤ 35%) / `.critical` (auto-pause + emergency voxel snapshot). · Proactively prevents iOS throttling crashes and protects long field walks."
     },
     {
       "id": "live-capture:informative:11",
@@ -634,11 +634,43 @@
       "pageId": "viewer-hud",
       "tab": "viewer",
       "kind": "interactive",
-      "name": "Fit to Screen (Magnifying Glass / `⌘F`)",
-      "detail": "HUD Button / Shortcut · All · Smoothly resets orbit camera bounds to frame the entire active point cloud. · Non-destructive viewport reset."
+      "name": "Fit to Screen (Magnifying Glass / `⌘F` / `H`)",
+      "detail": "HUD Button / Shortcut · All · Smoothly resets orbit camera bounds to frame the entire active point cloud in isometric perspective. · Non-destructive viewport reset."
     },
     {
       "id": "viewer-hud:interactive:3",
+      "pageId": "viewer-hud",
+      "tab": "viewer",
+      "kind": "interactive",
+      "name": "3D Rotating ViewCube, True North Compass & Ortho Toggle (`ViewCubeOverlayView`)",
+      "detail": "Floating Canvas HUD · All · iPad: Interactive `86 pt` OGC WKT2 `N/E/S/W` compass ring + live rotating 3D cube (tap `TOP/BOT/FRT/BCK/LFT/RGT` to snap to true orthographic view, drag to orbit) + Home + `ORTHO`/`PERSP` pill. iPhone: Ultra-compact `44 pt` mini-cube menu + Home pill. · Speeds plan/elevation QA while preserving phone viewport real estate."
+    },
+    {
+      "id": "viewer-hud:interactive:4",
+      "pageId": "viewer-hud",
+      "tab": "viewer",
+      "kind": "interactive",
+      "name": "HPS Dark / Daylight / Auto Theme Toggle (`AppAppearanceTheme`)",
+      "detail": "Toolbar Button · Library & Viewer · Cycles between `HPS Dark` (`~2100K` Sodium Amber `#F59E0B` on Deep Obsidian Slate `#0D0F14` default), `Daylight` (sunlit high-contrast drafting blueprint mode with darker grid lines), and `Auto`. · Optimizes legibility in dark mechanical rooms and bright outdoor jobsites."
+    },
+    {
+      "id": "viewer-hud:interactive:5",
+      "pageId": "viewer-hud",
+      "tab": "viewer",
+      "kind": "interactive",
+      "name": "Apple Pencil Pro Precision Mode, Hover Reticle & Quick Palette (`PencilQuickPaletteView`)",
+      "detail": "Hardware Stack · iPad / Pencil Pro · In CAD Precision Mode, Finger = Orbit/Pan and Apple Pencil = Precision 3D Pick/Measure/Crop. Hover shows a live cyan snap reticle + `(X, Y, Z · AFF)` readout. Pencil Pro Squeeze opens the floating Quick Palette; Double-Tap toggles the Quick 3D Ruler. · Prevents accidental orbits when picking points or dragging crop handles on site."
+    },
+    {
+      "id": "viewer-hud:interactive:6",
+      "pageId": "viewer-hud",
+      "tab": "viewer",
+      "kind": "interactive",
+      "name": "Trackpad / Mouse & Magic Keyboard Controls",
+      "detail": "Indirect Pointer / Keyboard · iPadOS · Right-click any IFC element for a native context menu (Edit IFC, Focus, Flip Normal, Detect Openings, Remove). `Option+Drag`/`Option+Scroll` pans, `Shift+Scroll` orbits. Shortcuts: `⌘1`–`⌘5` tabs, `H` Home, `O` Ortho/Persp, `Space` Quick Ruler, `1/2/3/7` standard views, `Esc` cancel, `Delete` remove selected IFC (disabled while modal sheets are open). · Desktop-grade CAD speed on Magic Keyboard & mouse setups."
+    },
+    {
+      "id": "viewer-hud:interactive:7",
       "pageId": "viewer-hud",
       "tab": "viewer",
       "kind": "interactive",
@@ -646,15 +678,15 @@
       "detail": "Toolbar Button · iPad / Regular Width · Shows or hides the right-hand workflow Inspector panel for full-screen 3D inspection. · Maximizes canvas area on iPad Pro & iPad mini."
     },
     {
-      "id": "viewer-hud:interactive:4",
+      "id": "viewer-hud:interactive:8",
       "pageId": "viewer-hud",
       "tab": "viewer",
       "kind": "interactive",
-      "name": "Workflow Tab Bar (`⌘1`–`⌘5`)",
-      "detail": "Segmented Tab Bar · All · Switches linearly across `Hygiene` → `Datum` → `Model` → `Verify` → `Deliver`. · Context-aware landing: opens `Hygiene` for raw scans (`0` IFC elements) and `Verify` for authored scans (`≥ 1` element)."
+      "name": "Workflow Tab Bar (`⌘1`–`⌘5`) & Operational Status Strip",
+      "detail": "Status Tab Bar + Ribbon · All · Replaces plain tabs with `WorkflowTabBarView` (`Hygiene` → `Datum` → `Model` → `Verify` → `Deliver`) displaying live health dots/spinners (green = ready, amber = needs action, spinning = background job) plus `OperationalStatusStripView` showing capture stage (`Envelope`, `Envelope + MEP`, `LiDAR`, `DEMO`), `X/Y BIM Ready`, and a 1-tap Next Action pill (`Add LiDAR MEP`, `Classify IFC`, `Infill N`, `Align Datum`, `Deliver`). · Communicates end-to-end operational readiness and launches Stage 2 relocalized MEP capture in one tap."
     },
     {
-      "id": "viewer-hud:interactive:5",
+      "id": "viewer-hud:interactive:9",
       "pageId": "viewer-hud",
       "tab": "viewer",
       "kind": "interactive",
@@ -662,7 +694,7 @@
       "detail": "Canvas Gesture · All · In `Select / Edit`, taps select an IFC element; in `Create New`, taps place 3/5/7-pt planar seeds; in `Datum`, taps pick survey control points. · Highlights core (cyan) / fringe (magenta) points in Metal `flagsBuffer`."
     },
     {
-      "id": "viewer-hud:informative:6",
+      "id": "viewer-hud:informative:10",
       "pageId": "viewer-hud",
       "tab": "viewer",
       "kind": "informative",
@@ -670,7 +702,7 @@
       "detail": "`N pts · W × D × H` · Live count of displayed points and 3D bounding dimensions in active units. · Reflects active crop/cleanup edits."
     },
     {
-      "id": "viewer-hud:informative:7",
+      "id": "viewer-hud:informative:11",
       "pageId": "viewer-hud",
       "tab": "viewer",
       "kind": "informative",
@@ -678,7 +710,7 @@
       "detail": "`ENGCRS · Aligned` / `EPSG:XXXX` · Active OGC WKT2 Coordinate Reference System badge. · Green = WKT2 valid & aligned; Amber = local unaligned origin."
     },
     {
-      "id": "viewer-hud:informative:8",
+      "id": "viewer-hud:informative:12",
       "pageId": "viewer-hud",
       "tab": "viewer",
       "kind": "informative",
@@ -686,7 +718,7 @@
       "detail": "Camera icon + `N` · Number of posed `2016×1512` field photos attached to this scan (tap to open gallery). · Required for UV texture baking, Vision priors, and occlusion-aware PoC QA."
     },
     {
-      "id": "viewer-hud:informative:9",
+      "id": "viewer-hud:informative:13",
       "pageId": "viewer-hud",
       "tab": "viewer",
       "kind": "informative",
@@ -694,7 +726,7 @@
       "detail": "Yellow floating pills · Projected screen-space distance labels (`ft/in` or `m`) pinned to 3D measurement midpoints. · Updates live as you orbit/zoom."
     },
     {
-      "id": "viewer-hud:informative:10",
+      "id": "viewer-hud:informative:14",
       "pageId": "viewer-hud",
       "tab": "viewer",
       "kind": "informative",
@@ -762,8 +794,8 @@
       "pageId": "tab-hygiene",
       "tab": "hygiene",
       "kind": "interactive",
-      "name": "3D Crop Box Sliders",
-      "detail": "Range Sliders · All · Interactive X/Y/Z min/max bounds rendered live as a 3D wireframe box in Metal. · Clips points outside the box on Apply Edits."
+      "name": "3D Crop Box Sliders & Direct 3D Handles (`CropBoxGripMath`)",
+      "detail": "Range Sliders + 3D Grips · All · Interactive X/Y/Z min/max bounds rendered live as a 3D wireframe box with 6 color-coded draggable face handles (`±X` Vermilion, `±Y` Emerald, `±Z` Cyan) in Metal. Drag any handle directly on the canvas with a finger, trackpad, or Apple Pencil Pro (glowing Sodium Amber while hovered/active), or fine-tune using the numeric sliders. · Clips points outside the box on Apply Edits."
     },
     {
       "id": "tab-hygiene:interactive:8",

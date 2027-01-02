@@ -103,10 +103,10 @@ struct VerifyTabInspectorView: View {
                 Spacer()
                 Label("\(summary.apsReady) Ready", systemImage: "checkmark.seal.fill")
                     .font(.caption2.bold())
-                    .foregroundStyle(.green)
+                    .foregroundStyle(FieldPalette.laserEmerald)
                 Label("\(summary.needsInfill) Infill", systemImage: "exclamationmark.circle.fill")
                     .font(.caption2.bold())
-                    .foregroundStyle(summary.needsInfill > 0 ? .orange : .secondary)
+                    .foregroundStyle(summary.needsInfill > 0 ? FieldPalette.safetyVermilion : .secondary)
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 7)
@@ -282,8 +282,8 @@ struct VerifyTabInspectorView: View {
                     .foregroundStyle(.tint)
 
                 qaMetricRow(label: "Classified IFC Objects", value: "\(summary.total)")
-                qaMetricRow(label: "APS / BIM Data Ready", value: "\(summary.apsReady)", accent: .green)
-                qaMetricRow(label: "Needs Office Infill", value: "\(summary.needsInfill)", accent: summary.needsInfill > 0 ? .orange : .secondary)
+                qaMetricRow(label: "APS / BIM Data Ready", value: "\(summary.apsReady)", accent: FieldPalette.laserEmerald)
+                qaMetricRow(label: "Needs Office Infill", value: "\(summary.needsInfill)", accent: summary.needsInfill > 0 ? FieldPalette.safetyVermilion : .secondary)
                 Divider()
                 qaMetricRow(label: "Planar / Architectural Groups", value: "\(bim.activeGroups.count)")
                 qaMetricRow(label: "Hosted Doors & Windows", value: "\(bim.activeOpenings.count)")
@@ -334,49 +334,60 @@ struct VerifyTabInspectorView: View {
 
                     Button {
                         let tolMeters = state.customQAToleranceMM.map { $0 / 1000.0 }
-                        if let report = datum.runScanToBIMDeviationQA(customToleranceMeters: tolMeters) {
-                            let url = FileManager.default.temporaryDirectory
-                                .appendingPathComponent("LOA_Report_\(document.id.uuidString.prefix(8)).csv")
-                            try? Data(report.toCSV().utf8).write(to: url, options: .atomic)
-                            state.exportedLOACSVURL = url
-                            state.pointDeviations = DeviationLOAEngine.computePointDeviationBytes(
-                                scanPoints: hygiene.activePoints,
-                                reference: ref
-                            )
-                            onPresentReport(ActivityReport(
-                                title: "USIBD LOA & PoC QA Report",
-                                subtitle: "Exact point-to-triangle evaluation vs. \(report.referenceFilename)",
-                                icon: "chart.bar.xaxis",
-                                outcome: report.outOfToleranceCount == 0 && report.missingCount == 0 ? .completed : .attention,
-                                metrics: [
-                                    ActivityReportMetric(label: "Overall LOA", value: report.overallLOA.rawValue),
-                                    ActivityReportMetric(label: "RMS / P95", value: String(format: "%.1f / %.1f mm", report.globalRMSMeters * 1000.0, report.globalP95AbsMeters * 1000.0)),
-                                    ActivityReportMetric(label: "Coverage (PoC)", value: String(format: "%.0f%%", report.overallCoveragePercentage * 100.0)),
-                                    ActivityReportMetric(label: "Elements", value: "\(report.verifiedCount)V · \(report.outOfToleranceCount)O · \(report.occludedCount)Occ · \(report.missingCount)M"),
-                                ],
-                                details: [
-                                    "Analyzed \(report.totalScanPointsAnalyzed.formatted()) scan points (\(report.totalMatchedPoints.formatted()) matched) in \(String(format: "%.2f s", report.elapsedSeconds)).",
-                                    "Verified: \(report.verifiedCount) · Out-of-Tolerance: \(report.outOfToleranceCount) · Occluded (Unseen): \(report.occludedCount) · Missing: \(report.missingCount).",
-                                    "Saved qa_report.json, generated CSV report, and prepared 3D Deviation Heatmap.",
-                                ],
-                                nextStep: "Tap Show Deviation Heatmap to inspect green/yellow/amber/red errors in 3D, or share the LOA CSV."
-                            ))
+                        Task {
+                            if let output = await datum.runScanToBIMDeviationQAAsync(customToleranceMeters: tolMeters) {
+                                let report = output.report
+                                let url = FileManager.default.temporaryDirectory
+                                    .appendingPathComponent("LOA_Report_\(document.id.uuidString.prefix(8)).csv")
+                                let csv = report.toCSV()
+                                await Task.detached(priority: .utility) {
+                                    try? Data(csv.utf8).write(to: url, options: .atomic)
+                                }.value
+                                state.exportedLOACSVURL = url
+                                state.pointDeviations = output.deviationBytes
+                                onPresentReport(ActivityReport(
+                                    title: "USIBD LOA & PoC QA Report",
+                                    subtitle: "Exact point-to-triangle evaluation vs. \(report.referenceFilename)",
+                                    icon: "chart.bar.xaxis",
+                                    outcome: report.outOfToleranceCount == 0 && report.missingCount == 0 ? .completed : .attention,
+                                    metrics: [
+                                        ActivityReportMetric(label: "Overall LOA", value: report.overallLOA.rawValue),
+                                        ActivityReportMetric(label: "RMS / P95", value: String(format: "%.1f / %.1f mm", report.globalRMSMeters * 1000.0, report.globalP95AbsMeters * 1000.0)),
+                                        ActivityReportMetric(label: "Coverage (PoC)", value: String(format: "%.0f%%", report.overallCoveragePercentage * 100.0)),
+                                        ActivityReportMetric(label: "Elements", value: "\(report.verifiedCount)V · \(report.outOfToleranceCount)O · \(report.occludedCount)Occ · \(report.missingCount)M"),
+                                    ],
+                                    details: [
+                                        "Analyzed \(report.totalScanPointsAnalyzed.formatted()) scan points (\(report.totalMatchedPoints.formatted()) matched) in \(String(format: "%.2f s", report.elapsedSeconds)).",
+                                        "Verified: \(report.verifiedCount) · Out-of-Tolerance: \(report.outOfToleranceCount) · Occluded (Unseen): \(report.occludedCount) · Missing: \(report.missingCount).",
+                                        "Saved qa_report.json, generated CSV report, and prepared 3D Deviation Heatmap.",
+                                    ],
+                                    nextStep: "Tap Show Deviation Heatmap to inspect green/yellow/amber/red errors in 3D, or share the LOA CSV."
+                                ))
+                            }
                         }
                     } label: {
-                        Label("Run Scan-vs-BIM LOA & PoC QA", systemImage: "play.fill")
+                        Label(datum.isRunningQA ? "Evaluating QA…" : "Run Scan-vs-BIM LOA & PoC QA", systemImage: "play.fill")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.small)
+                    .disabled(datum.isRunningQA)
 
                     Button {
-                        if state.pointDeviations.count != hygiene.activePoints.count {
-                            state.pointDeviations = DeviationLOAEngine.computePointDeviationBytes(
-                                scanPoints: hygiene.activePoints,
-                                reference: ref
-                            )
+                        if state.colorMode == .deviation {
+                            state.colorMode = .rgb
+                        } else if state.pointDeviations.count != hygiene.activePoints.count {
+                            let pts = hygiene.activePoints
+                            Task {
+                                let devBytes = await Task.detached(priority: .userInitiated) {
+                                    DeviationLOAEngine.computePointDeviationBytes(scanPoints: pts, reference: ref)
+                                }.value
+                                state.pointDeviations = devBytes
+                                state.colorMode = .deviation
+                            }
+                        } else {
+                            state.colorMode = .deviation
                         }
-                        state.colorMode = state.colorMode == .deviation ? .rgb : .deviation
                     } label: {
                         Label(
                             state.colorMode == .deviation ? "Exit Deviation Heatmap" : "Show Deviation Heatmap",
@@ -386,13 +397,14 @@ struct VerifyTabInspectorView: View {
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
+                    .disabled(datum.isRunningQA)
 
                     if state.colorMode == .deviation {
                         HStack(spacing: 8) {
-                            Text("≤15mm").foregroundStyle(.green)
+                            Text("≤15mm").foregroundStyle(FieldPalette.laserEmerald)
                             Text("15–50").foregroundStyle(.yellow)
-                            Text("50–100").foregroundStyle(.orange)
-                            Text(">100mm").foregroundStyle(.red)
+                            Text("50–100").foregroundStyle(FieldPalette.sodiumAmber)
+                            Text(">100mm").foregroundStyle(FieldPalette.safetyVermilion)
                         }
                         .font(.caption2.bold())
                     }
@@ -403,8 +415,8 @@ struct VerifyTabInspectorView: View {
                         qaMetricRow(label: "Global RMS / P95", value: String(format: "%.1f / %.1f mm", qa.globalRMSMeters * 1000.0, qa.globalP95AbsMeters * 1000.0))
                         qaMetricRow(label: "Overall Coverage (PoC)", value: String(format: "%.0f%%", qa.overallCoveragePercentage * 100.0))
                         HStack(spacing: 8) {
-                            Text("\(qa.verifiedCount) Verified").foregroundStyle(.green)
-                            Text("\(qa.outOfToleranceCount) Out-of-Tol").foregroundStyle(.orange)
+                            Text("\(qa.verifiedCount) Verified").foregroundStyle(FieldPalette.laserEmerald)
+                            Text("\(qa.outOfToleranceCount) Out-of-Tol").foregroundStyle(FieldPalette.safetyVermilion)
                             Text("\(qa.occludedCount) Occluded").foregroundStyle(.purple)
                             Text("\(qa.missingCount) Missing").foregroundStyle(.red)
                         }
@@ -466,8 +478,8 @@ struct VerifyTabInspectorView: View {
 
     private func statusColor(_ status: ElementCoverageStatus) -> Color {
         switch status {
-        case .verified: .green
-        case .outOfTolerance: .orange
+        case .verified: FieldPalette.laserEmerald
+        case .outOfTolerance: FieldPalette.safetyVermilion
         case .occluded: .purple
         case .missing: .red
         }

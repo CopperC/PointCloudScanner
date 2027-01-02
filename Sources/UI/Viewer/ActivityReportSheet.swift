@@ -61,9 +61,9 @@ public struct ActivityReportSheet: View {
 
     private var outcomeColor: Color {
         switch report.outcome {
-        case .completed: .green
+        case .completed: FieldPalette.laserEmerald
         case .noChange: .secondary
-        case .attention: .orange
+        case .attention: FieldPalette.safetyVermilion
         }
     }
 

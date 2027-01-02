@@ -1036,6 +1036,66 @@ public final class BIMAuthoringSession {
         deleteBIMTargets([.group(groupID)])
     }
 
+    public func flipGroupNormal(id groupID: UUID) {
+        guard let idx = activeGroups.firstIndex(where: { $0.id == groupID }),
+              var summary = activeGroups[idx].planeSummary else {
+            return
+        }
+        var updated = activeGroups[idx]
+        summary.flipNormal()
+        updated.planeSummary = summary
+        updateGroup(updated)
+        document?.publishStatus("Flipped surface normal on \(updated.name)")
+    }
+
+    @discardableResult
+    public func detectAndSaveOpenings(forWallGroupID groupID: UUID) -> [WallOpening3D] {
+        guard let document,
+              let group = activeGroups.first(where: { $0.id == groupID }),
+              group.semanticClass == .wall,
+              let summary = group.planeSummary else {
+            return []
+        }
+        let quad = summary.worldQuadCorners(atNormalOffset: 0, fallbackBounds: group.bounds)
+        guard quad.count == 4, let model = try? SpatialRelationshipEngine.fitPlane(
+            pickedPoints: [quad[0], quad[1], quad[2]],
+            mode: .threePoint,
+            in: document.hygiene.activePoints,
+            useSeededBounds: true
+        ) else {
+            return []
+        }
+        return detectAndSaveOpenings(on: model, wallName: group.name, wallGroupID: group.id)
+    }
+
+    public func bounds(for target: SelectableBIMTarget) -> BoundingBox3D? {
+        switch target {
+        case let .group(id):
+            return activeGroups.first(where: { $0.id == id })?.bounds
+        case let .opening(id):
+            guard let opening = activeOpenings.first(where: { $0.id == id }),
+                  !opening.corners.isEmpty else { return nil }
+            var minP = opening.corners[0]
+            var maxP = opening.corners[0]
+            for c in opening.corners.dropFirst() {
+                minP = simd_min(minP, c)
+                maxP = simd_max(maxP, c)
+            }
+            return BoundingBox3D(min: minP - SIMD3<Float>(0.1, 0.1, 0.1), max: maxP + SIMD3<Float>(0.1, 0.1, 0.1))
+        case let .mepRun(id):
+            guard let run = activeMEPRuns.first(where: { $0.id == id }) else { return nil }
+            let s = SIMD3<Float>(run.startX, run.startY, run.startZ)
+            let e = SIMD3<Float>(run.endX, run.endY, run.endZ)
+            let pad = max(0.15, max(run.radiusMeters, max(run.widthMeters, run.heightMeters) * 0.5))
+            return BoundingBox3D(min: simd_min(s, e) - SIMD3<Float>(repeating: pad), max: simd_max(s, e) + SIMD3<Float>(repeating: pad))
+        case let .penetration(id):
+            guard let pen = activePenetrations.first(where: { $0.id == id }) else { return nil }
+            let p = pen.position
+            let r = max(0.25, pen.openingDiameterOrWidthMeters)
+            return BoundingBox3D(min: p - SIMD3<Float>(repeating: r), max: p + SIMD3<Float>(repeating: r))
+        }
+    }
+
     @discardableResult
     public func analyzeIFCConstraints(config: IFCConstraintConfig = IFCConstraintConfig()) -> IFCRegularizationReport {
         let report = IFCConstraintSolver.analyze(
